@@ -520,7 +520,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
   return (
     <div
       id="user-portal-root"
-      className="min-h-screen bg-stone-100 text-stone-900 font-sans flex flex-col"
+      className="min-h-screen bg-stone-50 font-sans flex flex-col"
     >
       {/* Top Application Header */}
       <header className="bg-white border-b border-stone-200 sticky top-0 z-30 shadow-2xs">
@@ -531,7 +531,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               <button
                 type="button"
                 onClick={() => setIsAdminSidebarOpen(true)}
-                className="lg:hidden p-2 -ml-1 rounded-xl text-stone-700 hover:text-amber-900 hover:bg-amber-50 active:bg-amber-100 transition cursor-pointer shrink-0"
+                className="lg:hidden p-2 -ml-1 rounded-xl text-stone-700 hover:bg-stone-100 transition cursor-pointer shrink-0"
                 title={t("common.openAdminMenu")}
                 aria-label={t("common.openAdminMenu")}
               >
@@ -542,7 +542,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
             <img
               src="/logo.png"
               alt="Church logo"
-              className="w-10 h-10 rounded-2xl object-cover shadow-sm border border-amber-900/30 shrink-0"
+              className="w-10 h-10 rounded-2xl object-cover shadow-sm border border-stone-200 shrink-0"
             />
             <div className="min-w-0">
               <div className="font-bold text-stone-900 text-xs lg:text-xs xl:text-base leading-tight truncate">
@@ -582,7 +582,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               }}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                 currentView === "my_reservations"
-                  ? "bg-white text-amber-950 shadow-2xs"
+                  ? "bg-white text-stone-900 shadow-2xs"
                   : "text-stone-600 hover:text-stone-900"
               }`}
             >
@@ -599,7 +599,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               }}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                 currentView === "chat"
-                  ? "bg-white text-amber-950 shadow-2xs"
+                  ? "bg-white text-stone-900 shadow-2xs"
                   : "text-stone-600 hover:text-stone-900"
               }`}
             >
@@ -621,8 +621,8 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                 }}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                   currentView === "admin_portal"
-                    ? "bg-white text-amber-950 shadow-2xs"
-                    : "text-stone-600 hover:text-amber-950 hover:bg-white/60"
+                    ? "bg-white text-stone-900 shadow-2xs"
+                    : "text-stone-600 hover:text-stone-900 hover:bg-white/60"
                 }`}
               >
                 <Shield className="w-3.5 h-3.5 text-amber-800" />
@@ -636,7 +636,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
           </div>
 
           {/* User Profile & Actions */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             {policyExplainerEnabled && (
               <button
                 id="header-policy-help-btn"
@@ -659,7 +659,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               onClick={() => setCurrentView("notifications")}
               className={`hidden lg:flex relative p-2 sm:px-3 sm:py-1.5 rounded-xl border text-xs font-bold transition items-center gap-2 cursor-pointer ${
                 unreadCount > 0
-                  ? "bg-amber-50 border-amber-300 text-amber-900 shadow-2xs hover:bg-amber-100"
+                  ? "bg-amber-50 border-amber-200 text-amber-900 shadow-2xs"
                   : "border-stone-200 text-stone-700 hover:bg-stone-50"
               }`}
               title={t("nav.alerts")}
@@ -669,7 +669,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                   className={`w-4 h-4 ${unreadCount > 0 ? "text-amber-800" : "text-stone-600"}`}
                 />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-amber-600 text-white font-bold text-[9px] rounded-full flex items-center justify-center ring-2 ring-white animate-pulse">
+                  <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-amber-800 text-white font-bold text-[9px] rounded-full flex items-center justify-center ring-2 ring-white">
                     {unreadCount > 9 ? "9+" : unreadCount}
                   </span>
                 )}
@@ -1071,7 +1071,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
           }}
           className={`lg:hidden fixed bottom-20 ${
             isRTL ? "left-4" : "right-4"
-          } z-40 bg-amber-800 hover:bg-amber-900 active:scale-95 text-white font-bold rounded-full py-3 px-4 shadow-xl flex items-center gap-2 border border-amber-700/50 transition-all touch-manipulation`}
+          } z-40 bg-amber-800 hover:bg-amber-900 active:scale-95 text-white font-bold rounded-full py-3 px-4 shadow-xl flex items-center gap-2 border border-amber-900/20 transition-all touch-manipulation`}
           aria-label={t("myReservations.newReservation")}
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
@@ -1691,9 +1691,9 @@ const AppRoot: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-stone-100 flex items-center justify-center">
+      <div className="min-h-screen bg-stone-50 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-3 border-amber-800/20 border-t-amber-800 rounded-full animate-spin" />
+          <div className="w-8 h-8 border-3 border-stone-300 border-t-amber-800 rounded-full animate-spin" />
           <div className="text-xs font-semibold text-stone-600">
             {t("common.loadingPortal")}
           </div>

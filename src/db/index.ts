@@ -221,45 +221,35 @@ export async function ensurePushTables(): Promise<void> {
 }
 
 /**
- * Idempotently ensures service-specific instrument visibility schema, tables and constraints exist.
+ * Idempotently verifies service-specific instrument visibility tables and columns exist.
+ * Note: DDL / schema alterations are handled via Drizzle & Cloud SQL migrations.
  */
 export async function ensureServiceVisibilitySchema(): Promise<void> {
   try {
     await withRetry(
       async () => {
-        await pool.query(`
-          CREATE TABLE IF NOT EXISTS "services" (
-            "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-            "name" text NOT NULL,
-            "is_archived" boolean DEFAULT false NOT NULL,
-            "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-            CONSTRAINT "services_name_unique" UNIQUE("name")
-          );
-
-          CREATE TABLE IF NOT EXISTS "user_services" (
-            "user_id" uuid NOT NULL REFERENCES "users"("id") ON DELETE cascade,
-            "service_id" uuid NOT NULL REFERENCES "services"("id") ON DELETE cascade,
-            CONSTRAINT "user_services_user_id_service_id_pk" PRIMARY KEY("user_id","service_id")
-          );
-
-          CREATE TABLE IF NOT EXISTS "service_assignment_audit_log" (
-            "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-            "target_user_id" uuid NOT NULL REFERENCES "users"("id") ON DELETE cascade,
-            "service_id" uuid NOT NULL REFERENCES "services"("id") ON DELETE cascade,
-            "granted_by_admin_id" uuid NOT NULL REFERENCES "admins"("id") ON DELETE cascade,
-            "action" text NOT NULL,
-            "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-            CONSTRAINT "service_assignment_action_check" CHECK ("action" IN ('granted', 'revoked'))
-          );
-
-          DO $$ BEGIN 
-            ALTER TABLE "instruments" ADD COLUMN IF NOT EXISTS "service_id" uuid REFERENCES "services"("id") ON DELETE set null;
-          EXCEPTION WHEN duplicate_column THEN NULL; END $$;
-        `);
-
-        console.log("[DB] Service visibility tables and columns verified.");
+        const [tablesRes, colsRes] = await Promise.all([
+          pool.query(`
+            SELECT table_name 
+            FROM information_schema.tables 
+            WHERE table_schema = 'public'
+              AND table_name IN ('services', 'user_services', 'service_assignment_audit_log');
+          `),
+          pool.query(`
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_schema = 'public'
+              AND table_name = 'instruments' 
+              AND column_name = 'service_id';
+          `),
+        ]);
+        const foundTables = tablesRes.rows.map((r: any) => r.table_name);
+        const hasServiceIdCol = colsRes.rows.length > 0;
+        console.log(
+          `[DB] Service visibility schema verified (${foundTables.length}/3 tables, service_id column: ${hasServiceIdCol ? "present" : "missing"}).`,
+        );
       },
-      { retries: 5, delayMs: 2000, label: "Service Visibility Tables Setup" },
+      { retries: 5, delayMs: 2000, label: "Service Visibility Tables Check" },
     );
   } catch (err: any) {
     console.warn(

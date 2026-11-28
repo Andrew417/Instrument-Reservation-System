@@ -603,8 +603,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
             <h1 className="text-base sm:text-xl font-bold text-stone-900 tracking-tight leading-none">
               {t("calendar.title")}
             </h1>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-900 border border-amber-200 whitespace-nowrap">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-600 mr-1 rtl:mr-0 rtl:ml-1 inline-block" />
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-900 border border-amber-200 whitespace-nowrap">
               {t("calendar.updatedNow")}
             </span>
           </div>
@@ -820,11 +819,11 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                 key={chip.dateStr}
                 id={`date-chip-${chip.dateStr}`}
                 onClick={() => setSelectedDate(chip.dateStr)}
-                className={`flex-shrink-0 flex flex-col items-center justify-center w-[52px] sm:w-[58px] h-[52px] rounded-xl border transition-all cursor-pointer touch-manipulation active:scale-95 ${
+                className={`flex-shrink-0 flex flex-col items-center justify-center w-[52px] sm:w-[58px] h-[52px] rounded-xl border transition-all cursor-pointer touch-manipulation active:scale-95 tabular-nums ${
                   isSelected
                     ? "bg-amber-800 text-white border-amber-900 shadow-md font-bold"
                     : chip.isToday
-                      ? "bg-amber-50/80 text-amber-900 border-amber-200 hover:bg-amber-100/70 font-semibold"
+                      ? "bg-amber-50 text-amber-900 border-amber-300 font-semibold"
                       : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
                 }`}
               >
@@ -1255,7 +1254,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                               } border-stone-200 cursor-pointer group/cell touch-manipulation`}
                               title={`Tap to reserve ${inst.name} at ${formatHhmmTo12Hour(slotHhmm, isAr ? "ar" : "en")}`}
                             >
-                              <div className="w-full h-8 rounded-lg bg-white border border-transparent group-hover/cell:border-amber-400 group-hover/cell:bg-amber-50 group-active/cell:border-amber-500 group-active/cell:bg-amber-100 text-transparent group-hover/cell:text-amber-800 flex items-center justify-center text-xs font-semibold transition-all">
+                              <div className="w-full h-8 rounded-lg bg-white border border-transparent group-hover/cell:border-amber-300 group-hover/cell:bg-amber-50/70 text-transparent group-hover/cell:text-amber-900 flex items-center justify-center text-xs font-semibold transition-all">
                                 <Plus
                                   className={`w-3.5 h-3.5 ${isAr ? "ml-1" : "mr-1"}`}
                                 />

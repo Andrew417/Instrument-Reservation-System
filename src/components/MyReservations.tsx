@@ -408,7 +408,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
           <button
             type="button"
             onClick={onOpenNewReservation}
-            className="w-full sm:w-auto shrink-0 h-9 sm:h-8 px-3 rounded-lg bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:bg-amber-950 touch-manipulation"
+            className="w-full sm:w-auto shrink-0 h-9 sm:h-8 px-3 rounded-lg bg-amber-800 hover:bg-amber-900 active:bg-amber-950 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs touch-manipulation"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>
@@ -418,7 +418,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
         </div>
       </div>
 
-      {/* Tabs Bar — App.tsx style pill switcher */}
+      {/* Tabs Bar */}
       <div className="w-full rounded-2xl border border-stone-200 bg-stone-100 p-1 shadow-2xs overflow-x-auto scrollbar-none">
         <div className="flex items-center gap-1 min-w-[340px] sm:min-w-full">
           <button
@@ -427,7 +427,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
             onClick={() => setActiveTab("upcoming")}
             className={`flex-1 min-w-[74px] sm:min-w-0 h-9 rounded-xl px-2 text-center transition-all cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation whitespace-nowrap ${
               activeTab === "upcoming"
-                ? "bg-white text-amber-950 shadow-2xs"
+                ? "bg-white text-stone-900 shadow-2xs"
                 : "text-stone-600 hover:text-stone-900"
             }`}
           >
@@ -442,7 +442,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
               {t("myReservations.upcomingTab")}
             </span>
             <span
-              className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${
+              className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 tabular-nums ${
                 activeTab === "upcoming"
                   ? "bg-amber-100 text-amber-900"
                   : "bg-stone-200 text-stone-600"

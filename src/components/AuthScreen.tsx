@@ -278,10 +278,10 @@ export const AuthScreen: React.FC = () => {
   return (
     <div
       id="auth-screen-container"
-      className="min-h-screen bg-stone-100 flex flex-col items-center justify-center p-4 sm:p-6 text-stone-900 font-sans relative"
+      className="min-h-screen bg-stone-50 flex flex-col items-center justify-center p-4 sm:p-6 font-sans relative"
       dir={isAr ? "rtl" : "ltr"}
     >
-      {/* Language Switcher Button */}
+      {/* Top Language Toggle */}
       <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
         <button
           type="button"
@@ -299,7 +299,7 @@ export const AuthScreen: React.FC = () => {
         <img
           src="/logo.png"
           alt={t("auth.appName")}
-          className="w-11 h-11 rounded-2xl object-cover shadow-md border border-amber-900/40"
+          className="w-11 h-11 rounded-2xl object-cover shadow-md border border-stone-200"
         />
         <div>
           <h2 className="text-xl font-bold tracking-tight text-stone-900">
@@ -313,11 +313,11 @@ export const AuthScreen: React.FC = () => {
 
       <div
         id="auth-card"
-        className="w-full max-w-md bg-white rounded-2xl border border-stone-200 shadow-xl shadow-stone-300/40 p-6 sm:p-8"
+        className="w-full max-w-md bg-white rounded-2xl border border-stone-200 shadow-xl p-6 sm:p-8"
       >
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-amber-50 text-amber-800 border border-amber-200/80 mb-3 shadow-xs">
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 mb-3 shadow-xs">
             <KeyRound className="w-6 h-6" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-stone-900">
@@ -538,7 +538,7 @@ export const AuthScreen: React.FC = () => {
                   id="btn-forgot-password"
                   type="button"
                   onClick={openForgotPassword}
-                  className="text-xs text-amber-800 hover:text-amber-900 font-semibold hover:underline cursor-pointer"
+                  className="text-xs text-amber-800 font-semibold hover:underline cursor-pointer"
                 >
                   {t("auth.forgotPassword")}
                 </button>
@@ -593,7 +593,7 @@ export const AuthScreen: React.FC = () => {
             id="auth-submit-btn"
             type="submit"
             disabled={submitting || isLocked}
-            className="w-full mt-3 py-2.5 px-4 bg-amber-800 hover:bg-amber-900 active:bg-amber-950 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-xl transition shadow-xs hover:shadow flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full mt-3 py-2.5 px-4 bg-amber-800 hover:bg-amber-900 active:bg-amber-950 text-white disabled:opacity-50 disabled:cursor-not-allowed font-semibold text-sm rounded-xl transition shadow-xs hover:shadow flex items-center justify-center gap-2 cursor-pointer"
           >
             {submitting ? (
               <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -615,7 +615,7 @@ export const AuthScreen: React.FC = () => {
         </form>
 
         {/* Security Policy Footer */}
-        <div className="mt-6 pt-4 border-t border-stone-100 flex items-center justify-center gap-2 text-stone-500 text-xs">
+        <div className="mt-6 pt-4 border-t border-stone-200/70 flex items-center justify-center gap-2 text-stone-500 text-xs">
           <ShieldCheck className="w-4 h-4 text-emerald-600" />
           <span>{t("auth.securityFooter")}</span>
         </div>
