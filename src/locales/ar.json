@@ -837,7 +837,10 @@
     "msgCancelledWithReason": "تم إلغاء الحجز — {{reason}}",
     "msgCancelledPlain": "تم إلغاء الحجز",
     "msgInstrumentRemoved": "تم إلغاء حجزك لأن الآلة تمت إزالتها من المخزون بواسطة الإدارة.",
-    "msgAutoRejected": "تم رفض حجزك المعلق تلقائياً بسبب تعارض مع حجز مقبول لنفس الفترة الزمنية."
+    "msgAutoRejected": "تم رفض حجزك المعلق تلقائياً بسبب تعارض مع حجز مقبول لنفس الفترة الزمنية.",
+    "typeInstantApproved": "حجز فوري جديد",
+    "msgInstantReservationAdmin": "حجز {{requester}} آلة {{instrument}} ({{service}}) يوم {{date}} من {{startTime}} إلى {{endTime}}.",
+    "msgInstantSeriesAdmin": "حجز {{requester}} سلسلة مواعيد ({{count}} جلسات) على آلة {{instrument}} ({{service}}) بدءاً من {{date}} ({{startTime}} - {{endTime}})."
   },
   "detailModal": {
     "title": "تفاصيل الحجز",

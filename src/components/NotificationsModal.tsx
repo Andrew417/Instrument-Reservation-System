@@ -412,7 +412,11 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
       return (
         n.type === "reservation_submitted" || n.type === "series_submitted"
       );
-    if (filter === "approvals") return n.type === "reservation_approved";
+    if (filter === "approvals")
+      return (
+        n.type === "reservation_approved" ||
+        n.type === "reservation_instant_approved"
+      );
     if (filter === "rejections")
       return (
         n.type === "reservation_rejected" ||
@@ -457,7 +461,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
           iconBg: "bg-sky-100/90 text-sky-800",
           borderAccent: "border-s-sky-500",
           typeTextColor: "text-sky-950",
-          typeLabel: "Instant Reservation Created",
+          typeLabel: t("notifications.typeInstantApproved"),
         };
       case "reservation_rejected":
         return {
@@ -804,6 +808,12 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
       pattern:
         /^Your pending reservation was auto-rejected due to a conflict with an approved reservation for this time slot\.$/,
       translate: () => t("notifications.msgAutoRejected") as string,
+    },
+    {
+      type: "reservation_instant_approved",
+      pattern: /^Instant reservation created for (.+) on (.+) at (.+)\.$/,
+      translate: (m, notif) =>
+        formatMinimalReservationSummary(notif, m[1], m[2]),
     },
   ];
 
@@ -1155,7 +1165,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                     (() => {
                       try {
                         const p = JSON.parse(notif.message);
-                        return p?.params?.name || null;
+                        return p?.params?.name || p?.params?.requester || null;
                       } catch {
                         return null;
                       }

@@ -647,7 +647,10 @@
     "msgCancelledWithReason": "Reservation cancelled — {{reason}}",
     "msgCancelledPlain": "Reservation cancelled",
     "msgInstrumentRemoved": "Your reservation was cancelled because the instrument was removed from the inventory by administration.",
-    "msgAutoRejected": "Your pending reservation was auto-rejected due to a conflict with an approved reservation for this time slot."
+    "msgAutoRejected": "Your pending reservation was auto-rejected due to a conflict with an approved reservation for this time slot.",
+    "typeInstantApproved": "Instant Reservation Created",
+    "msgInstantReservationAdmin": "{{requester}} booked {{instrument}} ({{service}}) on {{date}} from {{startTime}} to {{endTime}}.",
+    "msgInstantSeriesAdmin": "{{requester}} booked a recurring series ({{count}} sessions) on {{instrument}} ({{service}}) starting {{date}} ({{startTime}} - {{endTime}})."
   },
   "detailModal": {
     "title": "Reservation Details",
