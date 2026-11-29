@@ -3,6 +3,7 @@ import {
   sendSuperAdminNotificationEmail,
   sendReservationApprovedEmail,
   sendReservationRejectedEmail,
+  sendInstantReservationAdminEmail,
 } from "../lib/mailer.js";
 import {
   users,
@@ -981,21 +982,22 @@ export async function createReservation(input: ReservationSubmissionInput) {
     if (cleanUserId || (!isAdmin && cleanAdminId)) {
       const formattedEndTime = getCairoTimeString(evalResult.endTimeUtc);
 
-      await db.insert(notifications).values({
-        ...(cleanUserId ? { userId: cleanUserId } : { adminId: cleanAdminId! }),
-        reservationId: newReservation.id,
-        type: "reservation_approved",
-        message: `Your reservation on ${input.date} (${input.startTime} - ${formattedEndTime}) has been approved.`,
-      });
-
       const [requesterInfo] = cleanUserId
         ? await db
-            .select({ name: users.name, email: users.email })
+            .select({
+              name: users.name,
+              email: users.email,
+              phoneNumber: users.phoneNumber,
+            })
             .from(users)
             .where(eq(users.id, cleanUserId))
             .limit(1)
         : await db
-            .select({ name: admins.name, email: admins.email })
+            .select({
+              name: admins.name,
+              email: admins.email,
+              phoneNumber: admins.phoneNumber,
+            })
             .from(admins)
             .where(eq(admins.id, cleanAdminId!))
             .limit(1);
@@ -1009,8 +1011,28 @@ export async function createReservation(input: ReservationSubmissionInput) {
       const requesterName = requesterInfo?.name || cleanMusicianName || "Member";
       const instrumentName = instInfo?.name || "Instrument";
 
+      const userApprovalMessage = !isAdmin
+        ? JSON.stringify({
+            key: "notifications.msgReservationCreatedAutoApproved",
+            params: {
+              instrument: instrumentName,
+              service: cleanServiceName,
+              date: input.date,
+              startTime: input.startTime,
+              endTime: formattedEndTime,
+            },
+          })
+        : `Your reservation on ${input.date} (${input.startTime} - ${formattedEndTime}) has been approved.`;
+
+      await db.insert(notifications).values({
+        ...(cleanUserId ? { userId: cleanUserId } : { adminId: cleanAdminId! }),
+        reservationId: newReservation.id,
+        type: "reservation_approved",
+        message: userApprovalMessage,
+      });
+
       // Instant-mode instruments (regular instant within limits/trusted/bypass OR service instant bypassing limits):
-      // Notify admins in-app + via Web Push whenever a non-admin creates an instant reservation.
+      // Notify admins in-app, via Web Push, and via email whenever a non-admin creates an instant reservation.
       if (!isAdmin && evalResult.isInstantInstrument) {
         const allAdmins = await db
           .select({ id: admins.id })
@@ -1059,6 +1081,27 @@ export async function createReservation(input: ReservationSubmissionInput) {
         ).catch((e) =>
           console.warn("[Push instant reservation error]:", e?.message || e),
         );
+
+        sendInstantReservationAdminEmail({
+          reservationId: newReservation.id,
+          memberName: requesterName,
+          memberPhone: requesterInfo?.phoneNumber,
+          memberEmail: requesterInfo?.email,
+          instrumentName,
+          musicianName: cleanMusicianName,
+          serviceName: cleanServiceName,
+          reservationType: input.reservationType,
+          startTime: evalResult.startTimeUtc,
+          endTime: evalResult.endTimeUtc,
+          isSeries: false,
+          isServiceInstant: Boolean(evalResult.isServiceInstant),
+          feeSnapshot: cleanFeeSnapshot,
+        }).catch((mailErr) => {
+          console.error(
+            "Error sending instant reservation admin email:",
+            mailErr,
+          );
+        });
       }
 
       // Send approval email for auto-approved booking (non-blocking)
@@ -1658,27 +1701,28 @@ export async function createReservationSeries(input: SeriesSubmissionInput) {
     ).length;
     const pendingCount = createdOccurrences.length - approvedCount;
 
-    await db.insert(notifications).values({
-      ...(cleanUserId ? { userId: cleanUserId } : { adminId: cleanAdminId! }),
-      reservationId: createdOccurrences[0]?.reservation?.id,
-      type: "series_submitted",
-      message: `Your recurring series (${createdOccurrences.length} occurrences) has been created (${approvedCount} approved, ${pendingCount} pending review).`,
-    });
-
-    // If all occurrences were auto-approved, notify admins (when instant-mode instrument) and send approval email to requester
-    if (
+    const allAutoApproved =
       approvedCount > 0 &&
       pendingCount === 0 &&
-      createdOccurrences.length > 0
-    ) {
+      createdOccurrences.length > 0;
+
+    if (allAutoApproved) {
       const [requesterInfo] = cleanUserId
         ? await db
-            .select({ name: users.name, email: users.email })
+            .select({
+              name: users.name,
+              email: users.email,
+              phoneNumber: users.phoneNumber,
+            })
             .from(users)
             .where(eq(users.id, cleanUserId))
             .limit(1)
         : await db
-            .select({ name: admins.name, email: admins.email })
+            .select({
+              name: admins.name,
+              email: admins.email,
+              phoneNumber: admins.phoneNumber,
+            })
             .from(admins)
             .where(eq(admins.id, cleanAdminId!))
             .limit(1);
@@ -1697,6 +1741,24 @@ export async function createReservationSeries(input: SeriesSubmissionInput) {
       const instrumentName = instInfo?.name || "Instrument";
       const cleanSeriesService = (input.serviceName || "").trim() || "Not specified";
       const formattedEndTime = getCairoTimeString(firstOcc.evaluation.endTimeUtc);
+
+      // In-app notification to requester that their series was created and auto-accepted
+      await db.insert(notifications).values({
+        ...(cleanUserId ? { userId: cleanUserId } : { adminId: cleanAdminId! }),
+        reservationId: firstOcc.reservation.id,
+        type: "reservation_approved",
+        message: JSON.stringify({
+          key: "notifications.msgSeriesCreatedAutoApproved",
+          params: {
+            instrument: instrumentName,
+            service: cleanSeriesService,
+            count: createdOccurrences.length,
+            date: firstSlot?.date || "",
+            startTime: firstSlot?.startTime || "",
+            endTime: formattedEndTime,
+          },
+        }),
+      });
 
       if (isInstantInstrument) {
         const allAdmins = await db
@@ -1748,6 +1810,28 @@ export async function createReservationSeries(input: SeriesSubmissionInput) {
         ).catch((e) =>
           console.warn("[Push instant series error]:", e?.message || e),
         );
+
+        sendInstantReservationAdminEmail({
+          reservationId: firstOcc.reservation.id,
+          memberName: requesterName,
+          memberPhone: requesterInfo?.phoneNumber,
+          memberEmail: requesterInfo?.email,
+          instrumentName,
+          musicianName: input.musicianName,
+          serviceName: cleanSeriesService,
+          reservationType,
+          startTime: firstOcc.evaluation.startTimeUtc,
+          endTime: firstOcc.evaluation.endTimeUtc,
+          isSeries: true,
+          seriesOccurrencesCount: createdOccurrences.length,
+          isServiceInstant,
+          feeSnapshot: firstOcc.reservation.feeSnapshot,
+        }).catch((mailErr) => {
+          console.error(
+            "Error sending instant series admin email:",
+            mailErr,
+          );
+        });
       }
 
       if (requesterInfo?.email) {
@@ -1770,6 +1854,13 @@ export async function createReservationSeries(input: SeriesSubmissionInput) {
           );
         });
       }
+    } else {
+      await db.insert(notifications).values({
+        ...(cleanUserId ? { userId: cleanUserId } : { adminId: cleanAdminId! }),
+        reservationId: createdOccurrences[0]?.reservation?.id,
+        type: "series_submitted",
+        message: `Your recurring series (${createdOccurrences.length} occurrences) has been created (${approvedCount} approved, ${pendingCount} pending review).`,
+      });
     }
 
     // If any occurrence is pending, broadcast to admins and notify super admin

@@ -840,7 +840,9 @@
     "msgAutoRejected": "تم رفض حجزك المعلق تلقائياً بسبب تعارض مع حجز مقبول لنفس الفترة الزمنية.",
     "typeInstantApproved": "حجز فوري جديد",
     "msgInstantReservationAdmin": "حجز {{requester}} آلة {{instrument}} ({{service}}) يوم {{date}} من {{startTime}} إلى {{endTime}}.",
-    "msgInstantSeriesAdmin": "حجز {{requester}} سلسلة مواعيد ({{count}} جلسات) على آلة {{instrument}} ({{service}}) بدءاً من {{date}} ({{startTime}} - {{endTime}})."
+    "msgInstantSeriesAdmin": "حجز {{requester}} سلسلة مواعيد ({{count}} جلسات) على آلة {{instrument}} ({{service}}) بدءاً من {{date}} ({{startTime}} - {{endTime}}).",
+    "msgReservationCreatedAutoApproved": "تم إنشاء حجزك لآلة {{instrument}} بتاريخ {{date}} ({{startTime}} - {{endTime}}) وتم اعتماده تلقائياً.",
+    "msgSeriesCreatedAutoApproved": "تم إنشاء سلسلتك الدورية ({{count}} مواعيد) لآلة {{instrument}} بدءاً من {{date}} ({{startTime}} - {{endTime}}) وتم اعتمادها تلقائياً."
   },
   "detailModal": {
     "title": "تفاصيل الحجز",

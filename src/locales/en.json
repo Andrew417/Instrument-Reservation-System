@@ -650,7 +650,9 @@
     "msgAutoRejected": "Your pending reservation was auto-rejected due to a conflict with an approved reservation for this time slot.",
     "typeInstantApproved": "Instant Reservation Created",
     "msgInstantReservationAdmin": "{{requester}} booked {{instrument}} ({{service}}) on {{date}} from {{startTime}} to {{endTime}}.",
-    "msgInstantSeriesAdmin": "{{requester}} booked a recurring series ({{count}} sessions) on {{instrument}} ({{service}}) starting {{date}} ({{startTime}} - {{endTime}})."
+    "msgInstantSeriesAdmin": "{{requester}} booked a recurring series ({{count}} sessions) on {{instrument}} ({{service}}) starting {{date}} ({{startTime}} - {{endTime}}).",
+    "msgReservationCreatedAutoApproved": "Your reservation for {{instrument}} on {{date}} ({{startTime}} - {{endTime}}) has been created and automatically approved.",
+    "msgSeriesCreatedAutoApproved": "Your recurring series ({{count}} sessions) for {{instrument}} starting {{date}} ({{startTime}} - {{endTime}}) has been created and automatically approved."
   },
   "detailModal": {
     "title": "Reservation Details",

@@ -1145,3 +1145,234 @@ export async function sendNewMessageToAdminsEmail(
     return { sent: false, error: err.message };
   }
 }
+
+// ---------------------------------------------------------------------------
+// 8. Instant Reservation Created -> Email to All Approved Admins
+// ---------------------------------------------------------------------------
+
+export interface InstantReservationAdminEmailData {
+  reservationId: string;
+  memberName: string;
+  memberPhone?: string | null;
+  memberEmail?: string | null;
+  instrumentName: string;
+  musicianName?: string;
+  serviceName?: string;
+  reservationType?: string;
+  startTime?: Date | string | null;
+  endTime?: Date | string | null;
+  isSeries?: boolean;
+  seriesOccurrencesCount?: number;
+  isServiceInstant?: boolean;
+  feeSnapshot?: string | number | null;
+}
+
+function escapeEmailHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function buildInstantReservationAdminHtml(
+  data: InstantReservationAdminEmailData,
+): string {
+  const portalUrl = getPortalUrl();
+  const formattedSlot = formatSlotDateTime(data.startTime, data.endTime);
+  const isOutside = data.reservationType === "outside_church";
+  const safeMember = escapeEmailHtml(data.memberName);
+  const safeInstrument = escapeEmailHtml(data.instrumentName);
+  const safeMusician = escapeEmailHtml(data.musicianName);
+  const safeService = escapeEmailHtml(data.serviceName);
+  const safePhone = escapeEmailHtml(data.memberPhone);
+  const safeEmail = escapeEmailHtml(data.memberEmail);
+
+  return `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f4f1eb; margin: 0; padding: 24px; color: #2d2a24; }
+          .card { max-width: 560px; margin: 0 auto; background: #ffffff; border: 1px solid #e0dccf; border-radius: 16px; padding: 32px; box-shadow: 0 4px 14px rgba(0,0,0,0.05); }
+          .header { text-align: center; margin-bottom: 20px; }
+          .logo { font-size: 32px; line-height: 1; margin-bottom: 8px; }
+          .brand { font-size: 15px; font-weight: 700; color: #4a3b2a; }
+          .badge-instant { display: inline-block; background-color: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px; margin-top: 8px; }
+          .title { font-size: 20px; font-weight: 700; color: #2d2a24; margin: 16px 0 8px; text-align: center; }
+          .body-text { font-size: 14px; line-height: 1.6; color: #4a4438; margin: 12px 0; }
+          .details-card { background: #fbf6ec; border: 1px solid #e0dccf; border-radius: 12px; padding: 16px; margin: 20px 0; }
+          .cta-btn { display: inline-block; background-color: #7a5c2e; color: #ffffff !important; font-weight: 700; font-size: 14px; padding: 12px 24px; border-radius: 10px; text-decoration: none; margin: 16px 0; text-align: center; }
+          .footer { margin-top: 24px; padding-top: 16px; border-top: 1px solid #efeae0; font-size: 12px; color: #a39a87; text-align: center; line-height: 1.5; }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <div class="header">
+            <div class="logo">🎵⛪</div>
+            <div class="brand">St. Mark Church • Instrument Reservation</div>
+            <div class="badge-instant">⚡ Instant Reservation Auto-Approved</div>
+          </div>
+
+          <h2 class="title">${data.isSeries ? "Instant Recurring Series Created" : "Instant Reservation Created"}</h2>
+
+          <p class="body-text">
+            <strong>${safeMember}</strong> created ${
+              data.isSeries
+                ? `a recurring series (<strong>${data.seriesOccurrencesCount || "all"} sessions</strong>)`
+                : "a reservation"
+            } on an instant-mode${data.isServiceInstant ? " service" : ""} instrument (<strong>${safeInstrument}</strong>), and it has been automatically approved.
+          </p>
+
+          <div class="details-card">
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Reserved By:</td>
+                <td style="color: #2d2a24; font-weight: 700; text-align: right; padding: 6px 0;">${safeMember}</td>
+              </tr>
+              ${
+                data.memberPhone
+                  ? `<tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Phone:</td>
+                <td style="color: #2d2a24; font-weight: 600; text-align: right; padding: 6px 0;">${safePhone}</td>
+              </tr>`
+                  : ""
+              }
+              ${
+                data.memberEmail
+                  ? `<tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Email:</td>
+                <td style="color: #2d2a24; font-weight: 600; text-align: right; padding: 6px 0;">${safeEmail}</td>
+              </tr>`
+                  : ""
+              }
+              <tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Instrument:</td>
+                <td style="color: #2d2a24; font-weight: 700; text-align: right; padding: 6px 0;">${safeInstrument}</td>
+              </tr>
+              ${
+                data.musicianName
+                  ? `<tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Musician:</td>
+                <td style="color: #2d2a24; font-weight: 600; text-align: right; padding: 6px 0;">${safeMusician}</td>
+              </tr>`
+                  : ""
+              }
+              ${
+                data.serviceName
+                  ? `<tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Service / Purpose:</td>
+                <td style="color: #2d2a24; font-weight: 600; text-align: right; padding: 6px 0;">${safeService}</td>
+              </tr>`
+                  : ""
+              }
+              <tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Booking Mode:</td>
+                <td style="color: #0369a1; font-weight: 700; text-align: right; padding: 6px 0;">${
+                  data.isServiceInstant
+                    ? "Instant Mode (Service — Bypasses Hard Limits)"
+                    : "Instant Mode"
+                }</td>
+              </tr>
+              <tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Classification:</td>
+                <td style="color: #2d2a24; font-weight: 600; text-align: right; padding: 6px 0;">${isOutside ? "Outside Church Service" : "In-Church Service / Practice"}</td>
+              </tr>
+              ${
+                isOutside && data.feeSnapshot
+                  ? `<tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Fee Snapshot:</td>
+                <td style="color: #2d2a24; font-weight: 700; text-align: right; padding: 6px 0;">EGP ${escapeEmailHtml(data.feeSnapshot)}</td>
+              </tr>`
+                  : ""
+              }
+              <tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">${data.isSeries ? "First Slot:" : "Date & Time:"}</td>
+                <td style="color: #2d2a24; font-weight: 700; text-align: right; padding: 6px 0;">${formattedSlot}</td>
+              </tr>
+              ${
+                data.isSeries
+                  ? `<tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Occurrences:</td>
+                <td style="color: #047857; font-weight: 700; text-align: right; padding: 6px 0;">${data.seriesOccurrencesCount || "All"} Auto-Approved</td>
+              </tr>`
+                  : ""
+              }
+            </table>
+          </div>
+
+          <div style="text-align: center;">
+            <a href="${portalUrl}" class="cta-btn">Open Admin Portal →</a>
+          </div>
+
+          <div class="footer">
+            St. Mark Church • Instrument Reservation System<br>
+            Automated instant reservation notice
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+}
+
+export async function sendInstantReservationAdminEmail(
+  data: InstantReservationAdminEmailData,
+): Promise<{ sent: boolean; error?: string; recipientCount?: number }> {
+  const transport = getTransporter();
+  if (!transport) {
+    console.warn(
+      "Gmail SMTP not configured: GMAIL_USER or GMAIL_APP_PASSWORD missing. Skipping instant reservation admin email.",
+    );
+    return { sent: false, error: "Gmail SMTP not configured" };
+  }
+
+  try {
+    const adminRows = await db
+      .select({ email: admins.email })
+      .from(admins)
+      .where(
+        and(eq(admins.approvalStatus, "approved"), ne(admins.role, "room_servant")),
+      );
+    const adminEmails = [
+      ...new Set(
+        adminRows
+          .map((r) => (r.email || "").trim())
+          .filter((e) => e.length > 0),
+      ),
+    ];
+
+    if (adminEmails.length === 0) {
+      return {
+        sent: false,
+        error: "No approved admin email addresses configured",
+        recipientCount: 0,
+      };
+    }
+
+    const subject = data.isSeries
+      ? `Instant Recurring Series (${data.seriesOccurrencesCount || "All"} Slots): ${data.instrumentName} (${data.memberName}) - St. Mark Church`
+      : `Instant Reservation Created: ${data.instrumentName} (${data.memberName}) - St. Mark Church`;
+    const html = buildInstantReservationAdminHtml(data);
+    const text = `${data.memberName} created an auto-approved instant reservation.\n\nInstrument: ${data.instrumentName}\nService: ${data.serviceName || "—"}\nMusician: ${data.musicianName || "—"}\nSlot: ${formatSlotDateTime(data.startTime, data.endTime)}${data.isSeries ? `\nOccurrences: ${data.seriesOccurrencesCount || "All"}` : ""}\n\nOpen admin portal: ${getPortalUrl()}\n\nSt. Mark Church Administration`;
+
+    await Promise.all(
+      adminEmails.map((email) =>
+        transport.sendMail({
+          from: `"St. Mark Church Instrument Reservation" <${process.env.GMAIL_USER}>`,
+          to: email,
+          subject,
+          html,
+          text,
+        }),
+      ),
+    );
+
+    return { sent: true, recipientCount: adminEmails.length };
+  } catch (err: any) {
+    console.error("Error sending instant reservation admin email:", err);
+    return { sent: false, error: err.message };
+  }
+}
+
