@@ -9,7 +9,7 @@ import path from "path";
 
 const ROOT_DIR = process.cwd();
 const SRC_DIR = path.join(ROOT_DIR, "src");
-const OUTPUT_FILE = path.join(ROOT_DIR, "AI_CONTEXT.md");
+const OUTPUT_FILE = path.join(ROOT_DIR, "Doc", "AI_CONTEXT.md");
 
 function extractSignatures(filePath: string): string[] {
   const content = fs.readFileSync(filePath, "utf-8");
@@ -80,17 +80,27 @@ function run() {
   const scanned = scanDir(SRC_DIR);
 
   let output = `# AI Codebase Signature & Route Index (Generated)\n\n`;
-  output += `> This auto-generated index contains the signatures, types, and routes of the application without full function bodies. Feed this to AI assistants along with ARCHITECTURE.md.\n\n`;
+  output += `> This auto-generated index contains the signatures, types, and routes of the application without full function bodies. Feed this to AI assistants along with Doc/ARCHITECTURE.md.\n\n`;
   output += `**Total Files Scanned:** ${scanned.length}\n\n`;
 
   // Group by category
   const categories: Record<string, typeof scanned> = {
     "Components (UI)": scanned.filter((s) => s.relPath.startsWith("components/")),
-    "Server Routes (API)": scanned.filter((s) => s.relPath.startsWith("server/")),
+    "Hooks": scanned.filter((s) => s.relPath.startsWith("hooks/")),
+    "Constants": scanned.filter((s) => s.relPath.startsWith("constants/")),
+    "Server Routes (API)": scanned.filter(
+      (s) => s.relPath.startsWith("server/") || s.file === "server-app.ts",
+    ),
     "Services & Business Logic": scanned.filter((s) => s.relPath.startsWith("services/")),
     "Utilities & Lib": scanned.filter((s) => s.relPath.startsWith("lib/")),
     "Database & Schema": scanned.filter((s) => s.relPath.startsWith("db/")),
-    "Contexts & Core": scanned.filter((s) => s.relPath.startsWith("contexts/") || s.file === "App.tsx"),
+    "Contexts & Core": scanned.filter(
+      (s) =>
+        s.relPath.startsWith("contexts/") ||
+        s.file === "App.tsx" ||
+        s.file === "main.tsx" ||
+        s.file === "env-loader.ts",
+    ),
   };
 
   for (const [catName, files] of Object.entries(categories)) {

@@ -1,8 +1,8 @@
 # Design Baseline & Contract Agreements
 
 > **Scope:** All modals, cards, and forms in the Instrument Reservation System.  
-> **Applies to:** `MyReservations`, `AdminPortal`, `EditReservationModal`, `ReservationDetailModal`, `ReservationFormModal`, `SeriesBuilderModal`, and any future components that join the reservation UI family.  
-> **Version:** 1.0 — locked baseline.
+> **Applies to:** `MyReservations`, `AdminPortal`, `EditReservationModal`, `ReservationDetailModal`, `ReservationFormModal`, `/src/components/shared/*`, and any future components that join the reservation UI family.  
+> **Version:** 1.1 — synchronized baseline.
 
 ---
 
@@ -30,7 +30,7 @@
 | Subtle text        | `stone-400`                                             | Hint text, tertiary              |
 | Strong text        | `stone-900`                                             | Titles, primary values           |
 
-**Rule:** No new colors. No `blue`, `indigo`, `teal`, `cyan`. Amber = primary, Stone = neutral, Purple = outside-church, Emerald = success, Red = destructive.
+**Rule:** No new colors on core reservation forms/cards. Amber = primary, Stone = neutral, Purple = outside-church, Emerald = success, Red = destructive. *(Exception: specialized badges/views such as violet instrument aliases, teal service/room-servant badges, and multi-series Recharts/PolicyExplainer category highlights).*
 
 ### 1.2 Radii
 
@@ -63,7 +63,7 @@
 | Grid gap (2-col)          | `gap-2.5`                          | —                   |
 | Grid gap (4-col pills)    | `gap-1.5`                          | —                   |
 
-**Rule:** Desktop gets **at most** one step more space than mobile. Never `p-6` + `space-y-5` on the body — that's the "old big" look.
+**Rule:** Desktop gets **at most** one step more space than mobile. Never `p-6` + `space-y-5` on reservation form bodies.
 
 ### 1.4 Typography
 
@@ -82,7 +82,7 @@
 | Footer primary button | `text-[11px] sm:text-xs font-bold`           |
 | Mono (IDs, times)     | `font-mono` with same size                   |
 
-**Rule:** No `text-sm` body text on desktop forms. Desktop body is `text-[13px]` max. `text-base` is reserved for titles and receipts only.
+**Rule:** No `text-sm` body text on desktop reservation forms. Desktop body is `text-[13px]` max. `text-base` is reserved for titles and receipts only.
 
 ### 1.5 Icon sizes
 
@@ -160,7 +160,7 @@ bg-stone-300 cursor-not-allowed text-stone-500 shadow-none
 
 ## 2. Structural agreements
 
-### 2.1 Modal shell (every modal)
+### 2.1 Modal shell (core reservation modals)
 
 ```tsx
 <div className="fixed inset-0 z-[100] bg-stone-900/60 backdrop-blur-xs flex items-stretch sm:items-center justify-center p-0 sm:p-4">
@@ -173,7 +173,8 @@ bg-stone-300 cursor-not-allowed text-stone-500 shadow-none
 ```
 
 **Contract:**
-- **Width is `sm:max-w-xl` for all form modals.** Never `max-w-2xl`. Never switches widths between views.
+- **Width is `sm:max-w-xl` for core reservation form/edit/detail/condition modals** (`ReservationFormModal`, `EditReservationModal`, `ReservationDetailModal`, `ConditionCheckModal`). Never switches widths between form and receipt views.
+- **Documented Exceptions (non-booking-form / informational / admin directory modals):** `PolicyExplainerModal`, `UserDetailModal`, `MusicianMinistryProfileModal`, `AssignInstrumentModal`, `ServiceUsersModal`, and `ModalShell` `size="xl"` use `max-w-2xl`; `InstrumentDetailModal` (with full calendar tabs) uses `sm:max-w-4xl`; `InstallAppPrompt` uses `ModalShell size="sm"`.
 - Mobile: full-screen, no rounded corners, no border.
 - Desktop: `rounded-3xl`, `border`, `max-h-[90vh]`.
 - Bottom safe-area padding always present.
@@ -272,11 +273,11 @@ bg-stone-300 cursor-not-allowed text-stone-500 shadow-none
 | Entry point                                                | Required guard                                                                                         |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `MyReservations` single card Edit button                   | `!isPast && !isCancelled && res.status !== "completed"`                                                |
-| `MyReservations` series header Edit button                 | already gated via `.some(occ => !["cancelled","rejected","completed","expired"].includes(occ.status))` |
+| `MyReservations` series header Edit button                 | gated via `.some(occ => !["cancelled","rejected","completed","expired"].includes(occ.status))`         |
 | `MyReservations` series per-occurrence Edit pencil         | `!isOccPast && !isOccCancelled && occ.status !== "completed"`                                          |
-| `ReservationDetailModal` header Edit button                | `(!isPast                                                                                              |  | isAdminViewer) && (!isCancelled    |  | isAdminViewer) && !isCompleted`               |
-| `ReservationDetailModal` series per-occurrence Edit pencil | `(!isPastOcc                                                                                           |  | isAdminViewer) && (!isCancelledOcc |  | isAdminViewer) && occ.status !== "completed"` |
-| `ReservationDetailModal` "Edit Entire Series" link         | `(!isPast                                                                                              |  | isAdminViewer) && (!isCancelled    |  | isAdminViewer) && !isCompleted`               |
+| `ReservationDetailModal` header Edit button                | `(!isPast || isAdminViewer) && (!isCancelled || isAdminViewer) && !isCompleted`                        |
+| `ReservationDetailModal` series per-occurrence Edit pencil | `(!isPastOcc || isAdminViewer) && (!isCancelledOcc || isAdminViewer) && occ.status !== "completed"`    |
+| `ReservationDetailModal` "Edit Entire Series" link         | `(!isPast || isAdminViewer) && (!isCancelled || isAdminViewer) && !isCompleted`                        |
 | `ReservationDetailModal` cancel buttons                    | `canCancelNow = !isPast && !isCancelled && !isCompleted`                                               |
 | `ReservationDetailModal` full-day transform                | `isAdminViewer && !isFullDay && !isPast && !isCancelled && !isCompleted`                               |
 | `ReservationDetailModal` condition-check "Update"          | `conditionCheckWindowOpen && !isCompleted`                                                             |
@@ -297,12 +298,12 @@ bg-stone-300 cursor-not-allowed text-stone-500 shadow-none
 </div>
 ```
 
-**Contract:** No `<img src="/logo.png" />` anywhere. No admin name in the badge. No pill/background. Just the shield + label. Applies to:
+**Contract:** No `<img src="/logo.png" />` in any admin badge. No admin name in the member-facing badge. No pill/background. Just the shield + label. Applies to:
 - Single reservation card
 - Series card
 - `ReservationDetailModal` summary card
-- `EditReservationModal` (if it ever shows one)
-- `AdminPortal` review cards (replaces the amber name pill)
+- `EditReservationModal` (if shown)
+- `AdminPortal` review cards
 
 ### 3.3 Time-under-date in occurrence rows
 
@@ -315,9 +316,9 @@ small stone-500 time range
 
 **Contract:** Never inline date+time on the same line in occurrence rows. The parent series header may show a compact `date (time)` on one line — that's the card-level summary, not the per-occurrence row.
 
-### 3.4 Date shifting (EditReservationModal)
+### 3.4 Date shifting (`EditReservationModal`)
 
-**Only "Change weekday" is offered.** No "Keep dates", no "Shift by ± days".
+`EditReservationModal` opens directly on the `"series"` edit view (intermediate `"chooser"` step removed). **Only "Change weekday" is offered.** No "Keep dates", no "Shift by ± days".
 
 - `shiftType` defaults to `"weekday"`.
 - Weekday picker is a 7-column grid.
@@ -326,20 +327,20 @@ small stone-500 time range
 
 **Contract:** If date shifting changes, it must remain a **date-only** operation. Times stay identical across all occurrences.
 
-### 3.5 Single-edit form layout (EditReservationModal, non-series)
+### 3.5 Single-edit form layout (`EditReservationModal`, non-series)
 
 Order **must** be:
 
 1. Instrument selector
 2. Purpose & Musician (grouped in one card)
 3. Date + time-range preview (2-col grid)
-4. Start time + duration (2-col grid)
+4. Start time + duration (2-col grid; admins also have Full Day `13h` option)
 5. Usage type (in-church / outside-church)
 6. Fee acknowledgment (only if outside-church)
 
 **Contract:** No other order allowed. The user must see the instrument, purpose, and date/time in the first viewport without scrolling on desktop.
 
-### 3.6 Edit button placement (ReservationDetailModal)
+### 3.6 Edit button placement (`ReservationDetailModal`)
 
 | Position                               | Purpose                                     |
 | -------------------------------------- | ------------------------------------------- |
@@ -359,7 +360,7 @@ className={`... ${String(sg.patternType).toLowerCase() === "weekly" ? "bg-amber-
 
 ### 3.8 Season / pattern badge text
 
-- MyReservations: `Weekly · N dates` (via `patternSuffix` + `sessionsSeriesBadge` translation keys — but count is now shown in the collapse toggle, not a separate badge).
+- `MyReservations`: `Weekly · N dates` (via `patternSuffix` + `sessionsSeriesBadge` translation keys — count is shown in the collapse toggle, not a separate badge).
 - Receipt: `Weekly (N dates)` — count comes from `admin.review.datesCount` which injects its own `{{count}}`. Never render `{totalCount}` **and** the translation's `{{count}}` — that produces "4 4 dates".
 
 **Contract:** Pick one source of truth for the count in the receipt pattern line.
@@ -424,38 +425,37 @@ The following keys **must exist** in both `en.json` and `ar.json` (defaults prov
 
 ## 7. File ownership map
 
-| Concern                                     | File                                                                                                           |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Modal shell, header, footer                 | `EditReservationModal.tsx`, `ReservationFormModal.tsx`, `SeriesBuilderModal.tsx`, `ReservationDetailModal.tsx` |
-| Reservation list cards (single + series)    | `MyReservations.tsx`                                                                                           |
-| Admin review cards, stat cards, dashboard   | `AdminPortal.tsx`                                                                                              |
-| Series builder flow                         | `SeriesBuilderModal.tsx`                                                                                       |
-| Detail view, chat, condition check, payment | `ReservationDetailModal.tsx`                                                                                   |
-| Status colors                               | `src/lib/status-colors.ts`                                                                                     |
-| Date utils                                  | `src/lib/date-utils.ts`                                                                                        |
-| Baseline tokens (source of truth)           | **This document**                                                                                              |
+| Concern                                     | File                                                                                                       |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Modal shell, header, footer (core forms)    | `EditReservationModal.tsx`, `ReservationFormModal.tsx`, `ReservationDetailModal.tsx`, `ConditionCheckModal.tsx` |
+| Shared modal & list primitives              | `src/components/shared/ModalShell.tsx`, `ModalActionButtons.tsx`, `LoadingSpinner.tsx`, `EmptyStateCard.tsx`, `ReservationStatusBadge.tsx` |
+| Reservation list cards (single + series)    | `MyReservations.tsx`                                                                                       |
+| Admin review cards, 6 stat cards, dashboard | `AdminPortal.tsx`, `src/components/admin/AdminStatCards.tsx`, `src/components/admin/tabs/DashboardTab.tsx`, `ReviewTab.tsx` |
+| Recurring series builder & 1-click skip     | `ReservationFormModal.tsx`                                                                                 |
+| Detail view, chat, condition check, payment | `ReservationDetailModal.tsx`                                                                               |
+| Status colors                               | `src/lib/status-colors.ts`                                                                                 |
+| Date utils                                  | `src/lib/date-utils.ts`                                                                                    |
+| Baseline tokens (source of truth)           | **This document**                                                                                          |
 
 ---
 
 ## 8. Forbidden patterns
 
 ❌ `<img src="/logo.png" />` in any admin badge  
-❌ `sm:max-w-2xl` on form modals  
-❌ `p-6` + `space-y-5` on modal bodies  
-❌ `text-sm` on desktop inputs  
+❌ `sm:max-w-2xl` on reservation form/edit/detail modals (`ReservationFormModal`, `EditReservationModal`, `ReservationDetailModal`)  
+❌ `p-6` + `space-y-5` on reservation modal bodies  
+❌ `text-sm` on desktop reservation inputs  
 ❌ `rounded-2xl` inputs  
 ❌ `px-3 py-2` inputs (too tall)  
-❌ `py-3` footer buttons  
+❌ `py-3` footer buttons on core form modals  
 ❌ `max-w-2xl` ↔ `max-w-xl` width jump between form and receipt  
 ❌ Sizing a `w-5 h-5` icon inside a `w-9 h-9` amber box  
 ❌ Mixing `bg-stone-50` section cards with `bg-white` section cards in the same modal  
 ❌ Showing an Edit button (any form) on a `completed` reservation  
 ❌ Allowing `PUT /api/reservations/:id` on a `completed` reservation  
 ❌ Both `{totalCount}` and `t("admin.review.datesCount", {count})` in the same string  
-❌ Any `blue` / `indigo` / `teal` / `cyan` color  
-❌ Off-palette amber (must be `amber-50/100/200/600/700/800/900/950` only)  
 ❌ Inline date+time in occurrence rows (must be stacked)  
-❌ "Keep dates" or "Shift by ± days" options in date shifting
+❌ "Keep dates" or "Shift by ± days" options in date shifting  
 
 ---
 
@@ -463,7 +463,7 @@ The following keys **must exist** in both `en.json` and `ar.json` (defaults prov
 
 Before merging any change to a modal or card, verify:
 
-- [ ] Modal is `sm:max-w-xl` (forms) or `sm:max-w-md` (confirmation overlays)
+- [ ] Core booking/edit/detail modals are `sm:max-w-xl` (confirmation overlays `sm:max-w-md`)
 - [ ] Header uses `stone-900` + amber `w-9 h-9 rounded-2xl` icon
 - [ ] Section cards use `bg-white rounded-2xl p-3 sm:p-3.5 shadow-2xs`
 - [ ] Every section header has amber `w-3.5 h-3.5` icon + `border-b border-stone-100 pb-1.5`
@@ -472,9 +472,9 @@ Before merging any change to a modal or card, verify:
 - [ ] Completed reservations have no Edit entry point anywhere
 - [ ] Admin badge is `Shield` + `t("common.adminBooked")`, no logo, no name
 - [ ] Occurrence rows stack date over time
-- [ ] No `/logo.png` in the diff
-- [ ] No `sm:max-w-2xl` in the diff
-- [ ] No `text-sm` body text on desktop
+- [ ] No `/logo.png` in admin badges
+- [ ] No `sm:max-w-2xl` on reservation booking/edit/detail modals
+- [ ] No `text-sm` body text on desktop forms
 - [ ] Escape closes every nested layer in order
 - [ ] Arabic (`dir="rtl"`) renders correctly with mirrored chevrons and arrows
 - [ ] `en.json` and `ar.json` both updated for any new string

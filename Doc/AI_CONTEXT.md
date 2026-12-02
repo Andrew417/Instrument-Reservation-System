@@ -1,6 +1,6 @@
 # AI Codebase Signature & Route Index (Generated)
 
-> This auto-generated index contains the signatures, types, and routes of the application without full function bodies. Feed this to AI assistants along with ARCHITECTURE.md.
+> This auto-generated index contains the signatures, types, and routes of the application without full function bodies. Feed this to AI assistants along with Doc/ARCHITECTURE.md.
 
 **Total Files Scanned:** 98
 
@@ -30,7 +30,7 @@ export const AssignInstrumentModal: React.FC<AssignInstrumentModalProps> = (
 export const AuthScreen: React.FC = ()
 ```
 
-### `src/components/AvailabilityCalendar.tsx` (1281 lines)
+### `src/components/AvailabilityCalendar.tsx` (1280 lines)
 ```typescript
 export interface Instrument
 export interface ReservedSlot
@@ -88,14 +88,14 @@ export interface MyReservationsProps
 export const MyReservations: React.FC<MyReservationsProps> = (
 ```
 
-### `src/components/NotificationsModal.tsx` (1540 lines)
+### `src/components/NotificationsModal.tsx` (1550 lines)
 ```typescript
 export interface AppNotification
 export interface NotificationsModalProps
 export const NotificationsModal: React.FC<NotificationsModalProps> = (
 ```
 
-### `src/components/PolicyExplainerModal.tsx` (262 lines)
+### `src/components/PolicyExplainerModal.tsx` (340 lines)
 ```typescript
 export interface PolicyExplainerModalProps
 export const PolicyExplainerModal: React.FC<PolicyExplainerModalProps> = (
@@ -140,7 +140,7 @@ export interface ReservationFiltersPopoverProps
 export const ReservationFiltersPopover: React.FC<
 ```
 
-### `src/components/ReservationFormModal.tsx` (2801 lines)
+### `src/components/ReservationFormModal.tsx` (3001 lines)
 ```typescript
 export interface ReservationFormProps
 export const ReservationFormModal: React.FC<ReservationFormProps> = (
@@ -355,6 +355,48 @@ export interface ReservationStatusBadgeProps
 export const ReservationStatusBadge: React.FC<ReservationStatusBadgeProps> = (
 ```
 
+## Hooks
+
+### `src/hooks/useAppModalSequence.ts` (51 lines)
+```typescript
+export interface AppModalSequenceProps
+export interface AppModalSequenceState
+export function useAppModalSequence(
+```
+
+### `src/hooks/useInstallPrompt.ts` (171 lines)
+```typescript
+export interface BeforeInstallPromptEvent extends Event
+export interface InstallPromptState
+export function checkIsStandalone(): boolean
+export function isDismissedRecently(): boolean
+export function useInstallPrompt(): InstallPromptState
+```
+
+### `src/hooks/useWindowExpiryTimer.ts` (21 lines)
+```typescript
+export function useWindowExpiryTimer(intervalMs: number = 30000): number
+```
+
+## Constants
+
+### `src/constants/instruments.ts` (21 lines)
+```typescript
+export const INSTRUMENT_CATEGORIES: string[] = [
+export type BookingMode = (typeof BOOKING_MODES)[keyof typeof BOOKING_MODES];
+```
+
+### `src/constants/reservationPresets.ts` (7 lines)
+*No top-level exports or routes detected*
+
+### `src/constants/reservationTimes.ts` (33 lines)
+```typescript
+export const FULL_DAY_START = "09:00";
+export const FULL_DAY_END = "22:00";
+export const TIME_SLOTS: string[] = (()
+export const START_TIME_SLOTS: string[] = TIME_SLOTS.slice(0, -1);
+```
+
 ## Server Routes (API)
 
 ### `src/server/admin.ts` (5230 lines)
@@ -434,9 +476,14 @@ export async function requireAuth(
 export async function withUserContext<T>(
 ```
 
+### `src/server-app.ts` (52 lines)
+```typescript
+export function createExpressApp()
+```
+
 ## Services & Business Logic
 
-### `src/services/reservation-logic.ts` (4721 lines)
+### `src/services/reservation-logic.ts` (4906 lines)
 ```typescript
 export interface TimeSlot
 export interface ReservationSubmissionInput
@@ -541,7 +588,7 @@ export function getReservationInstrumentDisplayName(
 export function formatInstrumentOptionLabel(
 ```
 
-### `src/lib/mailer.ts` (1148 lines)
+### `src/lib/mailer.ts` (1379 lines)
 ```typescript
 export async function sendOtpEmail(
 export interface AccountApprovedEmailData
@@ -557,6 +604,8 @@ export interface NewMessageToMemberEmailData
 export async function sendNewMessageToMemberEmail(
 export interface NewMessageToAdminsEmailData
 export async function sendNewMessageToAdminsEmail(
+export interface InstantReservationAdminEmailData
+// ... +1 more signatures
 ```
 
 ### `src/lib/push-client.ts` (251 lines)
@@ -623,7 +672,7 @@ export const getReservationTypeColor = (type: string)
 ### `src/db/drizzle.config.ts` (27 lines)
 *No top-level exports or routes detected*
 
-### `src/db/index.ts` (271 lines)
+### `src/db/index.ts` (261 lines)
 ```typescript
 export const createPool = ()
 export const pool = createPool();
@@ -671,4 +720,10 @@ export interface UserProfile
 export const AuthProvider: React.FC<
 export const useAuth = ()
 ```
+
+### `src/env-loader.ts` (11 lines)
+*No top-level exports or routes detected*
+
+### `src/main.tsx` (19 lines)
+*No top-level exports or routes detected*
 
