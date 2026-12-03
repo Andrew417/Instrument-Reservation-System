@@ -5,6 +5,11 @@ import { Instrument } from "./AvailabilityCalendar.tsx";
 import { formatHhmmTo12Hour, formatDisplayDate } from "../lib/date-utils";
 import { getReservationInstrumentDisplayName } from "../lib/instrument-display";
 import {
+  isFlexibleTimeEnabled,
+  formatFlexibleDuration,
+} from "../lib/dev-flags";
+import { fetchJsonWithRetry, parseJsonSafe } from "../lib/safe-fetch";
+import {
   Zap,
   CheckCircle2,
   Calendar,
@@ -99,13 +104,16 @@ export const QuickRebookCard: React.FC<QuickRebookCardProps> = ({
     try {
       setLoading(true);
       setErrorMsg(null);
-      const res = await fetch("/api/reservations/quick-rebook-suggestion", {
-        headers: {
-          Authorization: `Bearer ${sessionToken || ""}`,
+      const { ok, data } = await fetchJsonWithRetry(
+        "/api/reservations/quick-rebook-suggestion",
+        {
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${sessionToken || ""}`,
+          },
         },
-      });
-      const data = await res.json();
-      if (data.success && data.hasSuggestion) {
+      );
+      if (ok && data?.success && data.hasSuggestion) {
         const list: QuickRebookSuggestion[] =
           data.allSuggestions || (data.suggestion ? [data.suggestion] : []);
         setSuggestions(list);
@@ -236,10 +244,10 @@ export const QuickRebookCard: React.FC<QuickRebookCardProps> = ({
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      const { ok, data } = await parseJsonSafe(res);
+      if (!ok || !data?.success) {
         setErrorMsg(
-          data.error ||
+          data?.error ||
             t("reservationForm.msgSubmitFailed", "Failed to book slot."),
         );
         return;
@@ -451,7 +459,11 @@ export const QuickRebookCard: React.FC<QuickRebookCardProps> = ({
                   <Clock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
                   <span>{timeFormatted}</span>
                   <span className="text-stone-400 font-normal">
-                    ({activeSuggestion.duration} {isAr ? "ساعة" : "hr"})
+                    (
+                    {isFlexibleTimeEnabled()
+                      ? formatFlexibleDuration(activeSuggestion.duration, isAr)
+                      : `${activeSuggestion.duration} ${isAr ? "ساعة" : "hr"}`}
+                    )
                   </span>
                 </div>
 

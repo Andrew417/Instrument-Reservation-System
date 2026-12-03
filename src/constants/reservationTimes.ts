@@ -30,3 +30,8 @@ export const TIME_SLOTS: string[] = (() => {
  */
 export const START_TIME_SLOTS: string[] = TIME_SLOTS.slice(0, -1);
 
+/**
+ * Minimum reservation duration in minutes when dev flexible time mode is enabled.
+ */
+export const FLEXIBLE_MIN_DURATION_MINUTES = 1;
+

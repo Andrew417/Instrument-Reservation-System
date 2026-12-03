@@ -9,12 +9,19 @@ import {
   addDaysToDateString,
   cairoDateTimeToDate,
   formatHhmmTo12Hour,
+  getCairoDateString,
   getCairoParts,
   getCairoTimeString,
   getTodayDateString,
 } from "../lib/date-utils";
+import {
+  formatFlexibleDuration,
+  isFlexibleTimeEnabled,
+  validateFlexibleTimeRange,
+} from "../lib/dev-flags";
 import { getAuthSessionToken } from "../lib/auth-helpers";
 import { buildOwnerPayload, OnBehalfOf } from "../lib/reservation-owner";
+import { fetchJsonWithRetry, parseJsonSafe } from "../lib/safe-fetch";
 import {
   getInstrumentDisplayName,
   formatInstrumentOptionLabel,
@@ -59,7 +66,10 @@ export interface ReservationFormProps {
   onSuccess: (reservationData: any) => void;
 }
 
-import { START_TIME_SLOTS as TIME_SLOTS } from "../constants/reservationTimes";
+import {
+  FLEXIBLE_MIN_DURATION_MINUTES,
+  START_TIME_SLOTS as TIME_SLOTS,
+} from "../constants/reservationTimes";
 
 const DURATION_OPTIONS = [
   { labelKey: "reservationForm.duration30m", value: 0.5 },
@@ -238,6 +248,8 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
   const { t, i18n } = useTranslation();
   const isAr = i18n.language === "ar";
 
+  const flexibleTime = isFlexibleTimeEnabled();
+
   const isAdmin = Boolean(
     profile?.role === "admin" ||
     profile?.role === "super_admin" ||
@@ -292,12 +304,14 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
     if (instrumentsList.length > 0) return;
     let isCancelled = false;
     setIsLoadingInstruments(true);
-    fetch("/api/instruments", {
-      headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {},
+    fetchJsonWithRetry("/api/instruments", {
+      headers: {
+        Accept: "application/json",
+        ...(sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {}),
+      },
     })
-      .then((res) => res.json())
-      .then((data) => {
-        if (!isCancelled && data.success && Array.isArray(data.instruments)) {
+      .then(({ ok, data }) => {
+        if (!isCancelled && ok && data?.success && Array.isArray(data.instruments)) {
           const valid = data.instruments.filter((i: any) =>
             Boolean(i && i.id && i.id !== "default-piano"),
           );
@@ -396,10 +410,12 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
   >([]);
 
   useEffect(() => {
-    fetch("/api/instruments/types")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && Array.isArray(data.types)) {
+    let isMounted = true;
+    fetchJsonWithRetry("/api/instruments/types", {
+      headers: { Accept: "application/json" },
+    })
+      .then(({ ok, data }) => {
+        if (isMounted && ok && data?.success && Array.isArray(data.types)) {
           setAvailableTypes(
             (data.types as TypeSettingResponse[]).map((item) => ({
               type: item.type,
@@ -412,7 +428,12 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
           );
         }
       })
-      .catch(console.error);
+      .catch((err) => {
+        console.error("Failed to load instrument types:", err);
+      });
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   // Pre-fill specific instrument when opened from a calendar/instrument slot;
@@ -449,6 +470,19 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
     initialTimeHhmm || "10:00",
   );
   const [duration, setDuration] = useState<number>(initialDuration);
+  const [endTime, setEndTime] = useState<string>(() => {
+    const startInstant = cairoDateTimeToDate(
+      initialDate,
+      initialTimeHhmm || "10:00",
+    );
+    const endInstant = new Date(
+      startInstant.getTime() + Math.round((initialDuration || 2) * 3600 * 1000),
+    );
+    if (getCairoDateString(endInstant) !== initialDate) {
+      return "23:59";
+    }
+    return getCairoTimeString(endInstant);
+  });
   const [reservationType, setReservationType] = useState<
     "in_church" | "outside_church"
   >("in_church");
@@ -491,10 +525,11 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
   // Fetch recurring limits once
   useEffect(() => {
     let isMounted = true;
-    fetch("/api/reservations/limits")
-      .then((res) => res.json())
-      .then((data) => {
-        if (isMounted && data.success && data.limits?.maxSeriesOccurrences) {
+    fetchJsonWithRetry("/api/reservations/limits", {
+      headers: { Accept: "application/json" },
+    })
+      .then(({ ok, data }) => {
+        if (isMounted && ok && data?.success && data.limits?.maxSeriesOccurrences) {
           setMaxSeriesLimit(data.limits.maxSeriesOccurrences);
         }
       })
@@ -512,7 +547,7 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
     let isCancelled = false;
 
     const token = getAuthSessionToken(sessionToken);
-    fetch(
+    fetchJsonWithRetry(
       `/api/instruments/availability/date?date=${encodeURIComponent(date)}`,
       {
         headers: {
@@ -521,9 +556,8 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
         },
       },
     )
-      .then((res) => res.json())
-      .then((data) => {
-        if (!isCancelled && data.success && Array.isArray(data.reservations)) {
+      .then(({ ok, data }) => {
+        if (!isCancelled && ok && data?.success && Array.isArray(data.reservations)) {
           setDateReservations(data.reservations);
         }
       })
@@ -548,7 +582,7 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
     let isMounted = true;
     const token = getAuthSessionToken(sessionToken);
 
-    fetch(
+    fetchJsonWithRetry(
       `/api/reservations?instrumentId=${encodeURIComponent(selectedInstrumentId)}&status=approved,ongoing,completed`,
       {
         headers: {
@@ -557,9 +591,8 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
         },
       },
     )
-      .then((res) => res.json())
-      .then((data) => {
-        if (isMounted && data.success && Array.isArray(data.reservations)) {
+      .then(({ ok, data }) => {
+        if (isMounted && ok && data?.success && Array.isArray(data.reservations)) {
           setInstrumentReservations(data.reservations);
         }
       })
@@ -718,12 +751,31 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
     setSelectedInstrumentId("");
   };
 
+  const flexibleValidation = useMemo(() => {
+    if (!flexibleTime) {
+      return {
+        valid: true,
+        durationMinutes: Math.round(duration * 60),
+        durationHours: duration,
+      };
+    }
+    return validateFlexibleTimeRange(date, startTime, endTime);
+  }, [flexibleTime, date, startTime, endTime, duration]);
+
+  const effectiveDuration = flexibleTime
+    ? flexibleValidation.durationHours
+    : duration;
+
   const [startH, startM] = startTime.split(":").map(Number);
-  const startTotalMinutes = startH * 60 + startM;
-  const endTotalMinutes = startTotalMinutes + Math.round(duration * 60);
+  const startTotalMinutes = (startH || 0) * 60 + (startM || 0);
+  const endTotalMinutes = flexibleTime
+    ? startTotalMinutes + flexibleValidation.durationMinutes
+    : startTotalMinutes + Math.round(duration * 60);
   const endH = Math.floor(endTotalMinutes / 60);
   const endM = endTotalMinutes % 60;
-  const endTimeStr = `${String(endH).padStart(2, "0")}:${String(endM).padStart(2, "0")}`;
+  const endTimeStr = flexibleTime
+    ? endTime
+    : `${String(endH).padStart(2, "0")}:${String(endM).padStart(2, "0")}`;
 
   const hhmmToMinutes = (hhmm: string): number => {
     if (!hhmm) return 0;
@@ -733,6 +785,7 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
 
   const conflictingReservations = useMemo(() => {
     if (isTypeRequest || !selectedInstrumentId) return [];
+    if (flexibleTime && !flexibleValidation.valid) return [];
     const reqStart = startTotalMinutes;
     const reqEnd = endTotalMinutes;
 
@@ -751,6 +804,8 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
   }, [
     isTypeRequest,
     selectedInstrumentId,
+    flexibleTime,
+    flexibleValidation.valid,
     startTotalMinutes,
     endTotalMinutes,
     dateReservations,
@@ -781,7 +836,7 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
           id: `weekly-${i}-${dateStr}`,
           date: dateStr,
           startTime,
-          duration,
+          duration: effectiveDuration,
         });
       }
       return list;
@@ -790,14 +845,14 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
       id: `custom-${index}-${d}`,
       date: d,
       startTime,
-      duration,
+      duration: effectiveDuration,
     }));
   }, [
     isRecurring,
     patternType,
     date,
     startTime,
-    duration,
+    effectiveDuration,
     weeklyInterval,
     weeklyCount,
     customDates,
@@ -810,13 +865,35 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
     const list: SeriesConflictDetail[] = [];
     const parsed = generatedOccurrences.map((occ, idx) => {
       const start = cairoDateTimeToDate(occ.date, occ.startTime);
-      const end = new Date(
-        start.getTime() + Math.round(occ.duration * 3600 * 1000),
-      );
+      const end = flexibleTime
+        ? cairoDateTimeToDate(occ.date, endTime)
+        : new Date(start.getTime() + Math.round(occ.duration * 3600 * 1000));
       return { ...occ, start, end, index: idx + 1 };
     });
 
     parsed.forEach((occ) => {
+      if (flexibleTime) {
+        const occValidation = validateFlexibleTimeRange(
+          occ.date,
+          occ.startTime,
+          endTime,
+        );
+        if (!occValidation.valid) {
+          list.push({
+            type: "working_hours",
+            occurrenceIndex: occ.index,
+            occurrenceDate: occ.date,
+            occurrenceTime: `${formatHhmmTo12Hour(occ.startTime)} - ${formatHhmmTo12Hour(endTime)}`,
+            message: t("seriesBuilder.occurrenceFlexibleTimeMsg", {
+              index: occ.index,
+              date: occ.date,
+              min: FLEXIBLE_MIN_DURATION_MINUTES,
+            }),
+          });
+        }
+        return;
+      }
+
       const startParts = getCairoParts(occ.start);
       const endParts = getCairoParts(occ.end);
       const startHour = startParts.hour + startParts.minute / 60;
@@ -845,7 +922,7 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
             type: "self_overlap",
             occurrenceIndex: a.index,
             occurrenceDate: a.date,
-            occurrenceTime: `${formatHhmmTo12Hour(a.startTime)} - ${formatHhmmTo12Hour(calculateEndTime(a.startTime, a.duration))}`,
+            occurrenceTime: `${formatHhmmTo12Hour(a.startTime)} - ${formatHhmmTo12Hour(flexibleTime ? endTime : calculateEndTime(a.startTime, a.duration))}`,
             message: t("seriesBuilder.occurrenceSelfOverlapMsg", {
               indexA: a.index,
               dateA: a.date,
@@ -871,7 +948,7 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
               type: "existing_reservation",
               occurrenceIndex: occ.index,
               occurrenceDate: occ.date,
-              occurrenceTime: `${formatHhmmTo12Hour(occ.startTime)} - ${formatHhmmTo12Hour(calculateEndTime(occ.startTime, occ.duration))}`,
+              occurrenceTime: `${formatHhmmTo12Hour(occ.startTime)} - ${formatHhmmTo12Hour(flexibleTime ? endTime : calculateEndTime(occ.startTime, occ.duration))}`,
               message: t("seriesBuilder.occurrenceConflictMsg", {
                 index: occ.index,
                 date: occ.date,
@@ -889,6 +966,8 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
   }, [
     isRecurring,
     generatedOccurrences,
+    flexibleTime,
+    endTime,
     isTypeRequest,
     selectedInstrumentId,
     instrumentReservations,
@@ -974,6 +1053,14 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
       setErrorMsg(t("reservationForm.msgAcknowledgeFee"));
       return;
     }
+    if (flexibleTime && !flexibleValidation.valid) {
+      setErrorMsg(
+        flexibleValidation.errorKey
+          ? t(flexibleValidation.errorKey, flexibleValidation.errorParams)
+          : t("reservationForm.errEndAfterStart"),
+      );
+      return;
+    }
 
     const token = getAuthSessionToken(sessionToken);
 
@@ -1026,10 +1113,10 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
           body: JSON.stringify(payload),
         });
 
-        const data = await res.json();
+        const { ok, data } = await parseJsonSafe(res);
 
-        if (!res.ok || !data.success) {
-          setErrorMsg(data.error || t("seriesBuilder.errCreateFailed"));
+        if (!ok || !data?.success) {
+          setErrorMsg(data?.error || t("seriesBuilder.errCreateFailed"));
           setIsSubmitting(false);
           return;
         }
@@ -1068,7 +1155,7 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
         note: note.trim() || undefined,
         date,
         startTime,
-        duration,
+        duration: effectiveDuration,
         reservationType,
         feeAcknowledged:
           reservationType === "outside_church" ? feeAcknowledged : false,
@@ -1083,13 +1170,13 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
+      const { ok, data } = await parseJsonSafe(res);
 
-      if (!res.ok || !data.success) {
-        if (data.error && /conflict/i.test(data.error)) {
+      if (!ok || !data?.success) {
+        if (data?.error && /conflict/i.test(data.error)) {
           setShowConflictPopup(true);
         }
-        setErrorMsg(data.error || t("reservationForm.msgSubmitFailed"));
+        setErrorMsg(data?.error || t("reservationForm.msgSubmitFailed"));
         setIsSubmitting(false);
         return;
       }
@@ -1114,6 +1201,7 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
     isInstrumentsLoading ||
     !serviceName.trim() ||
     !musicianName.trim() ||
+    (flexibleTime && !flexibleValidation.valid) ||
     (reservationType === "outside_church" && !feeAcknowledged) ||
     (isTypeRequest && !selectedCategory) ||
     (isRecurring && (hasSeriesConflicts || generatedOccurrences.length === 0));
@@ -1829,7 +1917,11 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
                       </span>
                       <span className="text-xs text-stone-600 block font-medium">
                         {formatHhmmTo12Hour(startTime)} –{" "}
-                        {formatHhmmTo12Hour(endTimeStr)} ({duration}h)
+                        {formatHhmmTo12Hour(endTimeStr)} (
+                        {flexibleTime
+                          ? formatFlexibleDuration(effectiveDuration, isAr)
+                          : `${duration}h`}
+                        )
                       </span>
                     </div>
 
@@ -2227,29 +2319,49 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
 
                 {/* Section 3: Date, Time & Duration (الموعد والتوقيت) */}
                 <div className="bg-white rounded-2xl border border-stone-200 p-3 sm:p-3.5 shadow-2xs space-y-3">
-                  <div className="flex items-center justify-between border-b border-stone-100 pb-1.5">
-                    <span
-                      className={`${TYPO.sectionTitle} text-stone-800 flex items-center gap-1.5`}
-                    >
-                      <Calendar className="w-3.5 h-3.5 text-amber-800" />
-                      <span>
-                        {t("reservationForm.dateTimeSectionTitle", {
-                          defaultValue: isAr
-                            ? "الموعد والتوقيت"
-                            : "Date & Time",
-                        })}
+                  <div className="flex items-center justify-between gap-2 border-b border-stone-100 pb-1.5 flex-wrap">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span
+                        className={`${TYPO.sectionTitle} text-stone-800 flex items-center gap-1.5`}
+                      >
+                        <Calendar className="w-3.5 h-3.5 text-amber-800" />
+                        <span>
+                          {t("reservationForm.dateTimeSectionTitle", {
+                            defaultValue: isAr
+                              ? "الموعد والتوقيت"
+                              : "Date & Time",
+                          })}
+                        </span>
                       </span>
-                    </span>
+                      {flexibleTime && (
+                        <span
+                          id="badge-dev-flexible-time"
+                          className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap"
+                        >
+                          {t("reservationForm.devFlexibleTimeBadge", {
+                            defaultValue: "DEV: flexible time",
+                          })}
+                        </span>
+                      )}
+                    </div>
                     <span className="text-xs font-bold text-amber-900 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg whitespace-nowrap">
                       {isAr ? (
                         <>
                           {formatHhmmTo12Hour(startTime)} ←{" "}
-                          {formatHhmmTo12Hour(endTimeStr)} ({duration}h)
+                          {formatHhmmTo12Hour(endTimeStr)} (
+                          {flexibleTime
+                            ? formatFlexibleDuration(effectiveDuration, isAr)
+                            : `${duration}h`}
+                          )
                         </>
                       ) : (
                         <>
                           {formatHhmmTo12Hour(startTime)} →{" "}
-                          {formatHhmmTo12Hour(endTimeStr)} ({duration}h)
+                          {formatHhmmTo12Hour(endTimeStr)} (
+                          {flexibleTime
+                            ? formatFlexibleDuration(effectiveDuration, isAr)
+                            : `${duration}h`}
+                          )
                         </>
                       )}
                     </span>
@@ -2275,71 +2387,145 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
                             setSkippedNotice(null);
                           }
                         }}
-                        className={`${TYPO.input} w-full bg-stone-50 border border-stone-300 rounded-xl px-2.5 py-1.5 text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition`}
+                        className="w-full bg-stone-50 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs sm:text-[13px] font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition"
                         required
                       />
                     </div>
 
                     <div className="space-y-1">
-                      <label className={`${TYPO.label} text-stone-700 block`}>
+                      <label
+                        htmlFor={
+                          flexibleTime ? "input-start-time" : "select-start-time"
+                        }
+                        className={`${TYPO.label} text-stone-700 block`}
+                      >
                         {t("reservationForm.startTimeLabel")}
                       </label>
-                      <div className="relative">
-                        <select
-                          id="select-start-time"
+                      {flexibleTime ? (
+                        <input
+                          id="input-start-time"
+                          type="time"
+                          step={60}
                           value={startTime}
                           onChange={(e) => setStartTime(e.target.value)}
-                          className={`${TYPO.input} w-full appearance-none bg-stone-50 border border-stone-300 rounded-xl px-2.5 py-1.5 text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition pr-8 cursor-pointer`}
-                        >
-                          {TIME_SLOTS.map((slot) => (
-                            <option key={slot} value={slot}>
-                              {formatHhmmTo12Hour(slot)}
-                            </option>
-                          ))}
-                        </select>
-                        <div
-                          className={`pointer-events-none absolute inset-y-0 flex items-center px-2 text-stone-500 ${
-                            isAr ? "left-0" : "right-0"
-                          }`}
-                        >
-                          <ChevronRight
-                            className={`w-3 h-3 ${isAr ? "-rotate-90" : "rotate-90"}`}
-                          />
+                          className="w-full bg-stone-50 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs sm:text-[13px] font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition"
+                          required
+                        />
+                      ) : (
+                        <div className="relative">
+                          <select
+                            id="select-start-time"
+                            value={startTime}
+                            onChange={(e) => setStartTime(e.target.value)}
+                            className={`${TYPO.input} w-full appearance-none bg-stone-50 border border-stone-300 rounded-xl px-2.5 py-1.5 text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition pr-8 cursor-pointer`}
+                          >
+                            {TIME_SLOTS.map((slot) => (
+                              <option key={slot} value={slot}>
+                                {formatHhmmTo12Hour(slot)}
+                              </option>
+                            ))}
+                          </select>
+                          <div
+                            className={`pointer-events-none absolute inset-y-0 flex items-center px-2 text-stone-500 ${
+                              isAr ? "left-0" : "right-0"
+                            }`}
+                          >
+                            <ChevronRight
+                              className={`w-3 h-3 ${isAr ? "-rotate-90" : "rotate-90"}`}
+                            />
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </div>
                   </div>
 
-                  <div className="space-y-1.5 pt-1">
-                    <label className={`${TYPO.label} text-stone-700 block`}>
-                      {t("reservationForm.durationLabel")}
-                    </label>
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {durationOptions.map((opt) => (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => {
-                            setDuration(opt.value);
-                            if (opt.value === 13) {
-                              setStartTime("09:00");
-                            }
-                          }}
-                          className={`py-1.5 px-1.5 rounded-xl ${TYPO.button} text-center transition cursor-pointer border active:scale-[0.98] touch-manipulation ${
-                            duration === opt.value
-                              ? "bg-amber-800 text-white border-amber-900 shadow-xs ring-2 ring-amber-800/20"
-                              : "bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-200"
-                          } ${
-                            opt.value === 13
-                              ? "col-span-2 sm:col-span-1 border-amber-400 bg-amber-50/50"
-                              : ""
-                          }`}
-                        >
-                          {t(opt.labelKey)}
-                        </button>
-                      ))}
+                  {flexibleTime ? (
+                    <div className="space-y-1.5 pt-1">
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div className="space-y-1">
+                          <label
+                            htmlFor="input-end-time"
+                            className={`${TYPO.label} text-stone-700 block`}
+                          >
+                            {t("reservationForm.endTimeLabel", {
+                              defaultValue: "End Time",
+                            })}
+                          </label>
+                          <input
+                            id="input-end-time"
+                            type="time"
+                            step={60}
+                            value={endTime}
+                            onChange={(e) => setEndTime(e.target.value)}
+                            className="w-full bg-stone-50 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs sm:text-[13px] font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition"
+                            required
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <span
+                            className={`${TYPO.label} text-stone-700 block`}
+                          >
+                            {t("reservationForm.computedDurationLabel", {
+                              defaultValue: "Computed Duration",
+                            })}
+                          </span>
+                          <div
+                            id="computed-duration-readonly"
+                            className="w-full bg-stone-100 border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs sm:text-[13px] font-semibold text-stone-800 flex items-center"
+                          >
+                            {flexibleValidation.valid
+                              ? formatFlexibleDuration(effectiveDuration, isAr)
+                              : "--"}
+                          </div>
+                        </div>
+                      </div>
+
+                      {!flexibleValidation.valid &&
+                        flexibleValidation.errorKey && (
+                          <p
+                            id="flexible-time-validation-error"
+                            className="text-xs font-medium text-rose-700"
+                          >
+                            {t(
+                              flexibleValidation.errorKey,
+                              flexibleValidation.errorParams,
+                            )}
+                          </p>
+                        )}
                     </div>
-                  </div>
+                  ) : (
+                    <div className="space-y-1.5 pt-1">
+                      <label className={`${TYPO.label} text-stone-700 block`}>
+                        {t("reservationForm.durationLabel")}
+                      </label>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {durationOptions.map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => {
+                              setDuration(opt.value);
+                              if (opt.value === 13) {
+                                setStartTime("09:00");
+                              }
+                            }}
+                            className={`py-1.5 px-1.5 rounded-xl ${TYPO.button} text-center transition cursor-pointer border active:scale-[0.98] touch-manipulation ${
+                              duration === opt.value
+                                ? "bg-amber-800 text-white border-amber-900 shadow-xs ring-2 ring-amber-800/20"
+                                : "bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-200"
+                            } ${
+                              opt.value === 13
+                                ? "col-span-2 sm:col-span-1 border-amber-400 bg-amber-50/50"
+                                : ""
+                            }`}
+                          >
+                            {t(opt.labelKey)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Single-Booking Conflict Warning Card */}
                   {!isRecurring && hasConflict && (
@@ -2613,11 +2799,13 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
                             >
                               <Info className="w-3 h-3 shrink-0" />
                               <span>
-                                {t("seriesBuilder.allSessionsLabel", {
-                                  start: formatHhmmTo12Hour(startTime),
-                                  end: formatHhmmTo12Hour(endTimeStr),
-                                  duration,
-                                })}
+                                {flexibleTime
+                                  ? `${formatHhmmTo12Hour(startTime)} – ${formatHhmmTo12Hour(endTimeStr)} (${formatFlexibleDuration(effectiveDuration, isAr)})`
+                                  : t("seriesBuilder.allSessionsLabel", {
+                                      start: formatHhmmTo12Hour(startTime),
+                                      end: formatHhmmTo12Hour(endTimeStr),
+                                      duration,
+                                    })}
                               </span>
                             </span>
                           )}
@@ -2658,10 +2846,12 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
                                 <span className="text-stone-500 text-xs whitespace-nowrap shrink-0">
                                   {formatHhmmTo12Hour(occ.startTime)} –{" "}
                                   {formatHhmmTo12Hour(
-                                    calculateEndTime(
-                                      occ.startTime,
-                                      occ.duration,
-                                    ),
+                                    flexibleTime
+                                      ? endTimeStr
+                                      : calculateEndTime(
+                                          occ.startTime,
+                                          occ.duration,
+                                        ),
                                   )}
                                 </span>
                               </div>

@@ -30,6 +30,8 @@ import {
 } from "../lib/date-utils.js";
 import { sendPushToUser, sendPushToAdmins } from "../lib/push-service.js";
 import { classifyError } from "../server/error-response.js";
+import { isFlexibleTimeEnabled } from "../server/dev-flags.js";
+import { FLEXIBLE_MIN_DURATION_MINUTES } from "../constants/reservationTimes.js";
 
 export interface TimeSlot {
   date: string; // 'YYYY-MM-DD'
@@ -127,6 +129,10 @@ export function buildTimeRange(
   const [_, year, month, day] = dateMatch.map(Number);
   const [__, hours, minutes] = timeMatch.map(Number);
 
+  if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
+    throw new Error("Invalid time value. Expected HH:mm between 00:00 and 23:59.");
+  }
+
   if (duration <= 0) {
     throw new Error("Duration must be greater than 0.");
   }
@@ -163,6 +169,16 @@ export function validateWorkingHours(start: Date, end: Date) {
   const graceThreshold = new Date(now.getTime() - 2 * 60 * 1000);
   if (start < graceThreshold || end <= now) {
     throw new Error("Reservation time must be in the future.");
+  }
+
+  if (isFlexibleTimeEnabled()) {
+    const durationMs = end.getTime() - start.getTime();
+    if (durationMs < FLEXIBLE_MIN_DURATION_MINUTES * 60 * 1000) {
+      throw new Error(
+        `Reservation duration must be at least ${FLEXIBLE_MIN_DURATION_MINUTES} minute(s).`,
+      );
+    }
+    return true;
   }
 
   if (startHour < 9 || endHour > 22 || startHour >= endHour) {
@@ -1243,7 +1259,14 @@ export async function createReservation(input: ReservationSubmissionInput) {
       const endFmt = formatTimeToClean(
         getCairoTimeString(evalResult.endTimeUtc),
       );
-      const durStr = input.duration ? ` (${input.duration}h)` : "";
+      const durMins = Math.round((input.duration || 0) * 60);
+      const durStr = !input.duration
+        ? ""
+        : isFlexibleTimeEnabled() && durMins % 30 !== 0
+          ? durMins < 60
+            ? ` (${durMins}m)`
+            : ` (${Math.floor(durMins / 60)}h ${durMins % 60}m)`
+          : ` (${input.duration}h)`;
       minimalRequestMsg = input.isTypeRequest
         ? `[Type Request] ${input.requestedType} on ${dayName} ${formattedDate} from ${startFmt} to ${endFmt}${durStr}`
         : `${instrumentRow?.name || "Instrument"} on ${dayName} ${formattedDate} from ${startFmt} to ${endFmt}${durStr}`;
@@ -1949,14 +1972,32 @@ export async function createReservationSeries(input: SeriesSubmissionInput) {
 
         const sStartFmt = formatTimeToClean(firstOcc.startTime);
         const sDuration = firstOcc.duration;
-        const [sh, smin] = (firstOcc.startTime || "00:00")
-          .split(":")
-          .map(Number);
-        const sEndH = sh + (sDuration || 0);
-        const sEndFmt = formatTimeToClean(
-          `${sEndH}:${String(smin || 0).padStart(2, "0")}`,
-        );
-        const sDurStr = sDuration ? ` (${sDuration}h)` : "";
+        const firstCreatedEndUtc =
+          createdOccurrences[0]?.evaluation?.endTimeUtc;
+        const sEndFmt = firstCreatedEndUtc
+          ? formatTimeToClean(getCairoTimeString(firstCreatedEndUtc))
+          : (() => {
+              const [sh, smin] = (firstOcc.startTime || "00:00")
+                .split(":")
+                .map(Number);
+              const totalMins =
+                (sh || 0) * 60 +
+                (smin || 0) +
+                Math.round((sDuration || 0) * 60);
+              const endH = Math.floor(totalMins / 60);
+              const endM = totalMins % 60;
+              return formatTimeToClean(
+                `${endH}:${String(endM).padStart(2, "0")}`,
+              );
+            })();
+        const sDurMins = Math.round((sDuration || 0) * 60);
+        const sDurStr = !sDuration
+          ? ""
+          : isFlexibleTimeEnabled() && sDurMins % 30 !== 0
+            ? sDurMins < 60
+              ? ` (${sDurMins}m)`
+              : ` (${Math.floor(sDurMins / 60)}h ${sDurMins % 60}m)`
+            : ` (${sDuration}h)`;
 
         seriesMinimalMsg = `${instrumentRow?.name || "Instrument"} (${createdOccurrences.length} sessions) on ${sDayName} ${sFormattedDate} from ${sStartFmt} to ${sEndFmt}${sDurStr}`;
       } catch {
@@ -2086,14 +2127,19 @@ export async function editReservation(
 
   const isTypeRequest = Boolean(existing.isTypeRequest);
   const timeChanged = Boolean(
-    updates.date || updates.startTime || updates.duration,
+    updates.date || updates.startTime || updates.duration !== undefined,
   );
 
   let start: Date;
   let end: Date;
 
   if (timeChanged) {
-    if (!updates.date || !updates.startTime || !updates.duration) {
+    if (
+      !updates.date ||
+      !updates.startTime ||
+      updates.duration === undefined ||
+      updates.duration === null
+    ) {
       throw new Error(
         "When editing time, date, startTime, and duration must all be provided.",
       );
@@ -2437,7 +2483,8 @@ export async function editReservationSeries(
            upper(time_range) as end_time,
            to_char(lower(time_range) AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') as occurrence_date,
            to_char(lower(time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') as occurrence_start_time,
-           ROUND(EXTRACT(EPOCH FROM (upper(time_range) - lower(time_range))) / 3600.0, 2) as occurrence_duration
+           ROUND(EXTRACT(EPOCH FROM (upper(time_range) - lower(time_range))) / 3600.0, 2) as occurrence_duration,
+           (EXTRACT(EPOCH FROM (upper(time_range) - lower(time_range))) / 3600.0) as exact_occurrence_duration
     FROM reservations
     WHERE series_id = ${seriesId}
       AND status IN ('pending', 'approved')
@@ -2504,10 +2551,13 @@ export async function editReservationSeries(
       changes.startTime !== undefined
         ? changes.startTime
         : occ.occurrence_start_time;
+    const fallbackDuration = isFlexibleTimeEnabled()
+      ? Number(occ.exact_occurrence_duration ?? occ.occurrence_duration)
+      : Number(occ.occurrence_duration);
     const newDuration =
       changes.duration !== undefined
         ? Number(changes.duration)
-        : Number(occ.occurrence_duration);
+        : fallbackDuration;
     const newInstrumentId = changes.instrumentId || occ.instrument_id;
     const newServiceName =
       changes.serviceName !== undefined

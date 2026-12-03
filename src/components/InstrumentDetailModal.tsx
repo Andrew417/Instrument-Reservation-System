@@ -12,6 +12,8 @@ import {
   formatDisplayDate,
   formatHhmmTo12Hour,
   cairoDateTimeToDate,
+  getCairoDateString,
+  getCairoTimeString,
 } from "../lib/date-utils";
 import {
   Calendar as CalendarIcon,
@@ -46,6 +48,7 @@ export interface InstrumentDetailModalProps {
 }
 
 import { TIME_SLOTS } from "../constants/reservationTimes";
+import { isFlexibleTimeEnabled } from "../lib/dev-flags";
 
 function hhmmToMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number);
@@ -357,6 +360,41 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
     });
   };
 
+  const flexibleTime = isFlexibleTimeEnabled();
+
+  const buildSlotsForDates = (dateStrs: string[]): string[] => {
+    const baseSlots = TIME_SLOTS.slice(0, -1);
+    if (!flexibleTime || approvedReservations.length === 0) return baseSlots;
+
+    const dateSet = new Set(dateStrs);
+    const slotSet = new Set<string>(baseSlots);
+    for (const res of approvedReservations) {
+      const sUtc = new Date(res.start_time || res.startTime);
+      const eUtc = new Date(res.end_time || res.endTime);
+      const resDate =
+        res.reservation_date ||
+        (res.start_time ? String(res.start_time).substring(0, 10) : getCairoDateString(sUtc));
+      if (!dateSet.has(resDate)) continue;
+
+      const sHhmm = res.start_hhmm || getCairoTimeString(sUtc);
+      const eHhmm = res.end_hhmm || getCairoTimeString(eUtc);
+      const startMins = hhmmToMinutes(sHhmm);
+      const endMins = hhmmToMinutes(eHhmm);
+      if (!Number.isFinite(startMins) || !Number.isFinite(endMins) || endMins <= startMins) {
+        continue;
+      }
+      const firstBucket = Math.floor(startMins / 30) * 30;
+      const lastBucket = Math.floor((endMins - 1) / 30) * 30;
+      for (let b = firstBucket; b <= lastBucket; b += 30) {
+        if (b < 0 || b >= 24 * 60) continue;
+        const h = Math.floor(b / 60);
+        const m = b % 60;
+        slotSet.add(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
+      }
+    }
+    return Array.from(slotSet).sort((a, b) => hhmmToMinutes(a) - hhmmToMinutes(b));
+  };
+
   // WEEKLY VIEW CALCULATIONS — week starts on Friday
   const weekDays = useMemo(() => {
     const base = parseLocalDate(selectedDate);
@@ -392,6 +430,16 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
     }
     return days;
   }, [selectedDate, i18n.language]);
+
+  const dailySlots = useMemo(
+    () => buildSlotsForDates([selectedDate]),
+    [flexibleTime, approvedReservations, selectedDate],
+  );
+
+  const weeklySlots = useMemo(
+    () => buildSlotsForDates(weekDays.map((d) => d.dateStr)),
+    [flexibleTime, approvedReservations, weekDays],
+  );
 
   // MONTHLY VIEW CALCULATIONS
   const monthCalendarData = useMemo(() => {
@@ -892,7 +940,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
-                {TIME_SLOTS.slice(0, -1).map((slotHhmm) => {
+                {dailySlots.map((slotHhmm) => {
                   const booked = isSlotBooked(selectedDate, slotHhmm);
                   const slotRes = getSlotReservation(selectedDate, slotHhmm);
 
@@ -1057,7 +1105,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
 
                     {/* Time rows */}
                     <div className="divide-y divide-stone-100">
-                      {TIME_SLOTS.slice(0, -1).map((slotHhmm) => (
+                      {weeklySlots.map((slotHhmm) => (
                         <div
                           key={slotHhmm}
                           className="grid grid-cols-[56px_repeat(7,80px)] sm:grid-cols-[64px_repeat(7,minmax(0,1fr))] text-center text-xs"

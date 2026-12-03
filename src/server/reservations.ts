@@ -23,6 +23,8 @@ import {
 } from "../lib/date-utils.js";
 import { sendPushToUser, sendPushToAdmins } from "../lib/push-service.js";
 import { sendSafeErrorResponse } from "./error-response.js";
+import { isFlexibleTimeEnabled } from "./dev-flags.js";
+import { FLEXIBLE_MIN_DURATION_MINUTES } from "../constants/reservationTimes.js";
 
 const router = Router();
 
@@ -1609,8 +1611,10 @@ router.get(
           r.status,
           to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') as date_str,
           to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'FMHH24:MI') as start_time_cairo,
+          to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') as start_time_cairo_padded,
           extract(dow from (lower(r.time_range) AT TIME ZONE 'Africa/Cairo'))::int as dow,
           ROUND(EXTRACT(EPOCH FROM (upper(r.time_range) - lower(r.time_range))) / 3600.0, 1) as duration_hours,
+          (EXTRACT(EPOCH FROM (upper(r.time_range) - lower(r.time_range))) / 3600.0) as exact_duration_hours,
           i.name as instrument_name,
           i.alias as instrument_alias,
           i.type as instrument_type
@@ -1717,9 +1721,14 @@ router.get(
         ).getUTCDay();
         let diff = targetDow - currentDow;
 
-        const [startH, startM] = (routine.start_time_cairo || "18:00")
-          .split(":")
-          .map(Number);
+        const flexibleTime = isFlexibleTimeEnabled();
+        const routineStartTime = flexibleTime
+          ? routine.start_time_cairo_padded ||
+            routine.start_time_cairo ||
+            "18:00"
+          : routine.start_time_cairo || "18:00";
+
+        const [startH, startM] = routineStartTime.split(":").map(Number);
         if (diff === 0) {
           if (
             nowParts.hour < startH ||
@@ -1736,14 +1745,16 @@ router.get(
         const targetDateStr = addDaysToDateString(getCairoDateString(), diff);
         const startLocal = cairoDateTimeToDate(
           targetDateStr,
-          routine.start_time_cairo || "18:00",
+          routineStartTime,
         );
-        const durationHours = Math.max(
-          1,
-          Math.min(8, Number(routine.duration_hours) || 2),
-        );
+        const durationHours = flexibleTime
+          ? Math.max(
+              FLEXIBLE_MIN_DURATION_MINUTES / 60,
+              Math.min(8, Number(routine.exact_duration_hours) || 2),
+            )
+          : Math.max(1, Math.min(8, Number(routine.duration_hours) || 2));
         const endLocal = new Date(
-          startLocal.getTime() + durationHours * 3600 * 1000,
+          startLocal.getTime() + Math.round(durationHours * 3600 * 1000),
         );
 
         // Already-booked check uses the same ownPredicate so admins see
@@ -1785,7 +1796,7 @@ router.get(
           date: targetDateStr,
           dayNameEn: dayNamesEn[targetDow],
           dayNameAr: dayNamesAr[targetDow],
-          startTime: routine.start_time_cairo || "18:00",
+          startTime: routineStartTime,
           endTime: endTimeCairo,
           duration: durationHours,
           reservationType: routine.reservation_type || "in_church",

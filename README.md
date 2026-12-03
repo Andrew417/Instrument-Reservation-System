@@ -55,6 +55,10 @@ RESEND_API_KEY=""
 RESEND_FROM_EMAIL="St. Mark Reservations <onboarding@resend.dev>"
 
 NODE_ENV="development"
+
+# Dev-only flexible time selection (minute precision & off-hours in local dev; default false)
+DEV_FLEXIBLE_TIME="false"
+VITE_DEV_FLEXIBLE_TIME="false"
 ```
 
 ---

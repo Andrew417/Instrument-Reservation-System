@@ -44,7 +44,16 @@ export interface EditReservationModalProps {
   onReassignReservation?: (reservation: any) => void;
 }
 
-import { START_TIME_SLOTS as TIME_SLOTS } from "../constants/reservationTimes";
+import {
+  START_TIME_SLOTS as TIME_SLOTS,
+  FLEXIBLE_MIN_DURATION_MINUTES,
+} from "../constants/reservationTimes";
+import {
+  isFlexibleTimeEnabled,
+  validateFlexibleTimeRange,
+  formatFlexibleDuration,
+} from "../lib/dev-flags";
+import { fetchJsonWithRetry, parseJsonSafe } from "../lib/safe-fetch";
 
 const DURATION_OPTIONS = [
   { labelKey: "reservationForm.duration30m", value: 0.5 },
@@ -95,6 +104,11 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
   // "chooser" screen has been removed.
   const [scope, setScope] = useState<"chooser" | "series">("series");
 
+  const flexibleTime = isFlexibleTimeEnabled();
+  const minDurationHours = flexibleTime
+    ? FLEXIBLE_MIN_DURATION_MINUTES / 60
+    : 0.5;
+
   const startUtc = new Date(reservation.start_time || reservation.startTime);
   const endUtc = new Date(reservation.end_time || reservation.endTime);
   const initialDateStr =
@@ -103,8 +117,10 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
       ? String(reservation.start_time).substring(0, 10)
       : getCairoDateString(startUtc));
   const initialTimeStr = reservation.start_hhmm || getCairoTimeString(startUtc);
+  const initialEndTimeStr =
+    reservation.end_hhmm || getCairoTimeString(endUtc);
   const initialDurationHours = Math.max(
-    0.5,
+    minDurationHours,
     (endUtc.getTime() - startUtc.getTime()) / (3600 * 1000),
   );
 
@@ -139,6 +155,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
   const [note, setNote] = useState<string>(reservation.note || "");
   const [date, setDate] = useState<string>(initialDateStr);
   const [startTime, setStartTime] = useState<string>(initialTimeStr);
+  const [endTime, setEndTime] = useState<string>(initialEndTimeStr);
   const [duration, setDuration] = useState<number>(initialDurationHours);
   const [reservationType, setReservationType] = useState<
     "in_church" | "outside_church"
@@ -213,15 +230,14 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
         localStorage.getItem("auth_token") ||
         localStorage.getItem("admin_session_token");
 
-      fetch(`/api/reservations?seriesId=${seriesId}`, {
+      fetchJsonWithRetry(`/api/reservations?seriesId=${seriesId}`, {
         headers: {
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       })
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.success && Array.isArray(data.reservations)) {
+        .then(({ ok, data }) => {
+          if (ok && data?.success && Array.isArray(data.reservations)) {
             const sorted = [...data.reservations].sort(
               (a, b) =>
                 new Date(a.start_time || a.startTime).getTime() -
@@ -262,7 +278,25 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
     allInstruments[0];
   const feeNumber = Number(currentInstrument?.outsideFeePerDay || 0);
 
+  const flexibleValidation = useMemo(() => {
+    if (!flexibleTime) {
+      return {
+        valid: true,
+        durationMinutes: Math.round(duration * 60),
+        durationHours: duration,
+      };
+    }
+    return validateFlexibleTimeRange(date, startTime, endTime);
+  }, [flexibleTime, date, startTime, endTime, duration]);
+
+  const effectiveDuration = flexibleTime
+    ? flexibleValidation.durationHours
+    : duration;
+
   const calculateEndTime = () => {
+    if (flexibleTime) {
+      return endTime || "--:--";
+    }
     try {
       const [h, m] = startTime.split(":").map(Number);
       const totalMinutes = h * 60 + m + Math.round(duration * 60);
@@ -293,12 +327,14 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
               ? String(chosen.start_time).substring(0, 10)
               : getCairoDateString(sUtc));
           const tStr = chosen.start_hhmm || getCairoTimeString(sUtc);
+          const eStr = chosen.end_hhmm || getCairoTimeString(eUtc);
           const durH = Math.max(
-            0.5,
+            minDurationHours,
             (eUtc.getTime() - sUtc.getTime()) / (3600 * 1000),
           );
           setDate(dStr);
           setStartTime(tStr);
+          setEndTime(eStr);
           setDuration(durH);
         }
       }
@@ -429,6 +465,16 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
       setErrorMsg(t("editReservation.errAcknowledgeFee"));
       return;
     }
+    if (flexibleTime && !flexibleValidation.valid) {
+      setErrorMsg(
+        t(
+          flexibleValidation.errorKey || "reservationForm.errInvalidTimeFormat",
+          flexibleValidation.errorParams,
+        ),
+      );
+      return;
+    }
+
     const isBulkMode = Boolean(seriesId) && applySelectionMode === "selected";
     if (isBulkMode) {
       if (selectedOccurrenceIds.length === 0) {
@@ -471,7 +517,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
             musicianName: musicianName.trim(),
             note: note.trim() || undefined,
             startTime,
-            duration,
+            duration: effectiveDuration,
             reservationType,
             feeAcknowledged:
               reservationType === "outside_church" ? feeAcknowledged : false,
@@ -502,11 +548,11 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
           body: JSON.stringify(body),
         });
 
-        const data = await res.json();
-        if (!res.ok || !data.success) {
-          if (data.conflicts) setConflictsList(data.conflicts);
+        const { ok, data } = await parseJsonSafe(res);
+        if (!ok || !data?.success) {
+          if (data?.conflicts) setConflictsList(data.conflicts);
           setErrorMsg(
-            data.error ||
+            data?.error ||
               t("editReservation.errSeriesUpdateFailed", {
                 defaultValue: "Failed to update recurring series.",
               }),
@@ -534,7 +580,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
         note: note.trim() || undefined,
         date,
         startTime,
-        duration,
+        duration: effectiveDuration,
         reservationType,
         feeAcknowledged:
           reservationType === "outside_church" ? feeAcknowledged : false,
@@ -552,9 +598,9 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
         body: JSON.stringify(body),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setErrorMsg(data.error || t("editReservation.errUpdateFailed"));
+      const { ok, data } = await parseJsonSafe(res);
+      if (!ok || !data?.success) {
+        setErrorMsg(data?.error || t("editReservation.errUpdateFailed"));
         setIsSubmitting(false);
         return;
       }
@@ -572,6 +618,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
     isSubmitting ||
     !serviceName.trim() ||
     !musicianName.trim() ||
+    (flexibleTime && !flexibleValidation.valid) ||
     (reservationType === "outside_church" && !feeAcknowledged && !isAdmin) ||
     (Boolean(seriesId) && hasPastShiftError) ||
     (Boolean(seriesId) &&
@@ -877,13 +924,16 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                                       : getCairoDateString(sUtc));
                                   const tStr =
                                     occ.start_hhmm || getCairoTimeString(sUtc);
+                                  const eStr =
+                                    occ.end_hhmm || getCairoTimeString(eUtc);
                                   const durH = Math.max(
-                                    0.5,
+                                    minDurationHours,
                                     (eUtc.getTime() - sUtc.getTime()) /
                                       (3600 * 1000),
                                   );
                                   setDate(dStr);
                                   setStartTime(tStr);
+                                  setEndTime(eStr);
                                   setDuration(durH);
                                   if (occ.instrument_id)
                                     setSelectedInstrumentId(occ.instrument_id);
@@ -1419,67 +1469,148 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
               )}
 
               {/* 4. Start Time & Duration */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="space-y-1">
-                  <label className="block text-[11px] sm:text-xs font-bold text-stone-700">
-                    {t("editReservation.startTimeLabel")}
-                  </label>
-                  <div className="relative">
-                    <select
-                      id="select-edit-start-time"
-                      value={startTime}
-                      onChange={(e) => setStartTime(e.target.value)}
-                      className="w-full appearance-none bg-stone-50 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs sm:text-[13px] font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition pr-8 cursor-pointer"
+              {flexibleTime ? (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span
+                      id="badge-edit-dev-flexible-time"
+                      className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap"
                     >
-                      {TIME_SLOTS.map((slot) => (
-                        <option key={slot} value={slot}>
-                          {formatHhmmTo12Hour(slot)}
-                        </option>
-                      ))}
-                    </select>
+                      {t("reservationForm.devFlexibleTimeBadge", {
+                        defaultValue: "DEV: flexible time",
+                      })}
+                    </span>
                     <div
-                      className={`pointer-events-none absolute inset-y-0 flex items-center px-2 text-stone-500 ${
-                        isAr ? "left-0" : "right-0"
-                      }`}
+                      id="computed-edit-duration-readonly"
+                      className="text-[11px] font-semibold text-stone-700 bg-stone-100 border border-stone-200 rounded-xl px-2.5 py-1"
                     >
-                      <ChevronRight
-                        className={`w-3 h-3 ${isAr ? "-rotate-90" : "rotate-90"}`}
-                      />
+                      {t("reservationForm.computedDurationLabel", {
+                        defaultValue: "Computed Duration",
+                      })}
+                      :{" "}
+                      <span className="font-bold text-stone-900">
+                        {flexibleValidation.valid
+                          ? formatFlexibleDuration(effectiveDuration, isAr)
+                          : "--"}
+                      </span>
                     </div>
                   </div>
-                </div>
 
-                <div className="space-y-1">
-                  <label className="block text-[11px] sm:text-xs font-bold text-stone-700">
-                    {t("editReservation.durationLabel", {
-                      defaultValue: "Duration",
-                    })}
-                  </label>
-                  <div className="relative">
-                    <select
-                      id="select-edit-duration"
-                      value={duration}
-                      onChange={(e) => setDuration(Number(e.target.value))}
-                      className="w-full appearance-none bg-stone-50 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs sm:text-[13px] font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition pr-8 cursor-pointer"
-                    >
-                      {durationOptions.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {t(opt.labelKey)}
-                        </option>
-                      ))}
-                    </select>
-                    <div
-                      className={`pointer-events-none absolute inset-y-0 flex items-center px-2 text-stone-500 ${
-                        isAr ? "left-0" : "right-0"
-                      }`}
-                    >
-                      <ChevronRight
-                        className={`w-3 h-3 ${isAr ? "-rotate-90" : "rotate-90"}`}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="input-edit-start-time"
+                        className="block text-[11px] sm:text-xs font-bold text-stone-700"
+                      >
+                        {t("editReservation.startTimeLabel")}
+                      </label>
+                      <input
+                        id="input-edit-start-time"
+                        type="time"
+                        step={60}
+                        value={startTime}
+                        onChange={(e) => setStartTime(e.target.value)}
+                        className="w-full bg-stone-50 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs sm:text-[13px] font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="input-edit-end-time"
+                        className="block text-[11px] sm:text-xs font-bold text-stone-700"
+                      >
+                        {t("reservationForm.endTimeLabel", {
+                          defaultValue: "End Time",
+                        })}
+                      </label>
+                      <input
+                        id="input-edit-end-time"
+                        type="time"
+                        step={60}
+                        value={endTime}
+                        onChange={(e) => setEndTime(e.target.value)}
+                        className="w-full bg-stone-50 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs sm:text-[13px] font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition"
+                        required
                       />
                     </div>
                   </div>
+
+                  {!flexibleValidation.valid && flexibleValidation.errorKey && (
+                    <p
+                      id="edit-flexible-time-validation-error"
+                      className="text-xs font-medium text-rose-700"
+                    >
+                      {t(
+                        flexibleValidation.errorKey,
+                        flexibleValidation.errorParams,
+                      )}
+                    </p>
+                  )}
                 </div>
-              </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="space-y-1">
+                    <label className="block text-[11px] sm:text-xs font-bold text-stone-700">
+                      {t("editReservation.startTimeLabel")}
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="select-edit-start-time"
+                        value={startTime}
+                        onChange={(e) => setStartTime(e.target.value)}
+                        className="w-full appearance-none bg-stone-50 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs sm:text-[13px] font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition pr-8 cursor-pointer"
+                      >
+                        {TIME_SLOTS.map((slot) => (
+                          <option key={slot} value={slot}>
+                            {formatHhmmTo12Hour(slot)}
+                          </option>
+                        ))}
+                      </select>
+                      <div
+                        className={`pointer-events-none absolute inset-y-0 flex items-center px-2 text-stone-500 ${
+                          isAr ? "left-0" : "right-0"
+                        }`}
+                      >
+                        <ChevronRight
+                          className={`w-3 h-3 ${isAr ? "-rotate-90" : "rotate-90"}`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[11px] sm:text-xs font-bold text-stone-700">
+                      {t("editReservation.durationLabel", {
+                        defaultValue: "Duration",
+                      })}
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="select-edit-duration"
+                        value={duration}
+                        onChange={(e) => setDuration(Number(e.target.value))}
+                        className="w-full appearance-none bg-stone-50 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs sm:text-[13px] font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition pr-8 cursor-pointer"
+                      >
+                        {durationOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {t(opt.labelKey)}
+                          </option>
+                        ))}
+                      </select>
+                      <div
+                        className={`pointer-events-none absolute inset-y-0 flex items-center px-2 text-stone-500 ${
+                          isAr ? "left-0" : "right-0"
+                        }`}
+                      >
+                        <ChevronRight
+                          className={`w-3 h-3 ${isAr ? "-rotate-90" : "rotate-90"}`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* 5. Usage Type */}
               <div className="bg-white rounded-2xl border border-stone-200 p-3 sm:p-3.5 shadow-2xs space-y-2.5">

@@ -82,6 +82,7 @@ interface AvailabilityCalendarProps {
 
 import { TIME_SLOTS } from "../constants/reservationTimes";
 import { INSTRUMENT_CATEGORIES } from "../constants/instruments";
+import { isFlexibleTimeEnabled } from "../lib/dev-flags";
 
 const MANUAL_TYPE_ORDER = INSTRUMENT_CATEGORIES;
 const MANUAL_INSTRUMENT_ORDER_BY_TYPE: Record<string, string[]> = {
@@ -485,15 +486,59 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
     );
   }, [instruments]);
 
+  const flexibleTime = isFlexibleTimeEnabled();
+
+  const calendarSlots = useMemo(() => {
+    const baseSlots = TIME_SLOTS.slice(0, -1);
+    if (!flexibleTime || reservations.length === 0) return baseSlots;
+
+    const slotSet = new Set<string>(baseSlots);
+    for (const res of reservations) {
+      const startMins = hhmmToMinutes(res.startHhmm);
+      const endMins = hhmmToMinutes(res.endHhmm);
+      if (
+        !Number.isFinite(startMins) ||
+        !Number.isFinite(endMins) ||
+        endMins <= startMins
+      ) {
+        continue;
+      }
+      const firstBucket = Math.floor(startMins / 30) * 30;
+      const lastBucket = Math.floor((endMins - 1) / 30) * 30;
+      for (let b = firstBucket; b <= lastBucket; b += 30) {
+        if (b < 0 || b >= 24 * 60) continue;
+        const h = Math.floor(b / 60);
+        const m = b % 60;
+        slotSet.add(
+          `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`,
+        );
+      }
+    }
+    return Array.from(slotSet).sort(
+      (a, b) => hhmmToMinutes(a) - hhmmToMinutes(b),
+    );
+  }, [flexibleTime, reservations]);
+
+  const slotMatchesReservation = (
+    res: ReservedSlot,
+    slotMins: number,
+  ): boolean => {
+    const startMins = hhmmToMinutes(res.startHhmm);
+    const endMins = hhmmToMinutes(res.endHhmm);
+    if (flexibleTime) {
+      return slotMins < endMins && slotMins + 30 > startMins;
+    }
+    return slotMins >= startMins && slotMins < endMins;
+  };
+
   // Check if a specific instrument slot is booked
   const isSlotBooked = (instrumentId: string, slotHhmm: string) => {
     const slotMins = hhmmToMinutes(slotHhmm);
-    return reservations.some((res) => {
-      if (res.instrumentId !== instrumentId) return false;
-      const startMins = hhmmToMinutes(res.startHhmm);
-      const endMins = hhmmToMinutes(res.endHhmm);
-      return slotMins >= startMins && slotMins < endMins;
-    });
+    return reservations.some(
+      (res) =>
+        res.instrumentId === instrumentId &&
+        slotMatchesReservation(res, slotMins),
+    );
   };
 
   // Retrieve reservation details for a booked slot
@@ -502,24 +547,22 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
     slotHhmm: string,
   ): ReservedSlot | undefined => {
     const slotMins = hhmmToMinutes(slotHhmm);
-    return reservations.find((res) => {
-      if (res.instrumentId !== instrumentId) return false;
-      const startMins = hhmmToMinutes(res.startHhmm);
-      const endMins = hhmmToMinutes(res.endHhmm);
-      return slotMins >= startMins && slotMins < endMins;
-    });
+    return reservations.find(
+      (res) =>
+        res.instrumentId === instrumentId &&
+        slotMatchesReservation(res, slotMins),
+    );
   };
 
   const isUserOwnBooking = (instrumentId: string, slotHhmm: string) => {
     if (!profile) return false;
     const slotMins = hhmmToMinutes(slotHhmm);
-    return reservations.some((res) => {
-      if (res.instrumentId !== instrumentId) return false;
-      if (res.userId !== profile.id) return false;
-      const startMins = hhmmToMinutes(res.startHhmm);
-      const endMins = hhmmToMinutes(res.endHhmm);
-      return slotMins >= startMins && slotMins < endMins;
-    });
+    return reservations.some(
+      (res) =>
+        res.instrumentId === instrumentId &&
+        res.userId === profile.id &&
+        slotMatchesReservation(res, slotMins),
+    );
   };
 
   function hhmmToMinutes(hhmm: string): number {
@@ -533,9 +576,11 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
   const [currentHour, currentMinute] = currentTimeHhmm.split(":").map(Number);
   const currentMinutesCairo = currentHour * 60 + currentMinute;
   const currentSlotStartMinutes = Math.floor(currentMinutesCairo / 30) * 30;
+  const candidateCurrentSlot = `${String(Math.floor(currentSlotStartMinutes / 60)).padStart(2, "0")}:${String(currentSlotStartMinutes % 60).padStart(2, "0")}`;
   const currentSlotHhmm =
-    currentMinutesCairo >= 9 * 60 && currentMinutesCairo < 22 * 60
-      ? `${String(Math.floor(currentSlotStartMinutes / 60)).padStart(2, "0")}:${String(currentSlotStartMinutes % 60).padStart(2, "0")}`
+    (currentMinutesCairo >= 9 * 60 && currentMinutesCairo < 22 * 60) ||
+    (flexibleTime && calendarSlots.includes(candidateCurrentSlot))
+      ? candidateCurrentSlot
       : null;
 
   const navigateDate = (direction: "prev" | "next") => {
@@ -1064,7 +1109,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
 
               {/* TIMELINE BODY (30-minute rows) */}
               <tbody className="divide-y divide-stone-100">
-                {TIME_SLOTS.slice(0, -1).map((slotHhmm) => {
+                {calendarSlots.map((slotHhmm) => {
                   const isHourStart = slotHhmm.endsWith(":00");
                   const isCurrentSlot =
                     selectedDate === currentDateCairo &&
@@ -1138,6 +1183,19 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                               inst.id,
                               slotHhmm,
                             );
+                            const isOffGridFlexible =
+                              flexibleTime &&
+                              Boolean(slotRes?.startHhmm && slotRes?.endHhmm) &&
+                              ((!slotRes!.startHhmm.endsWith(":00") &&
+                                !slotRes!.startHhmm.endsWith(":30")) ||
+                                (!slotRes!.endHhmm.endsWith(":00") &&
+                                  !slotRes!.endHhmm.endsWith(":30")) ||
+                                hhmmToMinutes(slotRes!.startHhmm) < 9 * 60 ||
+                                hhmmToMinutes(slotRes!.endHhmm) > 22 * 60);
+                            const exactRangeLabel =
+                              isOffGridFlexible && slotRes
+                                ? `${formatHhmmTo12Hour(slotRes.startHhmm, isAr ? "ar" : "en")} – ${formatHhmmTo12Hour(slotRes.endHhmm, isAr ? "ar" : "en")}`
+                                : null;
 
                             if (canViewCalendarDetails) {
                               const reservantKey =
@@ -1195,7 +1253,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                                       backgroundColor: colorTheme.bgHex,
                                       borderColor: colorTheme.borderHex,
                                     }}
-                                    title={`Reserved by: ${reservantName} | Service: ${serviceName} (${formatHhmmTo12Hour(slotHhmm, isAr ? "ar" : "en")})`}
+                                    title={`Reserved by: ${reservantName} | Service: ${serviceName} (${exactRangeLabel || formatHhmmTo12Hour(slotHhmm, isAr ? "ar" : "en")})`}
                                   >
                                     <div className="flex flex-col items-center justify-center leading-tight w-full overflow-hidden text-center">
                                       <span
@@ -1212,7 +1270,9 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                                         style={{ color: colorTheme.serviceHex }}
                                         title={serviceName}
                                       >
-                                        {serviceName}
+                                        {exactRangeLabel
+                                          ? `${serviceName} · ${exactRangeLabel}`
+                                          : serviceName}
                                       </span>
                                     </div>
                                   </div>
@@ -1230,12 +1290,21 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                                 } border-stone-200 text-center select-none`}
                               >
                                 <div
-                                  className="w-full min-h-8 py-1 px-1.5 rounded-lg flex items-center justify-center text-[10px] font-bold shadow-2xs bg-black text-white border border-black select-none"
-                                  title={t("common.booked")}
+                                  className="w-full min-h-8 py-1 px-1.5 rounded-lg flex flex-col items-center justify-center text-[10px] font-bold shadow-2xs bg-black text-white border border-black select-none"
+                                  title={
+                                    exactRangeLabel
+                                      ? `${t("common.booked")} (${exactRangeLabel})`
+                                      : t("common.booked")
+                                  }
                                 >
                                   <span className="tracking-wider uppercase text-[9px] font-bold text-white">
                                     {t("common.booked")}
                                   </span>
+                                  {exactRangeLabel && (
+                                    <span className="text-[8px] font-medium text-stone-300 truncate max-w-full">
+                                      {exactRangeLabel}
+                                    </span>
+                                  )}
                                 </div>
                               </td>
                             );

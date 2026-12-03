@@ -15,6 +15,10 @@ import { useWindowExpiryTimer } from "../hooks/useWindowExpiryTimer";
 import { ConditionCheckModal } from "./ConditionCheckModal.tsx";
 import { getReservationInstrumentDisplayName } from "../lib/instrument-display";
 import {
+  isFlexibleTimeEnabled,
+  formatFlexibleDuration,
+} from "../lib/dev-flags";
+import {
   Calendar,
   Clock,
   Music2,
@@ -1502,8 +1506,12 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                 <span>{timeStr}</span>
                 <span className="text-stone-400">•</span>
                 <span className="text-stone-500 text-[11px]">
-                  {durationHours} {t("reservationDetail.hour")}
-                  {Number(durationHours) > 1 ? "s" : ""}
+                  {isFlexibleTimeEnabled()
+                    ? formatFlexibleDuration(
+                        (endUtc.getTime() - startUtc.getTime()) / (3600 * 1000),
+                        i18n.language === "ar",
+                      )
+                    : `${durationHours} ${t("reservationDetail.hour")}${Number(durationHours) > 1 ? "s" : ""}`}
                 </span>
               </div>
             </div>

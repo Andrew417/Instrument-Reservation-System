@@ -561,7 +561,14 @@
     "directBooking": "آلة محددة",
     "typeRequest": "طلب حسب الفئة",
     "noTypesAvailable": "لا توجد فئات متاحة للطلب حالياً. يرجى حجز آلة محددة.",
-    "flatFeeOutsideLabel": "رسوم الاستخدام الخارجي الثابتة: {{fee}} ج.م"
+    "flatFeeOutsideLabel": "رسوم الاستخدام الخارجي الثابتة: {{fee}} ج.م",
+    "devFlexibleTimeBadge": "DEV: وقت مرن",
+    "endTimeLabel": "وقت الانتهاء",
+    "computedDurationLabel": "المدة المحسوبة",
+    "errInvalidTimeFormat": "يرجى إدخال وقت بدء وانتهاء صحيحين.",
+    "errEndAfterStart": "يجب أن يكون وقت الانتهاء بعد وقت البدء في نفس اليوم.",
+    "errMinDurationMinutes": "يجب ألا تقل مدة الحجز عن {{min}} دقيقة.",
+    "errCrossMidnight": "لا يمكن أن يمتد الحجز إلى ما بعد منتصف الليل (يجب أن يكون في نفس اليوم بتوقيت القاهرة)."
   },
   "seriesBuilder": {
     "title": "منشئ السلسلة الدورية",
@@ -622,6 +629,7 @@
     "conflictsDetectedTitle_plural": "تم اكتشاف تعارضات ({{count}} مشكلة)",
     "submissionDisabledSuffix": "— تم تعطيل الإرسال",
     "occurrenceWorkingHoursMsg": "الموعد رقم {{index}} ({{date}} {{time}}) يقع خارج ساعات عمل الكنيسة (9:00 ص - 10:00 م).",
+    "occurrenceFlexibleTimeMsg": "الموعد رقم {{index}} ({{date}}) يحتوي على وقت غير صالح (يجب أن يكون في نفس اليوم وبمدة لا تقل عن {{min}} دقيقة).",
     "occurrenceSelfOverlapMsg": "الموعد رقم {{indexA}} ({{dateA}} {{timeA}}) يتعارض مع الموعد رقم {{indexB}} ({{dateB}} {{timeB}}).",
     "occurrenceConflictMsg": "الموعد رقم {{index}} ({{date}} {{time}}) يتعارض مع حجز موجود ({{resStart}} - {{resEnd}}).",
     "feeAckPerOccurrence": "أقر بدفع رسم الاستخدام الخارجي {{fee}} ج.م/يوم لكل موعد في هذه السلسلة.",

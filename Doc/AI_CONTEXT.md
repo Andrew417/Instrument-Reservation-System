@@ -2,7 +2,7 @@
 
 > This auto-generated index contains the signatures, types, and routes of the application without full function bodies. Feed this to AI assistants along with Doc/ARCHITECTURE.md.
 
-**Total Files Scanned:** 98
+**Total Files Scanned:** 102
 
 ## Components (UI)
 
@@ -30,7 +30,7 @@ export const AssignInstrumentModal: React.FC<AssignInstrumentModalProps> = (
 export const AuthScreen: React.FC = ()
 ```
 
-### `src/components/AvailabilityCalendar.tsx` (1280 lines)
+### `src/components/AvailabilityCalendar.tsx` (1349 lines)
 ```typescript
 export interface Instrument
 export interface ReservedSlot
@@ -43,7 +43,7 @@ export interface ConditionCheckModalProps
 export const ConditionCheckModal: React.FC<ConditionCheckModalProps> = (
 ```
 
-### `src/components/EditReservationModal.tsx` (1654 lines)
+### `src/components/EditReservationModal.tsx` (1785 lines)
 ```typescript
 export interface EditReservationModalProps
 export const EditReservationModal: React.FC<EditReservationModalProps> = (
@@ -64,7 +64,7 @@ export interface InstallAppPromptProps
 export const InstallAppPrompt: React.FC<InstallAppPromptProps> = (
 ```
 
-### `src/components/InstrumentDetailModal.tsx` (1320 lines)
+### `src/components/InstrumentDetailModal.tsx` (1368 lines)
 ```typescript
 export interface InstrumentDetailModalProps
 export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = (
@@ -106,7 +106,7 @@ export const PolicyExplainerModal: React.FC<PolicyExplainerModalProps> = (
 export const PushNotificationPrompt: React.FC = ()
 ```
 
-### `src/components/QuickRebookCard.tsx` (539 lines)
+### `src/components/QuickRebookCard.tsx` (551 lines)
 ```typescript
 export interface QuickRebookSuggestion
 export interface QuickRebookCardProps
@@ -120,7 +120,7 @@ export interface ReservationChatViewProps
 export const ReservationChatView: React.FC<ReservationChatViewProps> = (
 ```
 
-### `src/components/ReservationDetailModal.tsx` (2667 lines)
+### `src/components/ReservationDetailModal.tsx` (2675 lines)
 ```typescript
 export interface ReservationDetailModalProps
 export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = (
@@ -140,7 +140,7 @@ export interface ReservationFiltersPopoverProps
 export const ReservationFiltersPopover: React.FC<
 ```
 
-### `src/components/ReservationFormModal.tsx` (3001 lines)
+### `src/components/ReservationFormModal.tsx` (3191 lines)
 ```typescript
 export interface ReservationFormProps
 export const ReservationFormModal: React.FC<ReservationFormProps> = (
@@ -389,7 +389,7 @@ export type BookingMode = (typeof BOOKING_MODES)[keyof typeof BOOKING_MODES];
 ### `src/constants/reservationPresets.ts` (7 lines)
 *No top-level exports or routes detected*
 
-### `src/constants/reservationTimes.ts` (33 lines)
+### `src/constants/reservationTimes.ts` (38 lines)
 ```typescript
 export const FULL_DAY_START = "09:00";
 export const FULL_DAY_END = "22:00";
@@ -416,6 +416,11 @@ Route: POST /register
 Route: POST /login
 Route: GET /me
 Route: POST /logout
+```
+
+### `src/server/dev-flags.ts` (11 lines)
+```typescript
+export function isFlexibleTimeEnabled(): boolean
 ```
 
 ### `src/server/error-response.ts` (212 lines)
@@ -451,7 +456,7 @@ Route: GET /preferences
 Route: POST /preferences
 ```
 
-### `src/server/reservations.ts` (2180 lines)
+### `src/server/reservations.ts` (2191 lines)
 ```typescript
 export function isValidUuid(value: string): boolean
 Route: GET /limits
@@ -483,7 +488,7 @@ export function createExpressApp()
 
 ## Services & Business Logic
 
-### `src/services/reservation-logic.ts` (4906 lines)
+### `src/services/reservation-logic.ts` (4956 lines)
 ```typescript
 export interface TimeSlot
 export interface ReservationSubmissionInput
@@ -533,6 +538,14 @@ export function formatHhmmTo12Hour(hhmm: string, locale?: string): string
 export function shiftDateToWeekday(dateStr: string, targetWeekday: number): string
 export function isFullDayReservation(
 // ... +2 more signatures
+```
+
+### `src/lib/dev-flags.ts` (120 lines)
+```typescript
+export function isFlexibleTimeEnabled(): boolean
+export interface FlexibleTimeValidationResult
+export function validateFlexibleTimeRange(
+export function formatFlexibleDuration(
 ```
 
 ### `src/lib/email.ts` (106 lines)
@@ -651,6 +664,13 @@ export function getReservantColorTheme(reservantKey?: string | null): ReservantC
 ```typescript
 export interface OnBehalfOf
 export const buildOwnerPayload = (
+```
+
+### `src/lib/safe-fetch.ts` (62 lines)
+```typescript
+export interface SafeJsonResult<T = any>
+export async function parseJsonSafe<T = any>(
+export async function fetchJsonWithRetry<T = any>(
 ```
 
 ### `src/lib/status-colors.ts` (29 lines)

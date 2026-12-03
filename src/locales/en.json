@@ -371,7 +371,14 @@
     "directBooking": "Specific Instrument",
     "typeRequest": "Request by Category",
     "noTypesAvailable": "No categories currently enabled for requests. Please book a specific instrument.",
-    "flatFeeOutsideLabel": "Flat Outside Fee: {{fee}} EGP"
+    "flatFeeOutsideLabel": "Flat Outside Fee: {{fee}} EGP",
+    "devFlexibleTimeBadge": "DEV: flexible time",
+    "endTimeLabel": "End Time",
+    "computedDurationLabel": "Computed Duration",
+    "errInvalidTimeFormat": "Please enter valid start and end times.",
+    "errEndAfterStart": "End time must be after start time on the same day.",
+    "errMinDurationMinutes": "Reservation must be at least {{min}} minute.",
+    "errCrossMidnight": "Reservation cannot cross midnight (must stay on the same Cairo date)."
   },
   "seriesBuilder": {
     "title": "Recurring Series Builder",
@@ -432,6 +439,7 @@
     "conflictsDetectedTitle_plural": "Conflicts Detected ({{count}} issues)",
     "submissionDisabledSuffix": "— Submission Disabled",
     "occurrenceWorkingHoursMsg": "Occurrence #{{index}} ({{date}} {{time}}) falls outside church hours (9:00 AM - 10:00 PM).",
+    "occurrenceFlexibleTimeMsg": "Occurrence #{{index}} ({{date}}) has an invalid flexible time range (must be on the same day and at least {{min}} minute).",
     "occurrenceSelfOverlapMsg": "Occurrence #{{indexA}} ({{dateA}} {{timeA}}) self-overlaps with Occurrence #{{indexB}} ({{dateB}} {{timeB}}).",
     "occurrenceConflictMsg": "Occurrence #{{index}} ({{date}} {{time}}) conflicts with existing reservation ({{resStart}} - {{resEnd}}).",
     "feeAckPerOccurrence": "I acknowledge outside usage fee of EGP {{fee}}/day per occurrence in this series.",
