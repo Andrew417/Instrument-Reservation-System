@@ -124,6 +124,29 @@ The application will start on **`http://localhost:3000`** with full Vite HMR, Ex
 
 ---
 
+## Development vs. Production Mode & Feature Flags
+
+Work on a **single Git branch** with environment-gated feature flags instead of maintaining separate `local` branches or duplicate files.
+
+### How Production Stays Isolated from Local Dev Flags
+- **Git-ignored local config:** `.gitignore` ignores all `.env*` files (except `.env.example`), so `.env.local` is never committed or deployed.
+- **Environment file selection (`src/env-loader.ts`):** When `NODE_ENV=production`, the server loads `.env` (or hosting environment variables) and **ignores `.env.local`**. Otherwise, it loads `.env.local`.
+- **Dual runtime guards:**
+  - Server flags (`src/server/dev-flags.ts`, e.g., `isFlexibleTimeEnabled()`): require `process.env.NODE_ENV !== "production"` **and** the flag value `"true"`.
+  - Client flags (`src/lib/dev-flags.ts`, e.g., `isFlexibleTimeEnabled()`): require Vite's `import.meta.env.DEV` **and** `VITE_* === "true"`. Running `npm run build` compiles `import.meta.env.DEV` as `false`, disabling dev-only UI even if `.env.local` exists on the machine.
+
+### Switching Modes Locally
+- **Dev mode with dev features on:** Set `DEV_FLEXIBLE_TIME="true"` and `VITE_DEV_FLEXIBLE_TIME="true"` in `.env.local`, then run `npm run dev`.
+- **Dev mode with production-like behavior:** Set those flags to `"false"` in `.env.local` and restart `npm run dev`.
+- **Full production simulation locally:** Run `npm run build` followed by `NODE_ENV=production npm start` (reads `.env` / shell env, never `.env.local`, and disables all dev flags).
+
+### Convention for New Dev-Only Features
+1. Add the variable to `.env.example` defaulting to `"false"`.
+2. Expose a guard helper in `src/lib/dev-flags.ts` (client) and/or `src/server/dev-flags.ts` (server) checking `import.meta.env.DEV` / `NODE_ENV !== "production"`.
+3. Gate all dev-only UI and validation overrides behind that helper rather than checking `import.meta.env` or `process.env` inline.
+
+---
+
 ## Available Scripts
 
 | Command              | Description                                                                     |

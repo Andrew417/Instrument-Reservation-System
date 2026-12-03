@@ -112,6 +112,7 @@
 │   ├── server/
 │   │   ├── admin.ts                          # /api/admin: RBAC (requireAdminAuth allows room_servant GET /reservations & /reservations/:id; requireSuperAdminAuth), stats, analytics, approvals, services, instruments, full-day transform, no-show
 │   │   ├── auth.ts                           # /api/auth: Email+Password login, lock check, Email+Phone+Password register, Email OTP reset, logout, me
+│   │   ├── dev-flags.ts                      # Server-side dev-only feature flags (disabled when NODE_ENV=production)
 │   │   ├── error-response.ts                 # Standardized error classification & JSON response helper
 │   │   ├── instruments.ts                    # /api/instruments: visibility-filtered catalog listings, type settings & availability slots
 │   │   ├── notifications.ts                  # /api/notifications: in-app notification list, mark read, unread counts
@@ -125,6 +126,7 @@
 │   ├── lib/
 │   │   ├── auth-helpers.ts                   # Client session storage, normalization/validation helpers, adminFetch API wrapper
 │   │   ├── date-utils.ts                     # Cairo timezone math: getCairoParts, formatCairoDateTime, slot overlaps, 48h no-show window check
+│   │   ├── dev-flags.ts                      # Client-side dev-only feature flags (disabled when import.meta.env.DEV is false) & flexible-time helpers
 │   │   ├── email.ts / mailer.ts              # Gmail SMTP transport: approval, rejection, paid confirmation, chat & OTP email dispatch
 │   │   ├── firebase.ts                       # Optional Firebase client helpers
 │   │   ├── handover-export.ts                # ExcelJS generation & styling for key-holder handover sheets
@@ -137,6 +139,7 @@
 │   │   ├── push-vapid.ts                     # VAPID keys loader and WebPush initialization
 │   │   ├── reservant-colors.ts               # Dynamic deterministic color hashing for calendar reservation blocks
 │   │   ├── reservation-owner.ts              # Reservation ownership & display name helpers
+│   │   ├── safe-fetch.ts                     # Safe JSON response parsing (`parseJsonSafe`) & cold-boot retry wrapper (`fetchJsonWithRetry`)
 │   │   └── status-colors.ts                  # Status badges (pending, approved, rejected, auto_rejected, cancelled, ongoing, completed, expired)
 │   │
 │   ├── db/
@@ -210,7 +213,7 @@
 
 ## 5. Core Business Rules & Invariants
 
-1. **Working Hours & Timezone:** Strictly **9:00 AM – 10:00 PM** Africa/Cairo time (`09:00–22:00`). No booking can start before 9 AM or end after 10 PM.
+1. **Working Hours & Timezone:** Strictly **9:00 AM – 10:00 PM** Africa/Cairo time (`09:00–22:00`). No booking can start before 9 AM or end after 10 PM in production. *(In local dev only, `isFlexibleTimeEnabled()` allows minute-precision and off-hours booking on the same Cairo date while preserving conflict checks and production enforcement.)*
 2. **Conflict Invariant:** No user (including Admins, Trusted users, and `service` + `instant` bookings) can ever book or overlap an already **Approved** reservation on the same physical instrument.
 3. **Instrument Categories:** Standardized in `src/constants/instruments.ts` as **Piano** (default, replaced legacy `Keyboard` in migration `0010`), **Drums**, **Percussion**, **Violin**, and **Audio Equipment**.
 4. **Instrument Visibility Levels & Out-of-Service Flag:**
@@ -263,5 +266,6 @@
 - **Auth in Client:** Always use `adminFetch(url, options)` from `src/lib/auth-helpers.ts` which automatically attaches `Authorization: Bearer <token>` and handles 401 redirection.
 - **Dates & Times:** Never use `new Date().toISOString()` directly for slot comparisons. Always use helper functions from `src/lib/date-utils.ts` (`getCairoParts`, `cairoDateTimeToDate`, `getCairoDateString`) to prevent local client timezone divergence.
 - **Localization:** Wrap all user-facing text with `t('key')` from `useTranslation()`. Ensure bilingual parity in `src/locales/ar.json` and `en.json`.
-- **API Boundaries:** All API routes must return JSON (`{ success: true, ... }` or `{ success: false, error: "..." }`). Never let `/api/*` fall through to Vite SPA `index.html`.
+- **API Boundaries:** All API routes must return JSON (`{ success: true, ... }` or `{ success: false, error: "..." }`). Never let `/api/*` fall through to Vite SPA `index.html`. On the client, use `parseJsonSafe` / `fetchJsonWithRetry` from `src/lib/safe-fetch.ts` when handling responses that may encounter HTML proxy startup pages.
+- **Dev vs. Production Switching & Feature Flags:** Keep a single codebase/branch and put local overrides in `.env.local` (gitignored via `.env*`). `src/env-loader.ts` loads `.env` when `NODE_ENV=production` and `.env.local` otherwise. Gate all dev-only features behind helpers in `src/lib/dev-flags.ts` (`import.meta.env.DEV`) and `src/server/dev-flags.ts` (`NODE_ENV !== "production"`), with `.env.example` defaulting to `"false"`. Switch locally by toggling `.env.local` + restarting `npm run dev`, or test production locally via `npm run build && NODE_ENV=production npm start`.
 - **AI Context Synchronization:** Keep `Doc/AI_CONTEXT.md` up to date by running `npm run ctx` (`npx tsx scripts/generate-ai-context.ts`) whenever exports, routes, or signatures change.
