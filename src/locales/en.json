@@ -141,7 +141,7 @@
     "threadClosedTitle": "This conversation is closed",
     "threadClosedDesc": "This booking has concluded. New messages can no longer be sent for this reservation. To reserve an instrument, please use the Availability Calendar.",
     "threadClosedBadge": "Closed",
-    "gracePeriodNotice": "This thread is in a grace period and will automatically close soon.",
+    "gracePeriodNotice": "This chat will remain open for 48 hours after completion before closing automatically",
     "goToCalendarBtn": "Book an Instrument",
     "selectBookingPrompt": "Select a Booking to View Chat",
     "selectBookingDesc": "Pick a reservation on the left to coordinate directly with Church Administration regarding keys, timings, or condition.",

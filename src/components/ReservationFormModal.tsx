@@ -492,7 +492,7 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
   const [isRecurring, setIsRecurring] = useState<boolean>(false);
   const [patternType, setPatternType] = useState<"weekly" | "custom">("weekly");
   const [weeklyInterval, setWeeklyInterval] = useState<number>(1);
-  const [weeklyCount, setWeeklyCount] = useState<number>(4);
+  const [weeklyCountInput, setWeeklyCountInput] = useState<string>("4");
   const [customDates, setCustomDates] = useState<string[]>([initialDate]);
   const [hasEditedCustomDates, setHasEditedCustomDates] =
     useState<boolean>(false);
@@ -739,12 +739,16 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
       (currentInstrument as any).booking_mode) === "instant",
   );
   const effectiveMaxSeriesLimit = isServiceInstant ? 52 : maxSeriesLimit;
+  const weeklyCount = Math.min(
+    Math.max(1, Number(weeklyCountInput) || 1),
+    effectiveMaxSeriesLimit,
+  );
 
   useEffect(() => {
-    if (!isServiceInstant && weeklyCount > maxSeriesLimit) {
-      setWeeklyCount(maxSeriesLimit);
+    if (!isServiceInstant && Number(weeklyCountInput) > maxSeriesLimit) {
+      setWeeklyCountInput(String(maxSeriesLimit));
     }
-  }, [isServiceInstant, maxSeriesLimit, weeklyCount]);
+  }, [isServiceInstant, maxSeriesLimit, weeklyCountInput]);
 
   const handleCategoryChange = (newCategory: string) => {
     setSelectedCategory(newCategory);
@@ -2746,19 +2750,29 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
                                 inputMode="numeric"
                                 min={1}
                                 max={effectiveMaxSeriesLimit}
-                                value={weeklyCount}
+                                value={weeklyCountInput}
                                 onChange={(e) => {
-                                  const raw = Number(e.target.value);
-                                  if (!Number.isFinite(raw)) return;
-                                  const val = Math.min(
-                                    Math.max(1, raw),
-                                    effectiveMaxSeriesLimit,
-                                  );
-                                  setWeeklyCount(val);
+                                  const input = e.target.value;
+                                  if (input === "") {
+                                    setWeeklyCountInput("");
+                                  } else {
+                                    const raw = Number(input);
+                                    if (!Number.isFinite(raw)) return;
+                                    const val = Math.min(
+                                      Math.max(1, raw),
+                                      effectiveMaxSeriesLimit,
+                                    );
+                                    setWeeklyCountInput(String(val));
+                                  }
                                   if (patternType !== "weekly") {
                                     setPatternType("weekly");
                                     setHasEditedCustomDates(false);
                                     setSkippedNotice(null);
+                                  }
+                                }}
+                                onBlur={() => {
+                                  if (weeklyCountInput === "") {
+                                    setWeeklyCountInput("1");
                                   }
                                 }}
                                 className={`${TYPO.input} flex-1 min-w-0 bg-white border border-stone-300 rounded-xl px-2.5 py-1.5 text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition`}
