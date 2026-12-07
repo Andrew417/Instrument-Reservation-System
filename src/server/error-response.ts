@@ -180,18 +180,89 @@ export function classifyError(error: unknown): ClassifiedError {
   };
 }
 
+export const REDACTED_LOG_VALUE = "[REDACTED]";
+
+const SENSITIVE_LOG_KEYS = new Set([
+  "code",
+  "doortempcode",
+  "door_temp_code",
+  "dooraccessmessage",
+  "door_access_message",
+  "dooraccesscode",
+  "door_access_code",
+  "doorpasscodecode",
+  "door_passcode_code",
+  "tempcode",
+  "temp_code",
+]);
+
+function isSensitiveLogKey(key: string): boolean {
+  return SENSITIVE_LOG_KEYS.has(key.toLowerCase());
+}
+
+export function redactErrorForLog(
+  value: unknown,
+  seen: WeakSet<object> = new WeakSet(),
+  depth = 0,
+): unknown {
+  if (value === null || value === undefined || typeof value !== "object") {
+    return value;
+  }
+  if (depth > 8) {
+    return "[Truncated]";
+  }
+  if (seen.has(value)) {
+    return "[Circular]";
+  }
+  seen.add(value);
+
+  if (Array.isArray(value)) {
+    return value.map((item) => redactErrorForLog(item, seen, depth + 1));
+  }
+
+  if (value instanceof Date) {
+    return value;
+  }
+
+  const record: Record<string, unknown> = {};
+  if (value instanceof Error) {
+    record.name = value.name;
+    record.message = value.message;
+    if (value.stack) {
+      record.stack = value.stack;
+    }
+    if (value.cause !== undefined) {
+      record.cause = redactErrorForLog(value.cause, seen, depth + 1);
+    }
+  }
+
+  for (const key of Object.keys(value as Record<string, unknown>)) {
+    if (isSensitiveLogKey(key)) {
+      record[key] = REDACTED_LOG_VALUE;
+    } else {
+      record[key] = redactErrorForLog(
+        (value as Record<string, unknown>)[key],
+        seen,
+        depth + 1,
+      );
+    }
+  }
+
+  return record;
+}
+
 export function sendSafeErrorResponse(
   res: Response,
   context: string,
   error: unknown,
   options?: { includeConflicts?: boolean; fallbackMessage?: string },
 ): void {
-  console.error(
-    context,
-    error,
-    "\nCause:",
-    error instanceof Error ? error.cause : undefined,
-  );
+  const safeError = redactErrorForLog(error);
+  const safeCause =
+    error instanceof Error && error.cause !== undefined
+      ? redactErrorForLog(error.cause)
+      : undefined;
+  console.error(context, safeError, "\nCause:", safeCause);
 
   const classified = classifyError(error);
   const message =
@@ -209,3 +280,4 @@ export function sendSafeErrorResponse(
       : {}),
   });
 }
+

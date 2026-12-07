@@ -6,8 +6,10 @@ import {
   Info,
   AlertTriangle,
   X,
-  Download,
+  Share2,
+  DoorOpen,
 } from "lucide-react";
+import { EMPTY_FILTER_STATE } from "../lib/reservation-filters";
 
 import { AnalyticsTab } from "./AnalyticsTab";
 import { AdminStatCards } from "./admin/AdminStatCards";
@@ -21,6 +23,7 @@ import { InstrumentsTab } from "./admin/tabs/InstrumentsTab";
 import { ServicesTab } from "./admin/tabs/ServicesTab";
 import { UsersTab } from "./admin/tabs/UsersTab";
 import { MessagingTab } from "./admin/tabs/MessagingTab";
+import { DoorPasscodesTab } from "./admin/tabs/DoorPasscodesTab";
 
 import { HardLimitsTab } from "./admin/HardLimitsTab";
 import { PaymentSettingsTab } from "./admin/PaymentSettingsTab";
@@ -228,13 +231,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
 
       {/* Admin Console Header Card */}
       <div className="bg-white border border-stone-200 rounded-2xl shadow-2xs overflow-hidden">
-        {/* Row 1 — title + role + export button */}
-        <div className="px-4 sm:px-5 py-3 flex items-center justify-between gap-3 border-b border-stone-100">
+        {/* Row 1 — title + role + accessMissingCount chip + export button */}
+        <div className="px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5 border-b border-stone-100">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-amber-800 text-white flex items-center justify-center shrink-0 shadow-2xs">
               <LayoutDashboard className="w-4 h-4" />
             </div>
-            <h1 className="text-sm sm:text-base font-bold text-stone-900 leading-tight whitespace-nowrap">
+            <h1 className="text-sm sm:text-base font-bold text-stone-900 leading-tight whitespace-nowrap truncate">
               {admin.isRoomServant
                 ? t("admin.roomServantTitle", { defaultValue: "Room Schedule" })
                 : admin.isSuperAdmin
@@ -242,7 +245,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
                   : t("admin.adminTitle")}
             </h1>
             <span
-              className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider whitespace-nowrap ${
+              className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider whitespace-nowrap shrink-0 ${
                 admin.isSuperAdmin
                   ? "bg-amber-100 text-amber-900 border border-amber-200"
                   : admin.isRoomServant
@@ -259,23 +262,67 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
           </div>
 
           {!admin.isRoomServant && (
-            <button
-              id="btn-admin-export-handover"
-              type="button"
-              onClick={() => {
-                admin.setHandoverDefaultMode("day");
-                admin.setHandoverDefaultDate(getTodayDateString());
-                admin.setHandoverDefaultFormat("xlsx");
-                admin.setShowHandoverModal(true);
-              }}
-              className="shrink-0 px-3 py-1.5 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
-              title="Export confirmed bookings handover sheet for key-holder (XLSX or CSV)"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">
-                {t("admin.exportHandover")}
-              </span>
-            </button>
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
+              {(() => {
+                const missingCount = Number(
+                  admin.stats.accessMissingCount ?? 0,
+                );
+                return (
+                  <button
+                    id="header-access-missing-chip"
+                    type="button"
+                    onClick={() => {
+                      const hasTodayMissing = admin.todaysReservations.some(
+                        (r: any) =>
+                          (r.status === "approved" ||
+                            r.status === "ongoing") &&
+                          !r.doorAccessSet,
+                      );
+                      admin.setActiveTab("dashboard");
+                      admin.setDashboardSubTab(
+                        hasTodayMissing ? "today" : "upcoming",
+                      );
+                      if (!hasTodayMissing) {
+                        admin.fetchUpcomingReservations();
+                      }
+                      admin.setDashboardFilters({
+                        ...EMPTY_FILTER_STATE,
+                        accessMissing: true,
+                      });
+                    }}
+                    title={t("admin.missingAccessTooltip")}
+                    className={`shrink-0 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                      missingCount > 0
+                        ? "bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100"
+                        : "bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100"
+                    }`}
+                  >
+                    <DoorOpen className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {t("admin.missingAccessCount", {
+                        count: missingCount,
+                      })}
+                    </span>
+                  </button>
+                );
+              })()}
+
+              <button
+                id="btn-admin-export-handover"
+                type="button"
+                onClick={() => {
+                  admin.setHandoverDefaultMode("day");
+                  admin.setHandoverDefaultDate(getTodayDateString());
+                  admin.setHandoverDefaultFormat("xlsx");
+                  admin.setShowHandoverModal(true);
+                }}
+                className="shrink-0 px-3 py-1.5 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                title={t("admin.exportHandover")}
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>{t("admin.exportHandover")}</span>
+              </button>
+            </div>
           )}
         </div>
 
@@ -580,6 +627,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
               onToggleEmailSetting={admin.handleToggleEmailNotificationSetting}
             />
           )}
+
+        {!admin.isRoomServant && admin.activeTab === "door_passcodes" && (
+          <DoorPasscodesTab
+            onOpenReservationDetail={props.onOpenReservationDetail}
+            onRequestConfirm={admin.setConfirmModal}
+          />
+        )}
       </main>
 
       {/* STICKY BOTTOM BAR — Bulk selection (mobile-first) */}

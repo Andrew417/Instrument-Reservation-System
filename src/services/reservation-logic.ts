@@ -29,9 +29,10 @@ import {
   shiftDateToWeekday,
 } from "../lib/date-utils.js";
 import { sendPushToUser, sendPushToAdmins } from "../lib/push-service.js";
-import { classifyError } from "../server/error-response.js";
+import { classifyError, redactErrorForLog } from "../server/error-response.js";
 import { isFlexibleTimeEnabled } from "../server/dev-flags.js";
 import { FLEXIBLE_MIN_DURATION_MINUTES } from "../constants/reservationTimes.js";
+import { isAccessSet, stripDoorAccessFields } from "../lib/door-access.js";
 
 export interface TimeSlot {
   date: string; // 'YYYY-MM-DD'
@@ -884,6 +885,146 @@ export async function autoRejectOverlappingPending(
   return autoRejectedRows;
 }
 
+interface AutoApprovedAdminNotifyParams {
+  reservationId: string;
+  seriesId?: string | null;
+  requesterName: string;
+  memberPhone?: string | null;
+  memberEmail?: string | null;
+  instrumentName: string;
+  musicianName?: string;
+  serviceName?: string;
+  reservationType?: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  startTimeUtc: Date;
+  endTimeUtc: Date;
+  isSeries?: boolean;
+  seriesOccurrencesCount?: number;
+  isServiceInstant?: boolean;
+  isInstantInstrument?: boolean;
+  isTrustedMember?: boolean;
+  feeSnapshot?: string | null;
+}
+
+async function notifyAdminsAutoApprovedReservation(
+  params: AutoApprovedAdminNotifyParams,
+): Promise<void> {
+  try {
+    const adminRows = await db
+      .select({ id: admins.id })
+      .from(admins)
+      .where(
+        and(
+          eq(admins.approvalStatus, "approved"),
+          inArray(admins.role, ["admin", "super_admin"]),
+        ),
+      );
+
+    const notificationMessage = params.isSeries
+      ? JSON.stringify({
+          key: "notifications.msgAutoApprovedSeriesAdmin",
+          params: {
+            requester: params.requesterName,
+            instrument: params.instrumentName,
+            service: params.serviceName || "Service",
+            count: params.seriesOccurrencesCount || 1,
+            date: params.date,
+            startTime: params.startTime,
+            endTime: params.endTime,
+          },
+        })
+      : JSON.stringify({
+          key: "notifications.msgAutoApprovedAdmin",
+          params: {
+            requester: params.requesterName,
+            instrument: params.instrumentName,
+            service: params.serviceName || "Service",
+            date: params.date,
+            startTime: params.startTime,
+            endTime: params.endTime,
+          },
+        });
+
+    for (const adm of adminRows) {
+      await db
+        .insert(notifications)
+        .values({
+          adminId: adm.id,
+          reservationId: params.reservationId,
+          type: "reservation_instant_approved",
+          message: notificationMessage,
+        })
+        .catch(() => {});
+    }
+
+    const sessionLabelEn = params.isSeries
+      ? ` (${params.seriesOccurrencesCount || 1} sessions)`
+      : "";
+    const sessionLabelAr = params.isSeries
+      ? ` (${params.seriesOccurrencesCount || 1} مواعيد)`
+      : "";
+
+    sendPushToAdmins(
+      {
+        titleAr: params.isSeries
+          ? "سلسلة معتمدة تلقائياً"
+          : "حجز معتمد تلقائياً",
+        titleEn: params.isSeries
+          ? "Auto-Approved Series"
+          : "Auto-Approved Reservation",
+        bodyAr: `${params.requesterName}: ${params.instrumentName} (${params.serviceName || "خدمة"})${sessionLabelAr} — ${params.date} (${params.startTime} - ${params.endTime}). يلزم تجهيز وسيلة دخول الغرفة.`,
+        bodyEn: `${params.requesterName}: ${params.instrumentName} (${params.serviceName || "Service"})${sessionLabelEn} on ${params.date} (${params.startTime} - ${params.endTime}) — room access needs to be settled.`,
+        tag: params.seriesId
+          ? `admin-auto-approved-series-${params.seriesId}`
+          : `admin-auto-approved-${params.reservationId}`,
+        url: `/?reservationId=${params.reservationId}`,
+        data: {
+          reservationId: params.reservationId,
+          ...(params.seriesId ? { seriesId: params.seriesId } : {}),
+          type: "reservation_instant_approved",
+        },
+      },
+      "auto_approved",
+    ).catch((e) =>
+      console.warn("[Push auto-approved admin error]:", e?.message || e),
+    );
+
+    const notifSettings = await getNotificationSettings();
+    if (!notifSettings.muteReservationRequestEmails) {
+      sendInstantReservationAdminEmail({
+        reservationId: params.reservationId,
+        memberName: params.requesterName,
+        memberPhone: params.memberPhone,
+        memberEmail: params.memberEmail,
+        instrumentName: params.instrumentName,
+        musicianName: params.musicianName,
+        serviceName: params.serviceName,
+        reservationType: params.reservationType,
+        startTime: params.startTimeUtc,
+        endTime: params.endTimeUtc,
+        isSeries: params.isSeries,
+        seriesOccurrencesCount: params.seriesOccurrencesCount,
+        isServiceInstant: params.isServiceInstant,
+        isInstantInstrument: params.isInstantInstrument,
+        isTrustedMember: params.isTrustedMember,
+        feeSnapshot: params.feeSnapshot,
+      }).catch((mailErr) => {
+        console.error(
+          "Error sending auto-approved reservation admin email:",
+          mailErr,
+        );
+      });
+    }
+  } catch (err) {
+    console.warn(
+      "[AutoApproved Admin Notify Notice]:",
+      redactErrorForLog(err),
+    );
+  }
+}
+
 /**
  * Creates a single reservation end-to-end
  */
@@ -1027,9 +1168,12 @@ export async function createReservation(input: ReservationSubmissionInput) {
       const requesterName = requesterInfo?.name || cleanMusicianName || "Member";
       const instrumentName = instInfo?.name || "Instrument";
 
+      const memberAccessReady = isAccessSet(newReservation);
       const userApprovalMessage = !isAdmin
         ? JSON.stringify({
-            key: "notifications.msgReservationCreatedAutoApproved",
+            key: memberAccessReady
+              ? "notifications.msgReservationCreatedAutoApprovedReady"
+              : "notifications.msgReservationCreatedAutoApprovedAccess",
             params: {
               instrument: instrumentName,
               service: cleanServiceName,
@@ -1038,7 +1182,16 @@ export async function createReservation(input: ReservationSubmissionInput) {
               endTime: formattedEndTime,
             },
           })
-        : `Your reservation on ${input.date} (${input.startTime} - ${formattedEndTime}) has been approved.`;
+        : JSON.stringify({
+            key: memberAccessReady
+              ? "notifications.msgReservationApprovedReady"
+              : "notifications.msgReservationApprovedPreparing",
+            params: {
+              date: input.date,
+              startTime: input.startTime,
+              endTime: formattedEndTime,
+            },
+          });
 
       await db.insert(notifications).values({
         ...(cleanUserId ? { userId: cleanUserId } : { adminId: cleanAdminId! }),
@@ -1047,76 +1200,28 @@ export async function createReservation(input: ReservationSubmissionInput) {
         message: userApprovalMessage,
       });
 
-      // Instant-mode instruments (regular instant within limits/trusted/bypass OR service instant bypassing limits):
-      // Notify admins in-app, via Web Push, and via email whenever a non-admin creates an instant reservation.
-      if (!isAdmin && evalResult.isInstantInstrument) {
-        const allAdmins = await db
-          .select({ id: admins.id })
-          .from(admins)
-          .where(ne(admins.role, "room_servant"));
-
-        const instantAdminMsg = JSON.stringify({
-          key: "notifications.msgInstantReservationAdmin",
-          params: {
-            requester: requesterName,
-            name: requesterName,
-            instrument: instrumentName,
-            service: cleanServiceName,
-            date: input.date,
-            startTime: input.startTime,
-            endTime: formattedEndTime,
-          },
-        });
-
-        for (const admin of allAdmins) {
-          await db
-            .insert(notifications)
-            .values({
-              adminId: admin.id,
-              reservationId: newReservation.id,
-              type: "reservation_instant_approved",
-              message: instantAdminMsg,
-            })
-            .catch(() => {});
-        }
-
-        sendPushToAdmins(
-          {
-            titleAr: "حجز فوري جديد",
-            titleEn: "New Instant Reservation",
-            bodyAr: `${requesterName}: ${instrumentName} (${cleanServiceName}) - ${input.date} (${input.startTime} - ${formattedEndTime})`,
-            bodyEn: `${requesterName}: ${instrumentName} (${cleanServiceName}) - ${input.date} (${input.startTime} - ${formattedEndTime})`,
-            tag: `admin-instant-${newReservation.id}`,
-            url: `/?reservationId=${newReservation.id}`,
-            data: {
-              reservationId: newReservation.id,
-              type: "reservation_instant_approved",
-            },
-          },
-          "new_requests",
-        ).catch((e) =>
-          console.warn("[Push instant reservation error]:", e?.message || e),
-        );
-
-        sendInstantReservationAdminEmail({
+      // Notify admins and super admins (never room_servant) whenever a new non-admin
+      // submission is auto-approved (service+instant, Trusted member, instant within limits, or limit bypass).
+      if (!isAdmin && !newReservation.bookedByAdmin) {
+        await notifyAdminsAutoApprovedReservation({
           reservationId: newReservation.id,
-          memberName: requesterName,
+          requesterName,
           memberPhone: requesterInfo?.phoneNumber,
           memberEmail: requesterInfo?.email,
           instrumentName,
           musicianName: cleanMusicianName,
           serviceName: cleanServiceName,
           reservationType: input.reservationType,
-          startTime: evalResult.startTimeUtc,
-          endTime: evalResult.endTimeUtc,
+          date: input.date,
+          startTime: input.startTime,
+          endTime: formattedEndTime,
+          startTimeUtc: evalResult.startTimeUtc,
+          endTimeUtc: evalResult.endTimeUtc,
           isSeries: false,
           isServiceInstant: Boolean(evalResult.isServiceInstant),
+          isInstantInstrument: Boolean(evalResult.isInstantInstrument),
+          isTrustedMember: Boolean(evalResult.isTrustedOrAdmin && !isAdmin),
           feeSnapshot: cleanFeeSnapshot,
-        }).catch((mailErr) => {
-          console.error(
-            "Error sending instant reservation admin email:",
-            mailErr,
-          );
         });
       }
 
@@ -1133,6 +1238,7 @@ export async function createReservation(input: ReservationSubmissionInput) {
           endTime: evalResult.endTimeUtc,
           isSeries: false,
           feeSnapshot: cleanFeeSnapshot,
+          doorAccessSet: memberAccessReady,
         }).catch((mailErr) => {
           console.error(
             "Error sending auto-approved reservation email:",
@@ -1307,7 +1413,7 @@ export async function createReservation(input: ReservationSubmissionInput) {
   }
 
   return {
-    reservation: newReservation,
+    reservation: stripDoorAccessFields(newReservation),
     evaluation: evalResult,
   };
 }
@@ -1703,15 +1809,22 @@ export async function createReservationSeries(input: SeriesSubmissionInput) {
         userId: cleanUserId!,
         reservationId: createdOccurrences[0]?.reservation?.id,
         type: "reservation_approved",
-        message: `An admin booked a recurring series (${createdOccurrences.length} occurrences) for you on ${instrumentName} starting ${firstDate}.`,
+        message: JSON.stringify({
+          key: "notifications.msgAdminBookedSeriesPreparing",
+          params: {
+            count: createdOccurrences.length,
+            instrument: instrumentName,
+            date: firstDate,
+          },
+        }),
       })
       .catch(() => {});
 
     sendPushToUser(cleanUserId!, {
       titleAr: "تم حجز سلسلة مواعيد واعتمادها لك",
       titleEn: "Recurring Series Created & Approved",
-      bodyAr: `قامت إدارة الكنيسة بحجز واعتماد سلسلة (${createdOccurrences.length} مواعيد) لك لخدمة "${input.serviceName}".`,
-      bodyEn: `Church administration has reserved and approved ${createdOccurrences.length} sessions for you for "${input.serviceName}".`,
+      bodyAr: `قامت إدارة الكنيسة بحجز واعتماد سلسلة (${createdOccurrences.length} مواعيد) لك لخدمة "${input.serviceName}". جاري تجهيز وسيلة دخول الغرفة.`,
+      bodyEn: `Church administration has reserved and approved ${createdOccurrences.length} sessions for you for "${input.serviceName}". Room access is being prepared.`,
       url: `/?reservationId=${createdOccurrences[0]?.reservation?.id}`,
       data: {
         seriesId: newSeries.id,
@@ -1765,13 +1878,18 @@ export async function createReservationSeries(input: SeriesSubmissionInput) {
       const cleanSeriesService = (input.serviceName || "").trim() || "Not specified";
       const formattedEndTime = getCairoTimeString(firstOcc.evaluation.endTimeUtc);
 
+      const seriesAccessReady = createdOccurrences.every((c) =>
+        isAccessSet(c.reservation),
+      );
       // In-app notification to requester that their series was created and auto-accepted
       await db.insert(notifications).values({
         ...(cleanUserId ? { userId: cleanUserId } : { adminId: cleanAdminId! }),
         reservationId: firstOcc.reservation.id,
         type: "reservation_approved",
         message: JSON.stringify({
-          key: "notifications.msgSeriesCreatedAutoApproved",
+          key: seriesAccessReady
+            ? "notifications.msgSeriesCreatedAutoApprovedReady"
+            : "notifications.msgSeriesCreatedAutoApprovedAccess",
           params: {
             instrument: instrumentName,
             service: cleanSeriesService,
@@ -1782,80 +1900,6 @@ export async function createReservationSeries(input: SeriesSubmissionInput) {
           },
         }),
       });
-
-      if (isInstantInstrument) {
-        const allAdmins = await db
-          .select({ id: admins.id })
-          .from(admins)
-          .where(ne(admins.role, "room_servant"));
-
-        const instantSeriesMsg = JSON.stringify({
-          key: "notifications.msgInstantSeriesAdmin",
-          params: {
-            requester: requesterName,
-            name: requesterName,
-            instrument: instrumentName,
-            service: cleanSeriesService,
-            count: createdOccurrences.length,
-            date: firstSlot?.date || "",
-            startTime: firstSlot?.startTime || "",
-            endTime: formattedEndTime,
-          },
-        });
-
-        for (const adm of allAdmins) {
-          await db
-            .insert(notifications)
-            .values({
-              adminId: adm.id,
-              reservationId: firstOcc.reservation.id,
-              type: "reservation_instant_approved",
-              message: instantSeriesMsg,
-            })
-            .catch(() => {});
-        }
-
-        sendPushToAdmins(
-          {
-            titleAr: "حجز فوري لسلسلة مواعيد",
-            titleEn: "New Instant Recurring Series",
-            bodyAr: `${requesterName}: ${instrumentName} (${createdOccurrences.length} مواعيد - ${cleanSeriesService})`,
-            bodyEn: `${requesterName}: ${instrumentName} (${createdOccurrences.length} dates - ${cleanSeriesService})`,
-            tag: `admin-instant-series-${newSeries.id}`,
-            url: `/?reservationId=${firstOcc.reservation.id}`,
-            data: {
-              reservationId: firstOcc.reservation.id,
-              seriesId: newSeries.id,
-              type: "reservation_instant_approved",
-            },
-          },
-          "new_requests",
-        ).catch((e) =>
-          console.warn("[Push instant series error]:", e?.message || e),
-        );
-
-        sendInstantReservationAdminEmail({
-          reservationId: firstOcc.reservation.id,
-          memberName: requesterName,
-          memberPhone: requesterInfo?.phoneNumber,
-          memberEmail: requesterInfo?.email,
-          instrumentName,
-          musicianName: input.musicianName,
-          serviceName: cleanSeriesService,
-          reservationType,
-          startTime: firstOcc.evaluation.startTimeUtc,
-          endTime: firstOcc.evaluation.endTimeUtc,
-          isSeries: true,
-          seriesOccurrencesCount: createdOccurrences.length,
-          isServiceInstant,
-          feeSnapshot: firstOcc.reservation.feeSnapshot,
-        }).catch((mailErr) => {
-          console.error(
-            "Error sending instant series admin email:",
-            mailErr,
-          );
-        });
-      }
 
       if (requesterInfo?.email) {
         sendReservationApprovedEmail({
@@ -1870,6 +1914,7 @@ export async function createReservationSeries(input: SeriesSubmissionInput) {
           isSeries: true,
           seriesOccurrencesCount: createdOccurrences.length,
           feeSnapshot: firstOcc.reservation.feeSnapshot,
+          doorAccessSet: seriesAccessReady,
         }).catch((mailErr) => {
           console.error(
             "Error sending series auto-approved reservation email:",
@@ -1882,7 +1927,87 @@ export async function createReservationSeries(input: SeriesSubmissionInput) {
         ...(cleanUserId ? { userId: cleanUserId } : { adminId: cleanAdminId! }),
         reservationId: createdOccurrences[0]?.reservation?.id,
         type: "series_submitted",
-        message: `Your recurring series (${createdOccurrences.length} occurrences) has been created (${approvedCount} approved, ${pendingCount} pending review).`,
+        message: JSON.stringify({
+          key:
+            approvedCount > 0
+              ? "notifications.msgSeriesSubmittedUserPreparing"
+              : "notifications.msgSeriesSubmittedUser",
+          params: {
+            count: createdOccurrences.length,
+            approved: approvedCount,
+            pending: pendingCount,
+          },
+        }),
+      });
+    }
+
+    // One notification per series submission whenever any occurrence was auto-approved without an admin
+    if (!isAdmin && approvedCount > 0 && createdOccurrences.length > 0) {
+      const approvedOccs = createdOccurrences.filter(
+        (c) => c.reservation.status === "approved",
+      );
+      const firstApproved = approvedOccs[0] || createdOccurrences[0];
+      const firstApprovedSlot =
+        occurrences[createdOccurrences.indexOf(firstApproved)] || occurrences[0];
+
+      const [requesterInfo] = cleanUserId
+        ? await db
+            .select({
+              name: users.name,
+              email: users.email,
+              phoneNumber: users.phoneNumber,
+            })
+            .from(users)
+            .where(eq(users.id, cleanUserId))
+            .limit(1)
+        : await db
+            .select({
+              name: admins.name,
+              email: admins.email,
+              phoneNumber: admins.phoneNumber,
+            })
+            .from(admins)
+            .where(eq(admins.id, cleanAdminId!))
+            .limit(1);
+
+      const [instInfo] = instrumentId
+        ? await db
+            .select({ name: instruments.name })
+            .from(instruments)
+            .where(eq(instruments.id, instrumentId))
+            .limit(1)
+        : [null];
+
+      const requesterName =
+        requesterInfo?.name || input.musicianName || "Member";
+      const instrumentName = instInfo?.name || "Instrument";
+      const cleanSeriesService =
+        (input.serviceName || "").trim() || "Not specified";
+      const formattedEndTime = getCairoTimeString(
+        firstApproved.evaluation.endTimeUtc,
+      );
+
+      await notifyAdminsAutoApprovedReservation({
+        reservationId: firstApproved.reservation.id,
+        seriesId: newSeries.id,
+        requesterName,
+        memberPhone: requesterInfo?.phoneNumber,
+        memberEmail: requesterInfo?.email,
+        instrumentName,
+        musicianName: input.musicianName,
+        serviceName: cleanSeriesService,
+        reservationType,
+        date: firstApprovedSlot?.date || "",
+        startTime: firstApprovedSlot?.startTime || "",
+        endTime: formattedEndTime,
+        startTimeUtc: firstApproved.evaluation.startTimeUtc,
+        endTimeUtc: firstApproved.evaluation.endTimeUtc,
+        isSeries: true,
+        seriesOccurrencesCount: approvedCount,
+        isServiceInstant: Boolean(isServiceInstant),
+        isInstantInstrument: Boolean(isInstantInstrument),
+        isTrustedMember: Boolean(isTrusted),
+        feeSnapshot: firstApproved.reservation.feeSnapshot,
       });
     }
 
@@ -2038,7 +2163,10 @@ export async function createReservationSeries(input: SeriesSubmissionInput) {
 
   return {
     series: newSeries,
-    occurrences: createdOccurrences,
+    occurrences: createdOccurrences.map((occ) => ({
+      ...occ,
+      reservation: stripDoorAccessFields(occ.reservation),
+    })),
   };
 }
 
@@ -2400,7 +2528,7 @@ export async function editReservation(
     }
   }
 
-  return updated;
+  return stripDoorAccessFields(updated);
 }
 
 export interface EditSeriesDateShift {
@@ -2982,7 +3110,7 @@ export async function cancelReservation(
     return {
       mode: "series",
       cancelledCount: cancelled.length,
-      reservations: cancelled,
+      reservations: cancelled.map(stripDoorAccessFields),
     };
   }
 
@@ -3021,7 +3149,7 @@ export async function cancelReservation(
     }).catch((e) => console.warn("[Push single cancel error]:", e.message));
   }
 
-  return { mode: "single", reservation: cancelled };
+  return { mode: "single", reservation: stripDoorAccessFields(cancelled) };
 }
 
 /**
@@ -3128,10 +3256,27 @@ export async function adminApproveReservation(
 
   // Notify user in-app
   if (res.userId) {
+    const accessReady = isAccessSet(approved);
+    const accessSentenceEn = accessReady
+      ? "Room access is ready."
+      : "Room access is being prepared.";
+    const accessSentenceAr = accessReady
+      ? "وسيلة دخول الغرفة جاهزة."
+      : "جاري تجهيز وسيلة دخول الغرفة.";
     const isReallocated = targetInstrumentId !== res.instrumentId;
-    const approvalNotice = isReallocated
-      ? `Your reservation for "${res.serviceName}" has been approved! The church administration has allocated "${userVisibleInstName}" for your service.`
-      : `Your reservation for "${res.serviceName}" (${userVisibleInstName}) has been approved by an administrator.`;
+    const approvalNotice = JSON.stringify({
+      key: isReallocated
+        ? accessReady
+          ? "notifications.msgReservationReallocatedReady"
+          : "notifications.msgReservationReallocatedPreparing"
+        : accessReady
+          ? "notifications.msgReservationApprovedSingleReady"
+          : "notifications.msgReservationApprovedSinglePreparing",
+      params: {
+        service: res.serviceName,
+        instrument: userVisibleInstName,
+      },
+    });
 
     await db.insert(notifications).values({
       userId: res.userId,
@@ -3144,8 +3289,8 @@ export async function adminApproveReservation(
       sendPushToUser(res.userId, {
         titleAr: "تمت الموافقة على حجزك! 🎉",
         titleEn: "Your reservation has been approved! 🎉",
-        bodyAr: `تم قبول حجز "${res.serviceName}" (${userVisibleInstName}).`,
-        bodyEn: `Your reservation for "${res.serviceName}" (${userVisibleInstName}) has been approved.`,
+        bodyAr: `تم قبول حجز "${res.serviceName}" (${userVisibleInstName}). ${accessSentenceAr}`,
+        bodyEn: `Your reservation for "${res.serviceName}" (${userVisibleInstName}) has been approved. ${accessSentenceEn}`,
         tag: `res-status-${res.id}`,
         url: `/?reservationId=${res.id}`,
         data: { reservationId: res.id, status: "approved" },
@@ -3174,6 +3319,7 @@ export async function adminApproveReservation(
               endTime: end,
               isSeries: Boolean(res.seriesId),
               feeSnapshot: res.feeSnapshot,
+              doorAccessSet: accessReady,
             });
           }
         } catch (mailErr) {
@@ -3183,7 +3329,7 @@ export async function adminApproveReservation(
     }
   }
 
-  return approved;
+  return stripDoorAccessFields(approved);
 }
 
 /**
@@ -3301,19 +3447,35 @@ export async function adminTransformToFullDay(
 
   // Notify user in-app
   if (res.userId) {
+    const accessReady = isAccessSet(transformed);
+    const accessSentenceEn = accessReady
+      ? "Room access is ready."
+      : "Room access is being prepared.";
+    const accessSentenceAr = accessReady
+      ? "وسيلة دخول الغرفة جاهزة."
+      : "جاري تجهيز وسيلة دخول الغرفة.";
+
     await db.insert(notifications).values({
       userId: res.userId,
       reservationId: res.id,
       type: "reservation_approved",
-      message: `Your reservation for "${res.serviceName}" on ${dateStr} has been transformed to a Full Day booking (09:00 AM – 10:00 PM) and approved by administration.`,
+      message: JSON.stringify({
+        key: accessReady
+          ? "notifications.msgReservationFullDayReady"
+          : "notifications.msgReservationFullDayPreparing",
+        params: {
+          service: res.serviceName,
+          date: dateStr,
+        },
+      }),
     });
 
     if (res.userId !== cleanAdminId) {
       sendPushToUser(res.userId, {
         titleAr: "تعديل الموعد ليوم كامل 📅",
         titleEn: "Reservation Transformed to Full Day! 📅",
-        bodyAr: `تم تعديل حجز "${res.serviceName}" يوم ${dateStr} ليوم كامل (٩ ص - ١٠ م) والموافقة عليه.`,
-        bodyEn: `Your reservation for "${res.serviceName}" on ${dateStr} was transformed to a Full Day slot (9 AM - 10 PM) and approved.`,
+        bodyAr: `تم تعديل حجز "${res.serviceName}" يوم ${dateStr} ليوم كامل (٩ ص - ١٠ م) والموافقة عليه. ${accessSentenceAr}`,
+        bodyEn: `Your reservation for "${res.serviceName}" on ${dateStr} was transformed to a Full Day slot (9 AM - 10 PM) and approved. ${accessSentenceEn}`,
         tag: `res-status-${res.id}`,
         url: `/?reservationId=${res.id}`,
         data: { reservationId: res.id, status: "approved" },
@@ -3346,6 +3508,7 @@ export async function adminTransformToFullDay(
               endTime: fullDayEnd,
               reservationType: res.reservationType,
               feeSnapshot: outsideFee,
+              doorAccessSet: accessReady,
             });
           }
         } catch (mailErr) {
@@ -3358,7 +3521,7 @@ export async function adminTransformToFullDay(
     }
   }
 
-  return transformed;
+  return stripDoorAccessFields(transformed);
 }
 
 export async function adminRejectReservation(
@@ -3481,7 +3644,7 @@ export async function adminRejectReservation(
     }
   }
 
-  return rejected;
+  return stripDoorAccessFields(rejected);
 }
 
 export async function adminApproveSeries(
@@ -3519,12 +3682,26 @@ export async function adminApproveSeries(
   // Send ONE consolidated approval email and Web Push for the recurring series
   if (approvedList.length > 0 && pendingOccurrences[0]?.userId) {
     const firstOcc = pendingOccurrences[0];
+    const approvedIds = new Set(approvedList.map((a) => a.id));
+    const approvedOriginalOccs = pendingOccurrences.filter((p) =>
+      approvedIds.has(p.id),
+    );
+    const allAccessReady =
+      approvedOriginalOccs.length > 0 &&
+      approvedOriginalOccs.every((p) => isAccessSet(p));
+    const accessSentenceEn = allAccessReady
+      ? "Room access is ready."
+      : "Room access is being prepared.";
+    const accessSentenceAr = allAccessReady
+      ? "وسيلة دخول الغرفة جاهزة."
+      : "جاري تجهيز وسيلة دخول الغرفة.";
+
     if (firstOcc.userId !== cleanAdminId) {
       sendPushToUser(firstOcc.userId!, {
         titleAr: "تمت الموافقة على سلسلتك المتكررة! 🎉",
         titleEn: "Your recurring series has been approved! 🎉",
-        bodyAr: `تم قبول حجز "${firstOcc.serviceName}" (${approvedList.length} مواعيد).`,
-        bodyEn: `Your series for "${firstOcc.serviceName}" (${approvedList.length} dates) has been approved.`,
+        bodyAr: `تم قبول حجز "${firstOcc.serviceName}" (${approvedList.length} مواعيد). ${accessSentenceAr}`,
+        bodyEn: `Your series for "${firstOcc.serviceName}" (${approvedList.length} dates) has been approved. ${accessSentenceEn}`,
         tag: `series-status-${seriesId}`,
         url: `/?reservationId=${firstOcc.id}`,
         data: { reservationId: firstOcc.id, seriesId, status: "approved" },
@@ -3533,7 +3710,6 @@ export async function adminApproveSeries(
 
     (async () => {
       try {
-        const firstOcc = pendingOccurrences[0];
         const [userInfo] = await db
           .select({ name: users.name, email: users.email })
           .from(users)
@@ -3569,6 +3745,7 @@ export async function adminApproveSeries(
             isSeries: true,
             seriesOccurrencesCount: approvedList.length,
             feeSnapshot: firstOcc.feeSnapshot,
+            doorAccessSet: allAccessReady,
           });
         }
       } catch (mailErr) {
@@ -3580,7 +3757,7 @@ export async function adminApproveSeries(
   return {
     seriesId,
     approvedCount: approvedList.length,
-    approved: approvedList,
+    approved: approvedList.map(stripDoorAccessFields),
   };
 }
 
@@ -3717,7 +3894,7 @@ export async function adminRejectSeries(
   return {
     seriesId,
     rejectedCount: rejectedList.length,
-    rejected: rejectedList,
+    rejected: rejectedList.map(stripDoorAccessFields),
   };
 }
 
@@ -3738,7 +3915,12 @@ export async function adminBulkApprove(
       const approved = await adminApproveReservation(id, cleanAdminId);
       approvedList.push(approved);
     } catch (err: any) {
-      console.error("[ReservationLogic] Bulk approve item error:", err, "\nCause:", err instanceof Error ? err.cause : undefined);
+      console.error(
+        "[ReservationLogic] Bulk approve item error:",
+        redactErrorForLog(err),
+        "\nCause:",
+        err instanceof Error ? redactErrorForLog(err.cause) : undefined,
+      );
       errors.push({ id, error: classifyError(err).message });
     }
   }
@@ -3807,7 +3989,7 @@ export async function adminBulkReject(
     success: true,
     totalRequested: reservationIds.length,
     rejectedCount: rejectedList.length,
-    rejected: rejectedList,
+    rejected: rejectedList.map(stripDoorAccessFields),
   };
 }
 
@@ -4004,7 +4186,7 @@ export async function markReservationNoShow(
     .where(eq(reservations.id, reservationId))
     .returning();
 
-  return updated;
+  return stripDoorAccessFields(updated);
 }
 
 /**
@@ -4040,7 +4222,7 @@ export async function unmarkReservationNoShow(
     .where(eq(reservations.id, reservationId))
     .returning();
 
-  return updated;
+  return stripDoorAccessFields(updated);
 }
 
 /**
@@ -4612,7 +4794,22 @@ export async function adminAssignTypeRequest(
   await autoRejectOverlappingPending(instrumentId, start, end, reservationId);
 
   if (res.userId) {
-    const notifyMsg = `Your request for a ${res.requestedType || "instrument"} has been approved! The church administration has allocated "${instrument.name}".`;
+    const accessReady = isAccessSet(approved);
+    const accessSentenceEn = accessReady
+      ? "Room access is ready."
+      : "Room access is being prepared.";
+    const accessSentenceAr = accessReady
+      ? "وسيلة دخول الغرفة جاهزة."
+      : "جاري تجهيز وسيلة دخول الغرفة.";
+    const notifyMsg = JSON.stringify({
+      key: accessReady
+        ? "notifications.msgTypeRequestAssignedReady"
+        : "notifications.msgTypeRequestAssignedPreparing",
+      params: {
+        type: res.requestedType || "instrument",
+        instrument: instrument.name,
+      },
+    });
     await db.insert(notifications).values({
       userId: res.userId,
       reservationId: res.id,
@@ -4623,8 +4820,8 @@ export async function adminAssignTypeRequest(
     sendPushToUser(res.userId, {
       titleAr: "تم تخصيص الآلة واعتماد طلبك! 🎉",
       titleEn: "Instrument Assigned & Approved! 🎉",
-      bodyAr: `تم تخصيص "${instrument.name}" لطلبك (${res.serviceName}).`,
-      bodyEn: `Your type request was approved! "${instrument.name}" has been allocated.`,
+      bodyAr: `تم تخصيص "${instrument.name}" لطلبك (${res.serviceName}). ${accessSentenceAr}`,
+      bodyEn: `Your type request was approved! "${instrument.name}" has been allocated. ${accessSentenceEn}`,
       tag: `res-status-${res.id}`,
       url: `/?reservationId=${res.id}`,
       data: { reservationId: res.id, status: "approved" },
@@ -4650,6 +4847,7 @@ export async function adminAssignTypeRequest(
             endTime: end,
             isSeries: Boolean(res.seriesId),
             feeSnapshot: res.feeSnapshot,
+            doorAccessSet: accessReady,
           });
         }
       } catch (mailErr) {
@@ -4658,7 +4856,7 @@ export async function adminAssignTypeRequest(
     })();
   }
 
-  return approved;
+  return stripDoorAccessFields(approved);
 }
 
 /**
@@ -4781,7 +4979,32 @@ export async function adminAssignSeriesTypeRequest(
 
   // User notification
   if (series.userId) {
-    const notifyMsg = `Church administration assigned "${instrument.name}" to your recurring series (${approvedList.length} dates approved${rejectedList.length > 0 ? `, ${rejectedList.length} dates rejected due to conflict` : ""}).`;
+    const allAccessReady =
+      approvedList.length > 0 && approvedList.every((a) => isAccessSet(a));
+    const accessSentenceEn = allAccessReady
+      ? "Room access is ready."
+      : "Room access is being prepared.";
+    const accessSentenceAr = allAccessReady
+      ? "وسيلة دخول الغرفة جاهزة."
+      : "جاري تجهيز وسيلة دخول الغرفة.";
+
+    const notifyMsg = JSON.stringify({
+      key:
+        approvedList.length > 0
+          ? rejectedList.length > 0
+            ? allAccessReady
+              ? "notifications.msgSeriesAssignedPartialReady"
+              : "notifications.msgSeriesAssignedPartialPreparing"
+            : allAccessReady
+              ? "notifications.msgSeriesAssignedAllReady"
+              : "notifications.msgSeriesAssignedAllPreparing"
+          : "notifications.msgSeriesAssignedNone",
+      params: {
+        instrument: instrument.name,
+        approved: approvedList.length,
+        rejected: rejectedList.length,
+      },
+    });
     await db.insert(notifications).values({
       userId: series.userId,
       reservationId: approvedList[0]?.id || rejectedList[0]?.id,
@@ -4792,8 +5015,8 @@ export async function adminAssignSeriesTypeRequest(
     sendPushToUser(series.userId, {
       titleAr: "تم تخصيص آلة لسلسلتك المتكررة 🎉",
       titleEn: "Instrument Assigned to Recurring Series",
-      bodyAr: `تم تخصيص "${instrument.name}" لـ ${approvedList.length} مواعيد في سلسلتك.`,
-      bodyEn: `Assigned "${instrument.name}" to ${approvedList.length} dates in your series.`,
+      bodyAr: `تم تخصيص "${instrument.name}" لـ ${approvedList.length} مواعيد في سلسلتك. ${approvedList.length > 0 ? accessSentenceAr : ""}`,
+      bodyEn: `Assigned "${instrument.name}" to ${approvedList.length} dates in your series. ${approvedList.length > 0 ? accessSentenceEn : ""}`,
       tag: `series-assigned-${seriesId}`,
       url: `/?reservationId=${approvedList[0]?.id}`,
       data: { seriesId, status: "approved" },
@@ -4805,8 +5028,8 @@ export async function adminAssignSeriesTypeRequest(
     instrumentId,
     approvedCount: approvedList.length,
     rejectedCount: rejectedList.length,
-    approved: approvedList,
-    rejected: rejectedList,
+    approved: approvedList.map(stripDoorAccessFields),
+    rejected: rejectedList.map(stripDoorAccessFields),
   };
 }
 
@@ -4922,7 +5145,7 @@ export async function adminReassignReservation(
     }).catch(() => {});
   }
 
-  return reassigned;
+  return stripDoorAccessFields(reassigned);
 }
 
 /**

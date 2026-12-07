@@ -35,9 +35,9 @@ A per-user privilege flag, independent of instrument mode and `is_musician`, gra
 
 A read-only key-holder / room schedule role stored in `admins` (`role = 'room_servant'`).
 
-- Sees **only** the read-only **Room Schedule** (`DashboardTab`: `Today` / `Upcoming` / `Past` approved/ongoing/completed reservations) inside `AdminPortal`.
-- Does not see admin stat cards, cannot export handover sheets, cannot open reservation details from the main calendar (`canViewCalendarDetails = false`), and does not receive admin email or Web Push alerts.
-- Enforced server-side via `requireAdminAuth`, allowing only `GET /api/admin/reservations` and `GET /api/admin/reservations/:id` (excluding `/handover-sheet`).
+- Sees **only** the read-only **Room Schedule** (`DashboardTab`: `Today` / `Upcoming` / `Past` approved/ongoing/completed reservations) inside `AdminPortal`, with read-only access badges (`Access: Fingerprint / Code / Temp code` or `No access set`) and no row-tap detail opening.
+- Does not see admin stat cards, the header missing-access chip, Door Passcodes, Review, or Settings tabs; cannot export handover sheets; cannot open reservation details from the main calendar (`canViewCalendarDetails = false`); and does not receive admin email or Web Push alerts.
+- Enforced server-side via `requireAdminAuth` and `requireFullAdminRole`, returning `403` on `/api/admin/door-passcodes*`, `PUT /api/admin/reservations/:id/door-access`, and `/api/push/preferences`, and stripping all secret codes and fingerprint messages from `GET /api/admin/reservations` and `GET /api/admin/reservations/:id`.
 
 ### Admin (`admin`)
 
@@ -180,10 +180,18 @@ Celebrates church musicians around Psalm 150:4 with worship hours, attended serv
 
 ## Admin Portal, Analytics, Services & Exports
 
-- **Default Tab:** `Dashboard` (`Today` / `Upcoming` / `Past` day-grouped schedule + `ReservationFiltersPopover`).
-- **6 Stat Cards:** Pending Requests, Account Approvals, Today's Bookings, Upcoming Approved Bookings, Total Instruments, Active Users.
-- **Tabs:** `Dashboard`, `Review` (with `All`/`Today`/`Pending` quick tabs, series grouping, assign/reassign, 48h no-show, mobile bulk bar), `Approvals`, `Instruments`, `Services`, `Users`, `Analytics` (Recharts KPIs, bars, pie, heatmap, daily trend, top users), `Notification Settings`, plus Super Admin tabs (`Admin Accounts`, 3-sub-tab `Trusted / Musician / Service Audit Logs`, `Hard Limits`, `Payment Settings`).
+- **Default Tab:** `Dashboard` (`Today` / `Upcoming` / `Past` day-grouped schedule + `ReservationFiltersPopover` including **"Access missing"** filter + green/amber access badges on `approved`/`ongoing` Today & Upcoming rows + tap-to-open with Door Access expanded for admins).
+- **Portal Header & 6 Stat Cards:** 6 clickable stat cards (Pending Requests, Account Approvals, Today's Bookings, Upcoming Approved Bookings, Total Instruments, Active Users) plus a clickable portal header **`accessMissingCount` chip** (not a 7th stat card) that jumps directly to unset bookings.
+- **Tabs:** `Dashboard`, `Door Passcodes` (10-slot 6–12 digit code generator, weak-code check, lock confirmation, inline labels, linked reservation chips with musician/owner names, Cairo `end + 30m` Stale pills), `Review` (with `All`/`Today`/`Pending` quick tabs, series grouping, assign/reassign, 48h no-show, mobile bulk bar), `Approvals`, `Instruments`, `Services`, `Users`, `Analytics` (Recharts KPIs, bars, pie, heatmap, daily trend, top users), `Notification Settings` (per-admin push toggles including `notifyAutoApproved`, default on + Super Admin email mutes), plus Super Admin tabs (`Admin Accounts`, 3-sub-tab `Trusted / Musician / Service Audit Logs`, `Hard Limits`, `Payment Settings`).
 - **Handover Sheet Export (`HandoverSheetModal`):** Day/Week approved bookings exported as styled XLSX, CSV, Print/PDF, or Arabic-formatted WhatsApp broadcast.
+
+---
+
+## Room Door Access
+
+- **Access Options (`RoomAccessCard`):** Admins choose **Fingerprint** (bilingual default note naming the musician/owner; single or series), **Passcode** (lock-confirmed slot from `door_passcodes` with matching-name suggestion highlighting; single or series), or **Temp code** (trimmed digits only, max 32 chars; `approved`/`ongoing` and **single reservation only**). Fingerprint and Passcode remain editable on `pending`; completed and cancelled/rejected bookings are read-only.
+- **Member View (`MemberRoomAccessCard`):** Only the reservation owner sees access info in `ReservationDetailModal` (fingerprint note, passcode + active window note, temp code + once-only note, or `"Access is being prepared"` when unset on `approved`/`ongoing`; pre-assigned codes remain visible on `pending`; hidden on `cancelled`/`rejected`/`auto_rejected`/`expired`).
+- **Security & Auto-Approved Alerts:** Codes and fingerprint notes are never exposed in list payloads, non-owner views, Room Servant views, notifications, push, email, or error logs. Instant-instrument member auto-approvals (new submissions only, skipped when `bookedByAdmin`) send one combined bell, push (`notifyAutoApproved`), and email notification to admins per booking or series.
 
 ---
 
@@ -206,6 +214,7 @@ Running on PostgreSQL using Drizzle ORM with declarative migrations in `/drizzle
 3. **`services`**, **`user_services`**, **`service_assignment_audit_log`**: Church services, member assignments, and audit log
 4. **`instruments`**: `id`, `name`, `alias`, `type`, `photo_url`, `description`, `outside_fee_per_day`, `booking_mode`, `visibility_level` (`'public' | 'musician' | 'room_stock' | 'service'`), `service_id`, `is_out_of_service`, `is_removed`, `is_reserve_pool`
 5. **`instrument_type_settings`**: `type`, `can_be_requested`, `flat_fee_outside`, `updated_at`
-6. **`reservations`** & **`reservation_series`**: `time_range` (`tstzrange`), `status`, `reservation_type`, `fee_snapshot`, `is_type_request`, `requested_type`, `booked_by_admin`, `band_pack_id` (legacy), `condition_*`, `payment_screenshot_url`, `is_no_show`, `no_show_marked_at`, `no_show_admin_id`, `exceeded_limits`
-7. **Auth & Notifications:** `sessions`, `failed_login_attempts`, `password_reset_otps`, `messages`, `notifications`, `push_subscriptions`, `admin_push_preferences`
-8. **Settings & Audits:** `hard_limits` (includes `show_policy_explainer_to_users`), `payment_settings`, `notification_settings`, `trusted_status_audit_log`, `musician_status_audit_log`, `role_audit_log`
+6. **`reservations`** & **`reservation_series`**: `time_range` (`tstzrange`), `status`, `reservation_type`, `fee_snapshot`, `is_type_request`, `requested_type`, `booked_by_admin`, `band_pack_id` (legacy), `condition_*`, `payment_screenshot_url`, `is_no_show`, `no_show_marked_at`, `no_show_admin_id`, `exceeded_limits`, `door_passcode_id`, `door_access_type`, `door_access_message`, `door_temp_code`
+7. **`door_passcodes`**: 10 smart-lock passcode slots (`id`, `slot_number` `1..10`, `code` `^[0-9]{6,12}$`, `label`, `confirmed_on_lock`, `created_at`)
+8. **Auth & Notifications:** `sessions`, `failed_login_attempts`, `password_reset_otps`, `messages`, `notifications`, `push_subscriptions`, `admin_push_preferences` (including `notify_auto_approved`)
+9. **Settings & Audits:** `hard_limits` (includes `show_policy_explainer_to_users`), `payment_settings`, `notification_settings`, `trusted_status_audit_log`, `musician_status_audit_log`, `role_audit_log`

@@ -36,11 +36,20 @@
 ## Admin Portal (`AdminPortal.tsx`) & Room Servant Mode
 
 - **6 Stat Cards (`AdminStatCards`)**: Pending Requests, Account Approvals, Today's Bookings, Upcoming Approved Bookings, Total Instruments, Active Users.
-- **Dashboard Tab (Default)**: Approved/ongoing/completed schedule grouped by day with **`Today`**, **`Upcoming`**, and **`Past`** sub-tabs + `ReservationFiltersPopover`.
-- **Room Servant (`room_servant`)**: Read-only role restricted to `Dashboard` (`Room Schedule`) with no stat cards, no handover export, no calendar slot details, and read-only backend routes (`GET /api/admin/reservations` and `/reservations/:id`).
-- **Operations Tabs**: `Dashboard`, `Review` (`All`/`Today`/`Pending` quick tabs, series cards, assign/reassign, 48h no-show, sticky mobile `BulkSelectionBottomBar`), `Approvals`, `Instruments`, `Services`, `Users` (`UserDetailModal`, `BookOnBehalfModal`), `Analytics` (`AnalyticsTab` with Recharts date-range KPIs, bars, pie, weekday/hour charts, heatmap, daily trend, and top musicians), and `Notification Settings` (per-admin push toggles + Super Admin email mutes).
+- **Dashboard Tab (Default)**: Approved/ongoing/completed schedule grouped by day with **`Today`**, **`Upcoming`**, and **`Past`** sub-tabs, `ReservationFiltersPopover` (including **"Access missing"** filter), green `Access: Fingerprint / Code / Temp code` and amber `No access set` badges on `approved`/`ongoing` Today & Upcoming rows, and a portal header `accessMissingCount` chip. Tapping a Today/Upcoming/Past row opens `ReservationDetailModal` with the **Door access** card expanded for admins.
+- **Door Passcodes Tab (`DoorPasscodesTab`, Admin/Super Admin only)**: 10-slot smart-lock passcode manager (`1..10`) with length selector (`6–12` digits, default `6`), weak-code filtering, lowest-slot allocation, inline labels, `confirmedOnLock` gate, linked reservation chips showing musician/owner names, and Cairo `end + 30m` `Stale` pills.
+- **Room Servant (`room_servant`)**: Read-only role restricted to `Dashboard` (`Room Schedule`) with read-only access badges (no detail modal opens on tap), no stat cards, no missing-access chip, no handover export, no calendar slot details, no push/email alerts, and server-side `403` / payload stripping on door-access endpoints.
+- **Operations Tabs**: `Dashboard`, `Door Passcodes`, `Review` (`All`/`Today`/`Pending` quick tabs, series cards, assign/reassign, 48h no-show, sticky mobile `BulkSelectionBottomBar`), `Approvals`, `Instruments`, `Services`, `Users` (`UserDetailModal`, `BookOnBehalfModal`), `Analytics` (`AnalyticsTab` with Recharts date-range KPIs, bars, pie, weekday/hour charts, heatmap, daily trend, and top musicians), and `Notification Settings` (per-admin push toggles incl. `notifyAutoApproved` default on + Super Admin email mutes).
 - **Super Admin Tabs**: `Admin Accounts` (Admins & Room Servants), `Trusted Status` (3 sortable audit sub-tabs: Trusted, Musician, Service Assignments), `Hard Limits`, and `Payment Settings`.
 - **Key-Holder Handover Sheet (`HandoverSheetModal`)**: Day/Week approved bookings exported as styled XLSX, CSV, Print/PDF, or Arabic-formatted WhatsApp broadcast (`\u2066` phone isolation).
+
+---
+
+## Room Door Access (`RoomAccessCard` & `MemberRoomAccessCard`)
+
+- **Three Options**: **Fingerprint** (bilingual default template naming musician/owner; editable on `pending`/`approved`/`ongoing`, single or series), **Passcode** (select from confirmed 10-slot passcodes with matching-name suggestion highlight; editable on `pending`/`approved`/`ongoing`, single or series), and **Temp code** (trimmed digits only up to 32 chars; editable only on `approved`/`ongoing`, **single reservation only**). Completed and finished reservations are read-only.
+- **Member Visibility**: Reservation owners see their fingerprint note, passcode (+ 15 min before / 30 min after window note), temp code (+ works once note), or `"Access is being prepared"` when unset on `approved`/`ongoing` (still showing pre-assigned codes on `pending`, hidden on `cancelled`/`rejected`/`auto_rejected`/`expired`). Never exposed in lists, non-owners, Room Servants, notifications, push, emails, or error logs.
+- **Auto-Approved Alerts**: New instant-instrument member auto-approvals (excluding edits and `bookedByAdmin`) send one bell, one push (`notifyAutoApproved`), and one email alert per submission/series to admins without including any code.
 
 ---
 

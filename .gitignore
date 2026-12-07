@@ -11,3 +11,5 @@ firebase-applet-config.json
 migrate-*.txt
 drizzle_backup_before_repair/
 report/
+scripts/output/
+

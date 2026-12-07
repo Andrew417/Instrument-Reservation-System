@@ -25,7 +25,10 @@ import {
   subscribeToPush,
   sendTestNotification,
 } from "../../lib/push-client";
-import { adminFetch as baseAdminFetch } from "../../lib/auth-helpers";
+import {
+  adminFetch as baseAdminFetch,
+  getAuthSessionToken,
+} from "../../lib/auth-helpers";
 import type { AdminPushPreferences } from "./NotificationSettingsTab";
 
 export type AdminTab =
@@ -42,11 +45,15 @@ export type AdminTab =
   | "trusted_status"
   | "hard_limits"
   | "payment_settings"
-  | "notification_settings";
+  | "notification_settings"
+  | "door_passcodes";
 
 export interface UseAdminPortalDataProps {
   onBackToMemberView?: () => void;
-  onOpenReservationDetail?: (reservationId: string) => void;
+  onOpenReservationDetail?: (
+    reservationId: string,
+    options?: { expandAccess?: boolean },
+  ) => void;
   onEditReservation?: (res: any) => void;
   onInstrumentsChanged?: () => void;
   onOpenUserProfile?: (userId: string) => void;
@@ -124,6 +131,7 @@ export function useAdminPortalData({
     activeUsers: number;
     pendingUserApprovals?: number;
     upcomingApprovedCount?: number;
+    accessMissingCount?: number;
   }>({
     totalInstruments: 0,
     pendingRequests: 0,
@@ -131,6 +139,7 @@ export function useAdminPortalData({
     activeUsers: 0,
     pendingUserApprovals: 0,
     upcomingApprovedCount: 0,
+    accessMissingCount: 0,
   });
 
   const [reservations, setReservations] = useState<any[]>([]);
@@ -403,6 +412,7 @@ export function useAdminPortalData({
     notifyNewRequests: true,
     notifyNewRegistrations: true,
     notifyMemberMessages: true,
+    notifyAutoApproved: true,
   });
   const [loadingPushPrefs, setLoadingPushPrefs] = useState<boolean>(false);
   const [savingPushPrefs, setSavingPushPrefs] = useState<boolean>(false);
@@ -750,10 +760,23 @@ export function useAdminPortalData({
   const fetchPushPreferences = async () => {
     setLoadingPushPrefs(true);
     try {
-      const res = await adminFetch("/push-preferences");
+      const token = getAuthSessionToken(sessionToken);
+      const res = await fetch("/api/push/preferences", {
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token || ""}`,
+        },
+      });
       const data = await res.json();
-      if (data.success && data.preferences) {
-        setAdminPushPrefs(data.preferences);
+      if (res.ok && data.success && data.preferences) {
+        setAdminPushPrefs({
+          notifyNewRequests: data.preferences.notifyNewRequests !== false,
+          notifyNewRegistrations:
+            data.preferences.notifyNewRegistrations !== false,
+          notifyMemberMessages: data.preferences.notifyMemberMessages !== false,
+          notifyAutoApproved: data.preferences.notifyAutoApproved !== false,
+        });
       }
     } catch {
       // silent
@@ -1735,22 +1758,43 @@ export function useAdminPortalData({
     key:
       | "notifyNewRequests"
       | "notifyNewRegistrations"
-      | "notifyMemberMessages",
+      | "notifyMemberMessages"
+      | "notifyAutoApproved",
     explicitValue?: boolean,
   ) => {
+    const previous = adminPushPrefs;
     const value =
       explicitValue !== undefined ? explicitValue : !adminPushPrefs[key];
     const updated: AdminPushPreferences = { ...adminPushPrefs, [key]: value };
     setAdminPushPrefs(updated);
     setSavingPushPrefs(true);
     try {
-      await adminFetch("/push-preferences", {
-        method: "PUT",
+      const token = getAuthSessionToken(sessionToken);
+      const res = await fetch("/api/push/preferences", {
+        method: "POST",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token || ""}`,
+        },
         body: JSON.stringify(updated),
       });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || "Failed to update preferences");
+      }
+      if (data.preferences) {
+        setAdminPushPrefs({
+          notifyNewRequests: data.preferences.notifyNewRequests !== false,
+          notifyNewRegistrations:
+            data.preferences.notifyNewRegistrations !== false,
+          notifyMemberMessages: data.preferences.notifyMemberMessages !== false,
+          notifyAutoApproved: data.preferences.notifyAutoApproved !== false,
+        });
+      }
     } catch {
-      // rollback on network fail
-      setAdminPushPrefs(adminPushPrefs);
+      // rollback on network/API fail
+      setAdminPushPrefs(previous);
       showNotice(t("adminPush.prefSaveFailed"), "error");
     } finally {
       setSavingPushPrefs(false);
@@ -2039,6 +2083,11 @@ export function useAdminPortalData({
             {
               id: "analytics" as const,
               label: t("admin.tabAnalytics"),
+              count: 0,
+            },
+            {
+              id: "door_passcodes" as const,
+              label: t("admin.doorPasscodes.tabTitle"),
               count: 0,
             },
             {

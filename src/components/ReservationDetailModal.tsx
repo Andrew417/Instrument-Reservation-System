@@ -13,6 +13,8 @@ import {
 } from "../lib/date-utils";
 import { useWindowExpiryTimer } from "../hooks/useWindowExpiryTimer";
 import { ConditionCheckModal } from "./ConditionCheckModal.tsx";
+import { RoomAccessCard } from "./admin/RoomAccessCard.tsx";
+import { MemberRoomAccessCard } from "./MemberRoomAccessCard.tsx";
 import { getReservationInstrumentDisplayName } from "../lib/instrument-display";
 import {
   isFlexibleTimeEnabled,
@@ -98,6 +100,7 @@ export interface ReservationDetailModalProps {
   onCancelled: () => void;
   onNavigateToReservation?: (id: string) => void;
   initialTab?: "details" | "chat";
+  initialExpandAccess?: boolean;
   onOpenUserProfile?: (userId: string) => void;
   zIndexClass?: string;
   onAssignInstrument?: (reservation: any) => void;
@@ -113,6 +116,7 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
   onCancelled,
   onNavigateToReservation,
   initialTab = "details",
+  initialExpandAccess = false,
   onOpenUserProfile,
   zIndexClass = "z-50",
   onAssignInstrument,
@@ -305,25 +309,32 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
     }
   };
 
-  const loadReservationData = async () => {
-    setLoading(true);
+  const loadReservationData = async (options: { silent?: boolean } = {}) => {
+    if (!options.silent) {
+      setLoading(true);
+    }
     setErrorMsg(null);
     try {
       const authHeaders = sessionToken
         ? { Authorization: `Bearer ${sessionToken}` }
         : undefined;
-      const res = await fetch(`/api/reservations/${reservationId}`, {
+      const endpoint = isAdminViewer
+        ? `/api/admin/reservations/${reservationId}`
+        : `/api/reservations/${reservationId}`;
+      const res = await fetch(endpoint, {
         headers: authHeaders,
       });
       const data = await res.json();
       if (!res.ok || !data.success || !data.reservation) {
         setErrorMsg(data.error || t("reservationDetail.loadError"));
-        setLoading(false);
+        if (!options.silent) {
+          setLoading(false);
+        }
         return;
       }
       setReservation(data.reservation);
 
-      if (data.reservation.admin_id && isAdminViewer) {
+      if (data.reservation.admin_id && isAdminViewer && !data.reservation.admin_name) {
         try {
           const adminRes = await fetch(
             `/api/admin/admins/${data.reservation.admin_id}`,
@@ -372,8 +383,14 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
       }
 
       if (data.reservation.series_id) {
+        const seriesParams = new URLSearchParams({
+          seriesId: data.reservation.series_id,
+        });
+        if (data.reservation.user_id) {
+          seriesParams.set("userId", data.reservation.user_id);
+        }
         const seriesRes = await fetch(
-          `/api/reservations?seriesId=${data.reservation.series_id}`,
+          `/api/reservations?${seriesParams.toString()}`,
           { headers: authHeaders },
         );
         const seriesData = await seriesRes.json();
@@ -384,13 +401,15 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
     } catch (err: any) {
       setErrorMsg(err.message || t("reservationDetail.networkError"));
     } finally {
-      setLoading(false);
+      if (!options.silent) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    loadReservationData();
-  }, [reservationId]);
+    void loadReservationData();
+  }, [reservationId, isAdminViewer]);
 
   const processScreenshotFile = (file: File) => {
     if (!file) return;
@@ -719,6 +738,7 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
 
       setIsRejectOpen(false);
       onCancelled();
+      void loadReservationData({ silent: true });
     } catch (err: any) {
       setErrorMsg(err.message || t("reservationDetail.approveNetworkError"));
     } finally {
@@ -1394,6 +1414,23 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                 </div>
               </div>
             )}
+
+            {/* Room Access card (Admin edit/view vs Owner read-only member view) */}
+            {isAdminViewer ? (
+              <RoomAccessCard
+                reservation={reservation}
+                seriesOccurrences={seriesOccurrences}
+                isEditable={
+                  reservation.status === "pending" ||
+                  reservation.status === "approved" ||
+                  reservation.status === "ongoing"
+                }
+                initiallyExpanded={initialExpandAccess ? true : undefined}
+                onChanged={() => loadReservationData({ silent: true })}
+              />
+            ) : isOwner ? (
+              <MemberRoomAccessCard reservation={reservation} />
+            ) : null}
 
             {reservation.note && (
               <div className="bg-stone-50/80 border border-stone-200 rounded-2xl p-3 flex items-start gap-2.5">

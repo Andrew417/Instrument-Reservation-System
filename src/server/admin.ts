@@ -20,10 +20,31 @@ import {
   services,
   userServices,
   serviceAssignmentAuditLog,
+  doorPasscodes,
 } from "../db/schema.js";
-import { eq, ne, and, sql, desc, asc, inArray } from "drizzle-orm";
+import { eq, ne, and, sql, desc, asc, inArray, isNotNull } from "drizzle-orm";
 import { validateSession } from "./session-manager.js";
 import { classifyError, sendSafeErrorResponse } from "./error-response.js";
+import { isValidUuid } from "./reservations.js";
+import {
+  AllSlotsUsedError,
+  createPasscode,
+  isPasscodeStale,
+  PasscodeValidationError,
+  validatePasscodeLength,
+} from "../services/door-passcode-logic.js";
+import {
+  sanitizeListRowWithDoorAccess,
+  stripDoorAccessFields,
+} from "../lib/door-access.js";
+import {
+  DoorAccessConflictError,
+  DoorAccessNotFoundError,
+  DoorAccessValidationError,
+  sanitizeAdminDetailWithDoorAccess,
+  setReservationDoorAccess,
+  validateDoorAccessInput,
+} from "../services/door-access-logic.js";
 import { getCairoDateString } from "../lib/date-utils.js";
 import {
   normalizePhoneNumber,
@@ -234,6 +255,23 @@ router.get(
         (upcomingApprovedRes as any).rows?.[0]?.count || 0,
       );
 
+      // 7. Missing-access count: approved or ongoing reservations that have not ended
+      //    and do not have a valid door access method configured.
+      const accessMissingRes = await db.execute(sql`
+        SELECT COUNT(*)::int as count
+        FROM reservations
+        WHERE status IN ('approved', 'ongoing')
+          AND upper(time_range) > NOW()
+          AND NOT (
+            (door_access_type = 'fingerprint' AND NULLIF(BTRIM(COALESCE(door_access_message, '')), '') IS NOT NULL)
+            OR (door_access_type = 'passcode' AND door_passcode_id IS NOT NULL)
+            OR (door_access_type = 'temp_code' AND NULLIF(BTRIM(COALESCE(door_temp_code, '')), '') IS NOT NULL)
+          )
+      `);
+      const accessMissingCount = Number(
+        (accessMissingRes as any).rows?.[0]?.count || 0,
+      );
+
       res.json({
         success: true,
         stats: {
@@ -243,6 +281,7 @@ router.get(
           activeUsers,
           pendingUserApprovals,
           upcomingApprovedCount,
+          accessMissingCount,
           todayStr,
         },
       });
@@ -610,6 +649,10 @@ router.get(
         r.is_no_show,
         r.no_show_marked_at,
         r.no_show_admin_id,
+        r.door_access_type,
+        r.door_passcode_id,
+        r.door_access_message,
+        r.door_temp_code,
         nsa.name as no_show_admin_name,
         COALESCE(i.name, r.requested_type, 'Awaiting assignment') as instrument_name,
         COALESCE(i.type, r.requested_type) as instrument_type,
@@ -723,11 +766,14 @@ router.get(
         const isFullDay =
           (r.start_hhmm === "09:00" && r.end_hhmm === "22:00") ||
           Number(r.duration_hours) >= 13;
-        return {
-          ...r,
-          is_full_day: isFullDay,
-          isFullDay,
-        };
+        return sanitizeListRowWithDoorAccess(
+          {
+            ...r,
+            is_full_day: isFullDay,
+            isFullDay,
+          },
+          true,
+        );
       });
       res.json({ success: true, reservations: mapped });
     } catch (err: any) {
@@ -800,7 +846,9 @@ router.get(
       `;
 
       const result = await db.execute(querySql);
-      const rows = (result as any).rows || [];
+      const rows = ((result as any).rows || []).map((row: any) =>
+        stripDoorAccessFields(row),
+      );
 
       res.json({
         success: true,
@@ -828,6 +876,16 @@ router.get(
       await ensureCurrentReservationStatuses().catch(() => {});
 
       const { id } = req.params;
+      if (!isValidUuid(id)) {
+        res.status(404).json({
+          success: false,
+          error: "Reservation not found.",
+        });
+        return;
+      }
+
+      const isRoomServant =
+        (req as any).adminSession?.role === "room_servant";
 
       const result = await db.execute(sql`
         SELECT 
@@ -837,39 +895,62 @@ router.get(
           r.admin_id,
           r.instrument_id,
           r.service_name,
+          r.service_location,
           r.musician_name,
           r.note,
           r.reservation_type,
           r.fee_snapshot,
           r.status,
           r.rejection_reason,
+          r.cancellation_reason,
           r.payment_screenshot_url,
+          r.band_pack_id,
+          r.condition_status,
+          r.condition_notes,
+          r.condition_photo_url,
+          r.condition_tags,
+          r.condition_checked_at,
+          r.condition_checked_by,
           r.created_at,
           r.is_no_show,
           r.no_show_marked_at,
           r.no_show_admin_id,
+          r.booked_by_admin,
+          r.is_type_request,
+          r.requested_type,
+          r.exceeded_limits,
           nsa.name as no_show_admin_name,
           lower(r.time_range) as start_time,
           upper(r.time_range) as end_time,
           to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') as reservation_date,
           to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') as start_hhmm,
           to_char(upper(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') as end_hhmm,
-          i.name as instrument_name,
-          i.type as instrument_type,
+          ROUND(EXTRACT(EPOCH FROM (upper(r.time_range) - lower(r.time_range))) / 3600.0, 1) as duration_hours,
+          COALESCE(i.name, r.requested_type, 'Awaiting assignment') as instrument_name,
+          i.alias as instrument_alias,
+          COALESCE(i.type, r.requested_type) as instrument_type,
           i.booking_mode,
+          i.visibility_level,
+          i.is_out_of_service,
+          i.outside_fee_per_day,
+          i.is_reserve_pool,
+          i.is_removed as instrument_is_removed,
           i.photo_url as instrument_photo_url,
           i.description as instrument_description,
+          s.pattern_type as series_pattern_type,
           u.name as user_name,
           u.phone_number as user_phone,
           u.is_trusted as user_is_trusted,
           a.name as admin_name,
           a.phone_number as admin_phone
         FROM reservations r
-        JOIN instruments i ON r.instrument_id = i.id
+        LEFT JOIN instruments i ON r.instrument_id = i.id
+        LEFT JOIN reservation_series s ON r.series_id = s.id
         LEFT JOIN users u ON r.user_id = u.id
         LEFT JOIN admins a ON r.admin_id = a.id
         LEFT JOIN admins nsa ON r.no_show_admin_id = nsa.id
         WHERE r.id = ${id}
+        LIMIT 1
       `);
 
       const rows = (result as any).rows || [];
@@ -886,16 +967,63 @@ router.get(
         (r.start_hhmm === "09:00" && r.end_hhmm === "22:00") ||
         Number(r.duration_hours) >= 13;
 
+      let bandPackItems: any[] = [];
+      if (r.band_pack_id) {
+        const packRes = await db.execute(sql`
+          SELECT 
+            r2.id,
+            r2.instrument_id,
+            r2.musician_name,
+            r2.status,
+            r2.condition_status,
+            i2.name as instrument_name,
+            i2.alias as instrument_alias,
+            i2.type as instrument_type,
+            i2.photo_url as instrument_photo_url,
+            i2.is_removed as instrument_is_removed,
+            i2.is_reserve_pool
+          FROM reservations r2
+          JOIN instruments i2 ON r2.instrument_id = i2.id
+          WHERE r2.band_pack_id = ${r.band_pack_id}
+          ORDER BY r2.created_at ASC
+        `);
+        bandPackItems = ((packRes as any).rows || []).map((bp: any) => ({
+          ...bp,
+          instrument_is_masked: false,
+        }));
+      }
+
+      const baseReservation: Record<string, any> = {
+        ...stripDoorAccessFields(r),
+        instrument_is_masked: false,
+        is_full_day: isFullDay,
+        isFullDay,
+        band_pack_items: bandPackItems,
+      };
+
+      const [accessRow] = await db
+        .select({
+          doorAccessType: reservations.doorAccessType,
+          doorPasscodeId: reservations.doorPasscodeId,
+          doorAccessMessage: reservations.doorAccessMessage,
+          doorTempCode: reservations.doorTempCode,
+        })
+        .from(reservations)
+        .where(eq(reservations.id, id))
+        .limit(1);
+
+      const sanitizedReservation = sanitizeAdminDetailWithDoorAccess(
+        baseReservation,
+        accessRow ?? null,
+        isRoomServant,
+      );
+
       res.json({
         success: true,
-        reservation: {
-          ...r,
-          is_full_day: isFullDay,
-          isFullDay,
-        },
+        reservation: sanitizedReservation,
       });
     } catch (err: any) {
-      sendSafeErrorResponse(res, "[Admin] Approvals summary error:", err);
+      sendSafeErrorResponse(res, "[Admin] Reservation detail error:", err);
     }
   },
 );
@@ -2469,13 +2597,15 @@ router.get("/users", async (req: Request, res: Response): Promise<void> => {
     } else if (status === "deactivated") {
       querySql = sql`${querySql} AND u.is_active = false AND u.approval_status = 'approved'`;
     } else if (status === "trusted") {
-      querySql = sql`${querySql} AND u.is_trusted = true`;
+      querySql = sql`${querySql} AND u.is_trusted = true AND COALESCE(u.approval_status, 'approved') <> 'rejected'`;
     } else if (status === "musician") {
-      querySql = sql`${querySql} AND u.is_musician = true`;
+      querySql = sql`${querySql} AND u.is_musician = true AND COALESCE(u.approval_status, 'approved') <> 'rejected'`;
     } else if (status === "pending") {
       querySql = sql`${querySql} AND u.approval_status = 'pending'`;
     } else if (status === "rejected") {
       querySql = sql`${querySql} AND u.approval_status = 'rejected'`;
+    } else {
+      querySql = sql`${querySql} AND COALESCE(u.approval_status, 'approved') <> 'rejected'`;
     }
 
     if (search && typeof search === "string" && search.trim()) {
@@ -5222,6 +5352,406 @@ router.put(
       });
     } catch (err: any) {
       sendSafeErrorResponse(res, "[Admin] Payment settings update error:", err);
+    }
+  },
+);
+
+/* =========================================================================
+   7. DOOR PASSCODES (Admin & Super Admin Only; Room Servant Blocked)
+   ========================================================================= */
+
+function requireFullAdminRole(req: Request, res: Response, next: () => void) {
+  const session = (req as any).adminSession;
+  if (
+    !session ||
+    (session.role !== "admin" && session.role !== "super_admin")
+  ) {
+    res.status(403).json({
+      success: false,
+      error: "Access denied. Administrator privileges required.",
+    });
+    return;
+  }
+  next();
+}
+
+function logDoorPasscodeRouteError(context: string, err: unknown) {
+  const errObj = err as { name?: string; code?: string } | null;
+  const rawCode = typeof errObj?.code === "string" ? errObj.code : "";
+  const isSafePgOrSymbolicCode =
+    rawCode.length > 0 &&
+    (errObj?.name === "DatabaseError" || !/^\d+$/.test(rawCode));
+  const tag = isSafePgOrSymbolicCode
+    ? rawCode
+    : errObj?.name || "UnknownError";
+  console.error(`${context} (${tag})`);
+}
+
+async function fetchLinkedReservationsByPasscodeIds(passcodeIds?: string[]) {
+  if (passcodeIds && passcodeIds.length === 0) {
+    return new Map<
+      string,
+      Array<{
+        id: string;
+        seriesId: string | null;
+        userId: string | null;
+        musicianName: string | null;
+        userName: string | null;
+        status: string;
+        start: string;
+        end: string;
+        startTime: string;
+        endTime: string;
+      }>
+    >();
+  }
+
+  const rows = await db
+    .select({
+      id: reservations.id,
+      seriesId: reservations.seriesId,
+      userId: reservations.userId,
+      musicianName: reservations.musicianName,
+      userName: sql<string | null>`COALESCE(${users.name}, ${admins.name})`,
+      doorPasscodeId: reservations.doorPasscodeId,
+      status: reservations.status,
+      startTime: sql<Date>`lower(${reservations.timeRange})`,
+      endTime: sql<Date>`upper(${reservations.timeRange})`,
+    })
+    .from(reservations)
+    .leftJoin(users, eq(reservations.userId, users.id))
+    .leftJoin(admins, eq(reservations.adminId, admins.id))
+    .where(
+      passcodeIds
+        ? inArray(reservations.doorPasscodeId, passcodeIds)
+        : isNotNull(reservations.doorPasscodeId),
+    )
+    .orderBy(sql`lower(${reservations.timeRange}) ASC`);
+
+  const grouped = new Map<
+    string,
+    Array<{
+      id: string;
+      seriesId: string | null;
+      userId: string | null;
+      musicianName: string | null;
+      userName: string | null;
+      status: string;
+      start: string;
+      end: string;
+      startTime: string;
+      endTime: string;
+    }>
+  >();
+
+  for (const row of rows) {
+    if (!row.doorPasscodeId) continue;
+    const startIso = new Date(row.startTime).toISOString();
+    const endIso = new Date(row.endTime).toISOString();
+    const list = grouped.get(row.doorPasscodeId) ?? [];
+    list.push({
+      id: row.id,
+      seriesId: row.seriesId ?? null,
+      userId: row.userId ?? null,
+      musicianName: row.musicianName ?? null,
+      userName: row.userName ?? null,
+      status: row.status,
+      start: startIso,
+      end: endIso,
+      startTime: startIso,
+      endTime: endIso,
+    });
+    grouped.set(row.doorPasscodeId, list);
+  }
+
+  return grouped;
+}
+
+router.get(
+  "/door-passcodes",
+  requireFullAdminRole,
+  async (_req: Request, res: Response): Promise<void> => {
+    try {
+      await ensureCurrentReservationStatuses().catch(() => {});
+
+      const [passcodeRows, linkedMap] = await Promise.all([
+        db
+          .select()
+          .from(doorPasscodes)
+          .orderBy(asc(doorPasscodes.slotNumber)),
+        fetchLinkedReservationsByPasscodeIds(),
+      ]);
+
+      const now = new Date();
+      const passcodes = passcodeRows.map((row) => {
+        const linkedReservations = linkedMap.get(row.id) ?? [];
+        return {
+          id: row.id,
+          slotNumber: row.slotNumber,
+          code: row.code,
+          label: row.label,
+          confirmedOnLock: row.confirmedOnLock,
+          createdAt: row.createdAt.toISOString(),
+          isStale: isPasscodeStale(linkedReservations, now),
+          linkedReservations,
+        };
+      });
+
+      res.json({ success: true, passcodes });
+    } catch (err: unknown) {
+      logDoorPasscodeRouteError("[Admin] Door passcodes list error", err);
+      const classified = classifyError(err);
+      res.status(classified.status).json({
+        success: false,
+        error: classified.message,
+      });
+    }
+  },
+);
+
+router.post(
+  "/door-passcodes",
+  requireFullAdminRole,
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const length = validatePasscodeLength(req.body?.length);
+      const created = await withRetry(() => createPasscode(db, length), {
+        label: "Create door passcode",
+      });
+
+      res.status(201).json({
+        success: true,
+        passcode: {
+          id: created.id,
+          slotNumber: created.slotNumber,
+          code: created.code,
+          label: created.label,
+          confirmedOnLock: created.confirmedOnLock,
+          createdAt: created.createdAt.toISOString(),
+          isStale: false,
+          linkedReservations: [],
+        },
+      });
+    } catch (err: unknown) {
+      if (err instanceof PasscodeValidationError) {
+        res.status(err.status).json({
+          success: false,
+          error: err.message,
+        });
+        return;
+      }
+      if (
+        err instanceof AllSlotsUsedError ||
+        (err as { code?: string } | null)?.code === "ALL_SLOTS_USED"
+      ) {
+        res.status(409).json({
+          success: false,
+          error: "All 10 passcode slots are already in use.",
+        });
+        return;
+      }
+      logDoorPasscodeRouteError("[Admin] Door passcode create error", err);
+      const classified = classifyError(err);
+      res.status(classified.status).json({
+        success: false,
+        error: classified.message,
+      });
+    }
+  },
+);
+
+router.put(
+  "/door-passcodes/:id",
+  requireFullAdminRole,
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { id } = req.params;
+      if (!isValidUuid(id)) {
+        res.status(400).json({
+          success: false,
+          error: "Invalid passcode ID.",
+        });
+        return;
+      }
+
+      const body = req.body && typeof req.body === "object" ? req.body : {};
+      const updates: { label?: string | null; confirmedOnLock?: boolean } = {};
+
+      if ("label" in body && body.label !== undefined) {
+        if (body.label !== null && typeof body.label !== "string") {
+          res.status(400).json({
+            success: false,
+            error: "Label must be a string or null.",
+          });
+          return;
+        }
+        const trimmed = body.label === null ? "" : body.label.trim();
+        if (trimmed.length > 80) {
+          res.status(400).json({
+            success: false,
+            error: "Label must be 80 characters or fewer.",
+          });
+          return;
+        }
+        updates.label = trimmed.length === 0 ? null : trimmed;
+      }
+
+      if ("confirmedOnLock" in body && body.confirmedOnLock !== undefined) {
+        if (typeof body.confirmedOnLock !== "boolean") {
+          res.status(400).json({
+            success: false,
+            error: "confirmedOnLock must be a boolean.",
+          });
+          return;
+        }
+        updates.confirmedOnLock = body.confirmedOnLock;
+      }
+
+      if (Object.keys(updates).length === 0) {
+        res.status(400).json({
+          success: false,
+          error: "No valid fields provided to update.",
+        });
+        return;
+      }
+
+      const updated = await withRetry(
+        async () => {
+          const [row] = await db
+            .update(doorPasscodes)
+            .set(updates)
+            .where(eq(doorPasscodes.id, id))
+            .returning();
+          return row ?? null;
+        },
+        { label: "Update door passcode" },
+      );
+
+      if (!updated) {
+        res.status(404).json({
+          success: false,
+          error: "Door passcode not found.",
+        });
+        return;
+      }
+
+      const linkedMap = await fetchLinkedReservationsByPasscodeIds([updated.id]);
+      const linkedReservations = linkedMap.get(updated.id) ?? [];
+
+      res.json({
+        success: true,
+        passcode: {
+          id: updated.id,
+          slotNumber: updated.slotNumber,
+          code: updated.code,
+          label: updated.label,
+          confirmedOnLock: updated.confirmedOnLock,
+          createdAt: updated.createdAt.toISOString(),
+          isStale: isPasscodeStale(linkedReservations, new Date()),
+          linkedReservations,
+        },
+      });
+    } catch (err: unknown) {
+      logDoorPasscodeRouteError("[Admin] Door passcode update error", err);
+      const classified = classifyError(err);
+      res.status(classified.status).json({
+        success: false,
+        error: classified.message,
+      });
+    }
+  },
+);
+
+router.delete(
+  "/door-passcodes/:id",
+  requireFullAdminRole,
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { id } = req.params;
+      if (!isValidUuid(id)) {
+        res.status(400).json({
+          success: false,
+          error: "Invalid passcode ID.",
+        });
+        return;
+      }
+
+      const deleted = await withRetry(
+        async () => {
+          const [row] = await db
+            .delete(doorPasscodes)
+            .where(eq(doorPasscodes.id, id))
+            .returning({ id: doorPasscodes.id });
+          return row ?? null;
+        },
+        { label: "Delete door passcode" },
+      );
+
+      if (!deleted) {
+        res.status(404).json({
+          success: false,
+          error: "Door passcode not found.",
+        });
+        return;
+      }
+
+      res.json({ success: true });
+    } catch (err: unknown) {
+      logDoorPasscodeRouteError("[Admin] Door passcode delete error", err);
+      const classified = classifyError(err);
+      res.status(classified.status).json({
+        success: false,
+        error: classified.message,
+      });
+    }
+  },
+);
+
+router.put(
+  "/reservations/:id/door-access",
+  requireFullAdminRole,
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { id } = req.params;
+      if (!isValidUuid(id)) {
+        res.status(400).json({
+          success: false,
+          error: "Invalid reservation ID.",
+        });
+        return;
+      }
+
+      const validated = validateDoorAccessInput(req.body);
+      await ensureCurrentReservationStatuses().catch(() => {});
+
+      const result = await withRetry(
+        () => setReservationDoorAccess(id, validated, db),
+        { label: "Update reservation door access" },
+      );
+
+      res.json({
+        success: true,
+        updatedCount: result.updatedCount,
+        doorAccess: result.doorAccess,
+      });
+    } catch (err: unknown) {
+      if (
+        err instanceof DoorAccessValidationError ||
+        err instanceof DoorAccessNotFoundError ||
+        err instanceof DoorAccessConflictError
+      ) {
+        res.status(err.status).json({
+          success: false,
+          error: err.message,
+        });
+        return;
+      }
+      logDoorPasscodeRouteError("[Admin] Door access update error", err);
+      const classified = classifyError(err);
+      res.status(classified.status).json({
+        success: false,
+        error: classified.message,
+      });
     }
   },
 );

@@ -28,6 +28,7 @@
 │   ├── AI_CONTEXT.md                         # Auto-generated codebase signatures & Express routes index
 │   ├── ARCHITECTURE.md                       # System architecture, DB tables & core invariants
 │   ├── Design Baseline & Contract Agreements.md # UI design tokens, modal contracts & behavioral guards
+│   ├── Door Access.md                        # Concise behavioral summary of room door access & passcode manager
 │   ├── FEATURES_REFERENCE.md                 # Authoritative end-to-end feature reference
 │   ├── description.md                        # Product & operational specification
 │   ├── feature.md                            # Feature changelog & behavior guide
@@ -61,6 +62,7 @@
 │   │   ├── InstallAppPrompt.tsx              # PWA Install prompt modal (native Chromium install + iOS/Android manual instructions)
 │   │   ├── InstrumentDetailModal.tsx         # Instrument catalog view: specs, photo, outside fee, Daily/Weekly/Monthly availability, booking trigger
 │   │   ├── LanguageProfileDropdown.tsx       # Header dropdown: language toggle (AR/EN) & user/ministry profile links
+│   │   ├── MemberRoomAccessCard.tsx          # Owner-only room door access card inside ReservationDetailModal (fingerprint/passcode/temp code/preparing)
 │   │   ├── MusicianMinistryProfileModal.tsx  # Musician ministry stats, 3 honor badges, Psalm 150:4, WhatsApp celebration card
 │   │   ├── MyReservations.tsx                # Member portal: Active/Past bookings, grouped series cards, payment receipt upload & confirmation
 │   │   ├── NotificationsModal.tsx            # Bell notification dropdown modal with inline approve/reject & deep-linking
@@ -79,9 +81,11 @@
 │   │   │   ├── LoadingSpinner.tsx
 │   │   │   ├── ModalActionButtons.tsx
 │   │   │   ├── ModalShell.tsx
-│   │   │   └── ReservationStatusBadge.tsx
+│   │   │   ├── ReservationStatusBadge.tsx
+│   │   │   └── StalePill.tsx                 # Red "Stale" pill badge for passcodes with only finished reservations
 │   │   └── admin/                            # Modular AdminPortal state, tabs & modals
 │   │       ├── useAdminPortalData.ts         # Central admin controller hook (stats, tabs, filters, approvals, bulk actions, push/email prefs, audit logs)
+│   │       ├── useDoorPasscodes.ts           # Hook managing /api/admin/door-passcodes CRUD via adminFetch
 │   │       ├── AdminModalsHost.tsx           # Centralized host for admin confirmation, reject, cancel, assign, handover, promote & user detail modals
 │   │       ├── AdminStatCards.tsx            # 6 clickable summary cards (Pending, Account Approvals, Today, Upcoming, Instruments, Active Users)
 │   │       ├── BulkSelectionBottomBar.tsx    # Mobile-friendly sticky bulk cancel/delete bar for Review tab
@@ -90,6 +94,9 @@
 │   │       ├── BookOnBehalfModal.tsx         # Admin modal: book and auto-approve on behalf of church member
 │   │       ├── CancelReasonModal.tsx         # Single/bulk cancellation modal with presets & custom reason
 │   │       ├── DeleteInstrumentModal.tsx     # Permanent instrument deletion confirmation dialog
+│   │       ├── DoorPasscodeLabelInput.tsx    # Inline blur/Enter label input for door passcodes
+│   │       ├── DoorPasscodeLinkedReservations.tsx # Linked reservation list for a door passcode
+│   │       ├── DoorPasscodeRow.tsx           # Single door passcode card row
 │   │       ├── HardLimitsTab.tsx             # Super Admin: System limits & global bypass editor with inline explainers
 │   │       ├── InstrumentFormModal.tsx       # Add/Edit instrument modal (category, alias, visibility level incl. service, out-of-service toggle)
 │   │       ├── NewAdminModal.tsx             # Provision Admin or Room Servant account modal
@@ -98,10 +105,12 @@
 │   │       ├── PromoteUserModal.tsx          # Super Admin role & Musician toggle modal (Member / Musician / Room Servant / Admin / Super Admin)
 │   │       ├── RejectReasonModal.tsx         # Rejection dialog with single vs. series scope toggle and pre-formatted slot metadata
 │   │       ├── RetireInstrumentModal.tsx     # Mark instrument unavailable (soft-remove) & cancel future reservations
+│   │       ├── RoomAccessCard.tsx            # Admin-only room access selector card inside ReservationDetailModal (fingerprint, passcode, temp code)
 │   │       ├── ServiceUsersModal.tsx         # Assign/revoke church members on a service (cascades future reservation cancellations on revoke)
 │   │       ├── TrustedStatusTab.tsx          # Super Admin: 3-sub-tab sortable audit logs (Trusted Logs, Musician Logs, Service Assignments)
 │   │       └── tabs/
 │   │           ├── DashboardTab.tsx          # Default admin & Room Servant tab: Today / Upcoming / Past schedule + filters
+│   │           ├── DoorPasscodesTab.tsx      # Admin-only tab: 10-slot smart lock passcode generator & manager
 │   │           ├── ReviewTab.tsx             # Reservation queue (All / Today / Pending quick tabs, series cards, assign/reassign, approve/reject, no-show 48h, bulk)
 │   │           ├── ApprovalsTab.tsx          # Pending/Approved/Rejected/All member registration review
 │   │           ├── InstrumentsTab.tsx        # Inventory management list & CRUD triggers
@@ -110,23 +119,27 @@
 │   │           └── MessagingTab.tsx          # Legacy/deep-linked admin messaging view (main navigation uses UserChatView)
 │   │
 │   ├── server/
-│   │   ├── admin.ts                          # /api/admin: RBAC (requireAdminAuth allows room_servant GET /reservations & /reservations/:id; requireSuperAdminAuth), stats, analytics, approvals, services, instruments, full-day transform, no-show
+│   │   ├── admin.ts                          # /api/admin: RBAC (room_servant GET /reservations & /reservations/:id only; admin/super_admin manage /door-passcodes* & PUT /reservations/:id/door-access), stats, analytics, approvals, services, instruments, full-day transform, no-show
 │   │   ├── auth.ts                           # /api/auth: Email+Password login, lock check, Email+Phone+Password register, Email OTP reset, logout, me
 │   │   ├── dev-flags.ts                      # Server-side dev-only feature flags (disabled when NODE_ENV=production)
-│   │   ├── error-response.ts                 # Standardized error classification & JSON response helper
+│   │   ├── error-response.ts                 # Standardized error classification, JSON response helper & door-access log key redaction
 │   │   ├── instruments.ts                    # /api/instruments: visibility-filtered catalog listings, type settings & availability slots
 │   │   ├── notifications.ts                  # /api/notifications: in-app notification list, mark read, unread counts
-│   │   ├── push.ts                           # /api/push: VAPID public key, subscribe/unsubscribe, test notifications
+│   │   ├── push.ts                           # /api/push: VAPID public key, subscribe/unsubscribe, per-admin push preferences, test notifications
 │   │   ├── reservations.ts                   # /api/reservations: submit, series, edit, cancel, condition-check, payment-screenshot, confirm-paid, chat, ministry-stats, quick-rebook
 │   │   └── session-manager.ts                # Server-side DB sessions with inactivity sliding-window expiry
 │   │
 │   ├── services/
+│   │   ├── door-access-logic.ts              # Validation & transactional persistence for reservation room access (single & series)
+│   │   ├── door-passcode-logic.ts            # 6–12 digit door passcode generation, weak-code check, slot allocation & Cairo staleness check
 │   │   └── reservation-logic.ts              # Core engine: conflict detection, hard/soft limits, service+instant bypass, status transitions, notifications, no-show & assignment
 │   │
 │   ├── lib/
 │   │   ├── auth-helpers.ts                   # Client session storage, normalization/validation helpers, adminFetch API wrapper
 │   │   ├── date-utils.ts                     # Cairo timezone math: getCairoParts, formatCairoDateTime, slot overlaps, 48h no-show window check
 │   │   ├── dev-flags.ts                      # Client-side dev-only feature flags (disabled when import.meta.env.DEV is false) & flexible-time helpers
+│   │   ├── door-access.ts                    # Pure shared getDoorAccessState helper and reservation payload field sanitizer
+│   │   ├── door-passcode.ts                  # Shared client types for door passcodes & linked reservations
 │   │   ├── email.ts / mailer.ts              # Gmail SMTP transport: approval, rejection, paid confirmation, chat & OTP email dispatch
 │   │   ├── firebase.ts                       # Optional Firebase client helpers
 │   │   ├── handover-export.ts                # ExcelJS generation & styling for key-holder handover sheets
@@ -193,7 +206,8 @@
 | `service_assignment_audit_log` | Audit history of service assignments/revocations | `id`, `targetUserId`, `serviceId`, `grantedByAdminId`, `action` (`granted`\|`revoked`), `createdAt` |
 | `instruments` | Individual physical musical gear | `id`, `name`, `alias`, `type` (`Piano`, `Drums`, `Percussion`, `Violin`, `Audio Equipment`), `photoUrl`, `description`, `outsideFeePerDay`, `bookingMode` (`manual`\|`instant`), `visibilityLevel` (`public`\|`musician`\|`room_stock`\|`service`), `serviceId` (FK services; required iff `visibilityLevel='service'`), `isOutOfService` (bool), `isRemoved` (bool), `isReservePool` (bool, legacy flag kept `false` in API) |
 | `instrument_type_settings` | Category requests & flat fee config | `type` (PK), `canBeRequested` (bool), `flatFeeOutside` (numeric), `updatedAt` |
-| `reservations` | Individual booked slots & type requests | `id`, `seriesId`, `userId`, `adminId`, `instrumentId` (nullable for unassigned type requests), `isTypeRequest` (bool), `requestedType` (text), `serviceName`, `serviceLocation`, `musicianName`, `timeRange` (`tstzrange`), `reservationType` (`in_church`\|`outside_church`), `feeSnapshot`, `status` (`pending`\|`approved`\|`rejected`\|`auto_rejected`\|`cancelled`\|`ongoing`\|`completed`\|`expired`), `rejectionReason`, `cancellationReason`, `bandPackId` (legacy optional field; Band Pack UI removed), `bookedByAdmin` (bool), `conditionStatus` (`uninspected`\|`pristine`\|`reported_issues`), `conditionNotes`, `conditionPhotoUrl`, `conditionTags`, `conditionCheckedAt`, `conditionCheckedBy`, `paymentScreenshotUrl`, `isNoShow`, `noShowMarkedAt`, `noShowAdminId`, `exceededLimits` |
+| `reservations` | Individual booked slots & type requests | `id`, `seriesId`, `userId`, `adminId`, `instrumentId` (nullable for unassigned type requests), `isTypeRequest` (bool), `requestedType` (text), `serviceName`, `serviceLocation`, `musicianName`, `timeRange` (`tstzrange`), `reservationType` (`in_church`\|`outside_church`), `feeSnapshot`, `status` (`pending`\|`approved`\|`rejected`\|`auto_rejected`\|`cancelled`\|`ongoing`\|`completed`\|`expired`), `rejectionReason`, `cancellationReason`, `bandPackId` (legacy optional field; Band Pack UI removed), `bookedByAdmin` (bool), `conditionStatus` (`uninspected`\|`pristine`\|`reported_issues`), `conditionNotes`, `conditionPhotoUrl`, `conditionTags`, `conditionCheckedAt`, `conditionCheckedBy`, `paymentScreenshotUrl`, `isNoShow`, `noShowMarkedAt`, `noShowAdminId`, `exceededLimits`, `doorPasscodeId` (nullable FK to `door_passcodes.id`, `ON DELETE SET NULL`), `doorAccessType` (`fingerprint`\|`passcode`\|`temp_code`), `doorAccessMessage`, `doorTempCode` |
+| `door_passcodes` | Smart lock 10-slot passcodes | `id`, `slotNumber` (unique int 1–10), `code` (unique 6–12 digit plain text `^[0-9]{6,12}$`), `label` (nullable), `confirmedOnLock` (bool), `createdAt` |
 | `reservation_series` | Recurring series header | `id`, `userId`, `adminId`, `instrumentId`, `isTypeRequest` (bool), `requestedType`, `patternType` (`weekly`\|`custom`), `serviceLocation`, `note`, `exceededLimits` |
 | `messages` | Reservation-scoped chat | `id`, `reservationId`, `userId`, `adminId`, `senderRole` (`user`\|`admin`), `senderName`, `content`, `isRead`, `createdAt` |
 | `notifications` | In-app notification bell | `id`, `userId`, `adminId`, `reservationId`, `type`, `message`, `isRead`, `createdAt` |
@@ -201,7 +215,7 @@
 | `payment_settings` | Instapay configuration (1 row) | `instapayNumber`, `instapayLink` |
 | `notification_settings` | Super Admin email mutes (1 row) | `muteAccountApprovalEmails` (bool), `muteReservationRequestEmails` (bool) |
 | `push_subscriptions` | Web Push endpoints | `id`, `userId`, `adminId`, `endpoint`, `p256dh`, `auth`, `userAgent`, `language` |
-| `admin_push_preferences` | Per-admin push notification category toggles | `id`, `adminId` (unique), `notifyNewRegistrations`, `notifyNewRequests`, `notifyMemberMessages` |
+| `admin_push_preferences` | Per-admin push notification category toggles | `id`, `adminId` (unique), `notifyNewRegistrations`, `notifyNewRequests`, `notifyMemberMessages`, `notifyAutoApproved` |
 | `sessions` | Server-managed auth sessions | `id`, `token`, `userId`, `adminId`, `role` (`user`\|`room_servant`\|`admin`\|`super_admin`), `lastActiveAt`, `expiresAt` |
 | `failed_login_attempts` | Login brute-force lockout tracking | `email` (PK), `consecutiveFailures`, `lockedUntil`, `lastAttemptAt` |
 | `password_reset_otps` | Email OTP reset tokens & rate limits | `id`, `email` (unique), `otpHash`, `attempts`, `verified`, `lockedUntil`, `requestCount`, `windowStartAt`, `expiresAt` |
@@ -258,6 +272,10 @@
 14. **🔑 Key-Holder Handover Sheet:** Chronologically sorted list of approved bookings with Day/Week selector, exported to styled XLSX, CSV, Print/PDF, or formatted WhatsApp message using `\u2066` directional Unicode marks for phone numbers.
 15. **💬 In-App Messaging Architecture (`ReservationChatView`):** Two-pane desktop / single-pane mobile layout accessed via the dedicated `Chat` navigation tab (`UserChatView`) or inside `ReservationDetailModal`. Features a decoupled mobile top back button, 48-hour post-event grace period for completed/rejected bookings, quick inquiry chips, auto-expanding composer (`text-sm sm:text-xs`), date-aware timestamps, and read receipts.
 16. **🔔 Multi-Device Web Push, Deep-Linking & PWA Sequence:** Service Worker (`/public/sw.js`) with VAPID keys and click deep-linking (`reservationId`, `tab=chat`, `adminTab`). Sequential onboarding overlay coordinator (`useAppModalSequence`) manages `PolicyExplainerModal` (manual trigger via header button, controlled by `hard_limits.showPolicyExplainerToUsers`, bilingual 6-section guide) → `InstallAppPrompt` → `PushNotificationPrompt`.
+17. **🚪 Door Access & Smart Lock Passcodes (`door_passcodes`, `RoomAccessCard`, `MemberRoomAccessCard`):**
+    - Three options per reservation: **Fingerprint** (`doorAccessMessage`, default bilingual template populated from musician/owner name), **Passcode** (`doorPasscodeId` referencing a lock-confirmed 6–12 digit passcode from the 10-slot `door_passcodes` pool), or **Temp code** (`doorTempCode`, trimmed digits only, 1–32 chars, **single reservation only** — `scope: "series"` is rejected, editable only on `approved`/`ongoing`). Fingerprint and Passcode are editable on `pending`, `approved`, and `ongoing`; finished statuses (`completed`/`cancelled`/`rejected`/`auto_rejected`/`expired`) are read-only.
+    - **10-Slot Passcode Manager (`DoorPasscodesTab`):** Generates non-weak codes (length 6–12, default 6; rejects repeated digits, ascending/descending sequences, and duplicates) in the lowest free slot (`1..10`). Passcodes stay inactive for reservation assignment until `confirmedOnLock = true`, can be labeled inline (matching labels are highlighted/sorted first in `RoomAccessCard`), and display a red `StalePill` when all linked reservations are finished or ended more than 30 minutes ago in Cairo time (`0` links = free, not stale).
+    - **Visibility, Security & Notifications:** Secret codes, temp codes, and fingerprint messages are returned only to `admin`/`super_admin` and to the owning member (`MemberRoomAccessCard`, hidden on `cancelled`/`rejected`/`auto_rejected`/`expired`; shows `"Access is being prepared"` when unset on `approved`/`ongoing`; preserves pre-assigned codes on `pending`). List endpoints, non-owners, `room_servant` (`403` on `/api/admin/door-passcodes*` and `PUT /api/admin/reservations/:id/door-access`; Dashboard row-tap disabled and badges read-only), error logs (`redactErrorForLog`), bell notifications, push alerts, and emails never expose codes or fingerprint text. New member auto-approved instant reservations dispatch one combined bell, push (`notifyAutoApproved`), and email notification to admins when not `bookedByAdmin`.
 
 ---
 

@@ -25,6 +25,11 @@ import { sendPushToUser, sendPushToAdmins } from "../lib/push-service.js";
 import { sendSafeErrorResponse } from "./error-response.js";
 import { isFlexibleTimeEnabled } from "./dev-flags.js";
 import { FLEXIBLE_MIN_DURATION_MINUTES } from "../constants/reservationTimes.js";
+import {
+  sanitizeListRowWithDoorAccess,
+  sanitizeMemberDetailWithDoorAccess,
+  stripDoorAccessFields,
+} from "../lib/door-access.js";
 
 const router = Router();
 
@@ -458,7 +463,7 @@ router.put(
 
       res.json({
         success: true,
-        reservation: updated,
+        reservation: updated ? stripDoorAccessFields(updated) : updated,
       });
     } catch (err: any) {
       sendSafeErrorResponse(res, "Condition check error:", err);
@@ -802,7 +807,10 @@ router.post(
         return;
       }
 
-      res.json({ success: true, reservation: rows[0] });
+      res.json({
+        success: true,
+        reservation: stripDoorAccessFields(rows[0]),
+      });
     } catch (err: any) {
       sendSafeErrorResponse(
         res,
@@ -1865,11 +1873,16 @@ router.get("/", async (req: Request, res: Response): Promise<void> => {
     let isRoomServant = false;
     let isMusician = false;
     let currentUserId: string | null = null;
+    let currentAdminId: string | null = null;
     if (token) {
       try {
         const { valid, session } = await validateSession(token);
         if (valid && session) {
-          currentUserId = session.user?.id || session.userId || null;
+          if (session.role === "user") {
+            currentUserId = session.userId || session.user?.id || null;
+          } else {
+            currentAdminId = session.adminId || session.user?.id || null;
+          }
           if (
             session.role === "admin" ||
             session.role === "super_admin" ||
@@ -1891,7 +1904,7 @@ router.get("/", async (req: Request, res: Response): Promise<void> => {
     const canViewAdminRows = isAdmin;
     const canViewSelfAdminRows =
       (isAdmin || isRoomServant) &&
-      Boolean(userId && currentUserId && String(userId) === currentUserId);
+      Boolean(userId && currentAdminId && String(userId) === currentAdminId);
 
     const result = await db.execute(sql`
       SELECT 
@@ -1921,6 +1934,10 @@ router.get("/", async (req: Request, res: Response): Promise<void> => {
         r.no_show_marked_at,
         r.no_show_admin_id,
         r.booked_by_admin,
+        r.door_access_type,
+        r.door_passcode_id,
+        r.door_access_message,
+        r.door_temp_code,
         lower(r.time_range) as start_time,
         upper(r.time_range) as end_time,
         to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') as start_hhmm,
@@ -1968,18 +1985,22 @@ router.get("/", async (req: Request, res: Response): Promise<void> => {
       const isFullDay =
         (r.start_hhmm === "09:00" && r.end_hhmm === "22:00") ||
         Number(r.duration_hours) >= 13;
-      const isOwn =
-        currentUserId &&
-        (r.user_id === currentUserId ||
-          (r.admin_id === currentUserId && !r.user_id));
+      const isOwn = Boolean(
+        (currentUserId && r.user_id === currentUserId) ||
+          (currentAdminId && r.admin_id === currentAdminId && !r.user_id),
+      );
+      const includeDoorSummary = Boolean(isAdmin || isRoomServant || isOwn);
 
       if (isAdmin) {
-        return {
-          ...r,
-          is_full_day: isFullDay,
-          isFullDay,
-          instrument_is_masked: false,
-        };
+        return sanitizeListRowWithDoorAccess(
+          {
+            ...r,
+            is_full_day: isFullDay,
+            isFullDay,
+            instrument_is_masked: false,
+          },
+          true,
+        );
       }
 
       const shouldMask = false;
@@ -1987,19 +2008,38 @@ router.get("/", async (req: Request, res: Response): Promise<void> => {
       const maskedDesc = r.instrument_description;
       const maskedPhoto = r.instrument_photo_url;
 
-      if (isOwn && userId && String(userId) === currentUserId) {
-        return {
-          ...r,
-          instrument_name: maskedName,
-          instrument_description: maskedDesc,
-          instrument_photo_url: maskedPhoto,
-          instrument_is_masked: shouldMask,
-          is_full_day: isFullDay,
-          isFullDay,
-        };
+      if (isOwn && userId && String(userId) === (currentUserId || currentAdminId)) {
+        return sanitizeListRowWithDoorAccess(
+          {
+            ...r,
+            instrument_name: maskedName,
+            instrument_description: maskedDesc,
+            instrument_photo_url: maskedPhoto,
+            instrument_is_masked: shouldMask,
+            is_full_day: isFullDay,
+            isFullDay,
+          },
+          true,
+        );
       }
       if (isRoomServant) {
-        return {
+        return sanitizeListRowWithDoorAccess(
+          {
+            ...r,
+            instrument_name: maskedName,
+            instrument_description: maskedDesc,
+            instrument_photo_url: maskedPhoto,
+            instrument_is_masked: shouldMask,
+            is_full_day: isFullDay,
+            isFullDay,
+            user_phone: undefined,
+            payment_screenshot_url: undefined,
+          },
+          true,
+        );
+      }
+      return sanitizeListRowWithDoorAccess(
+        {
           ...r,
           instrument_name: maskedName,
           instrument_description: maskedDesc,
@@ -2007,25 +2047,15 @@ router.get("/", async (req: Request, res: Response): Promise<void> => {
           instrument_is_masked: shouldMask,
           is_full_day: isFullDay,
           isFullDay,
+          user_name: undefined,
           user_phone: undefined,
+          service_name: undefined,
           payment_screenshot_url: undefined,
-        };
-      }
-      return {
-        ...r,
-        instrument_name: maskedName,
-        instrument_description: maskedDesc,
-        instrument_photo_url: maskedPhoto,
-        instrument_is_masked: shouldMask,
-        is_full_day: isFullDay,
-        isFullDay,
-        user_name: undefined,
-        user_phone: undefined,
-        service_name: undefined,
-        payment_screenshot_url: undefined,
-        user_id: undefined,
-        admin_id: undefined,
-      };
+          user_id: undefined,
+          admin_id: undefined,
+        },
+        includeDoorSummary,
+      );
     });
 
     res.json({ success: true, reservations: sanitizedRows });
@@ -2052,18 +2082,17 @@ router.get("/:id", async (req: Request, res: Response): Promise<void> => {
       ? authHeader.substring(7)
       : (req.headers["x-session-token"] as string);
 
-    let isAdmin = false;
+    let currentUserId: string | null = null;
+    let currentAdminId: string | null = null;
     if (token) {
       try {
         const { valid, session } = await validateSession(token);
-        if (
-          valid &&
-          session &&
-          (session.role === "admin" ||
-            session.role === "super_admin" ||
-            session.user?.isSuperAdmin)
-        ) {
-          isAdmin = true;
+        if (valid && session) {
+          if (session.role === "user") {
+            currentUserId = session.userId || session.user?.id || null;
+          } else {
+            currentAdminId = session.adminId || session.user?.id || null;
+          }
         }
       } catch {
         // Continue with standard permissions
@@ -2098,6 +2127,11 @@ router.get("/:id", async (req: Request, res: Response): Promise<void> => {
         r.no_show_marked_at,
         r.no_show_admin_id,
         r.booked_by_admin,
+        r.door_access_type,
+        r.door_passcode_id,
+        r.door_access_message,
+        r.door_temp_code,
+        dp.code as door_passcode_code,
         lower(r.time_range) as start_time,
         upper(r.time_range) as end_time,
         to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') as start_hhmm,
@@ -2127,6 +2161,7 @@ router.get("/:id", async (req: Request, res: Response): Promise<void> => {
       LEFT JOIN reservation_series s ON r.series_id = s.id
       LEFT JOIN users u ON r.user_id = u.id
       LEFT JOIN admins a ON r.admin_id = a.id
+      LEFT JOIN door_passcodes dp ON r.door_passcode_id = dp.id
       WHERE r.id = ${id}
       LIMIT 1
     `);
@@ -2138,6 +2173,10 @@ router.get("/:id", async (req: Request, res: Response): Promise<void> => {
     }
 
     const r = rows[0];
+    const isOwner = Boolean(
+      (currentUserId && r.user_id === currentUserId) ||
+        (currentAdminId && r.admin_id === currentAdminId && !r.user_id),
+    );
     const isFullDay =
       (r.start_hhmm === "09:00" && r.end_hhmm === "22:00") ||
       Number(r.duration_hours) >= 13;
@@ -2170,13 +2209,16 @@ router.get("/:id", async (req: Request, res: Response): Promise<void> => {
       });
     }
 
-    const processedReservation = {
-      ...r,
-      instrument_is_masked: false,
-      is_full_day: isFullDay,
-      isFullDay,
-      band_pack_items: bandPackItems,
-    };
+    const processedReservation = sanitizeMemberDetailWithDoorAccess(
+      {
+        ...r,
+        instrument_is_masked: false,
+        is_full_day: isFullDay,
+        isFullDay,
+        band_pack_items: bandPackItems,
+      },
+      isOwner,
+    );
 
     res.json({
       success: true,

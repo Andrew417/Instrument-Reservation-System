@@ -31,7 +31,10 @@ export interface DashboardTabProps {
   loadingPastReservations: boolean;
   pastReservations: any[];
   filterDashboardReservations: (list: any[]) => any[];
-  onOpenReservationDetail?: (id: string) => void;
+  onOpenReservationDetail?: (
+    id: string,
+    options?: { expandAccess?: boolean },
+  ) => void;
   isReservationAdminBooked: (r: any) => boolean;
   getAdminDisplayName: (r: any) => string;
 }
@@ -63,10 +66,44 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 }) => {
   const { t } = useTranslation();
 
+  const renderDoorAccessBadge = (r: any) => {
+    if (r.status !== "approved" && r.status !== "ongoing") {
+      return null;
+    }
+
+    const isSet = Boolean(r.doorAccessSet);
+    const accessType = r.doorAccessType;
+
+    let label: string;
+    if (isSet && accessType === "fingerprint") {
+      label = t("roomAccess.badge.fingerprint");
+    } else if (isSet && accessType === "passcode") {
+      label = t("roomAccess.badge.passcode");
+    } else if (isSet && accessType === "temp_code") {
+      label = t("roomAccess.badge.tempCode");
+    } else {
+      label = t("roomAccess.badge.unset");
+    }
+
+    return (
+      <span
+        data-door-access-badge={isSet ? accessType || "set" : "unset"}
+        className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap border ${
+          isSet
+            ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+            : "bg-amber-50 text-amber-800 border-amber-200"
+        }`}
+      >
+        {label}
+      </span>
+    );
+  };
+
   const renderGroupedSchedule = (
     rows: any[],
     emptyText: string,
     sortDaysDescending = false,
+    showAccessBadges = false,
   ) => {
     const filtered = [...filterDashboardReservations(rows)].sort(
       (a, b) =>
@@ -119,11 +156,15 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 {dayRows.map((r) => (
                   <div
                     key={r.id}
+                    data-dashboard-row={r.id}
                     role={onOpenReservationDetail ? "button" : undefined}
                     tabIndex={onOpenReservationDetail ? 0 : undefined}
                     onClick={
                       onOpenReservationDetail
-                        ? () => onOpenReservationDetail(r.id)
+                        ? () =>
+                            onOpenReservationDetail(r.id, {
+                              expandAccess: true,
+                            })
                         : undefined
                     }
                     onKeyDown={
@@ -131,18 +172,20 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                         ? (e) => {
                             if (e.key === "Enter" || e.key === " ") {
                               e.preventDefault();
-                              onOpenReservationDetail(r.id);
+                              onOpenReservationDetail(r.id, {
+                                expandAccess: true,
+                              });
                             }
                           }
                         : undefined
                     }
-                    className={`flex items-center justify-between gap-3 p-3 rounded-xl border border-stone-200 bg-stone-50/50 transition ${
+                    className={`flex items-start sm:items-center justify-between gap-2.5 p-3 rounded-xl border border-stone-200 bg-stone-50/50 transition ${
                       onOpenReservationDetail
                         ? "cursor-pointer hover:border-amber-400 hover:bg-amber-50/40 hover:shadow-xs active:scale-[0.995] focus:outline-none focus:ring-2 focus:ring-amber-600/30"
                         : ""
                     }`}
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="font-semibold text-stone-900 text-xs truncate">
                         {r.instrument_name} — {r.service_name}
                       </div>
@@ -169,13 +212,16 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                         </span>
                       </div>
                     </div>
-                    <span
-                      className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusColor(
-                        r.status,
-                      )}`}
-                    >
-                      {translateStatus(r.status)}
-                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap justify-end shrink-0 max-w-[52%] sm:max-w-none">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${getStatusColor(
+                          r.status,
+                        )}`}
+                      >
+                        {translateStatus(r.status)}
+                      </span>
+                      {showAccessBadges && renderDoorAccessBadge(r)}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -307,11 +353,15 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   {todayApproved.map((r) => (
                     <div
                       key={r.id}
+                      data-dashboard-row={r.id}
                       role={onOpenReservationDetail ? "button" : undefined}
                       tabIndex={onOpenReservationDetail ? 0 : undefined}
                       onClick={
                         onOpenReservationDetail
-                          ? () => onOpenReservationDetail(r.id)
+                          ? () =>
+                              onOpenReservationDetail(r.id, {
+                                expandAccess: true,
+                              })
                           : undefined
                       }
                       onKeyDown={
@@ -319,18 +369,20 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                           ? (e) => {
                               if (e.key === "Enter" || e.key === " ") {
                                 e.preventDefault();
-                                onOpenReservationDetail(r.id);
+                                onOpenReservationDetail(r.id, {
+                                  expandAccess: true,
+                                });
                               }
                             }
                           : undefined
                       }
-                      className={`flex items-center justify-between gap-3 p-3 rounded-xl border border-stone-200 bg-stone-50/50 transition ${
+                      className={`flex items-start sm:items-center justify-between gap-2.5 p-3 rounded-xl border border-stone-200 bg-stone-50/50 transition ${
                         onOpenReservationDetail
                           ? "cursor-pointer hover:border-amber-400 hover:bg-amber-50/40 hover:shadow-xs active:scale-[0.995] focus:outline-none focus:ring-2 focus:ring-amber-600/30"
                           : ""
                       }`}
                     >
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="font-semibold text-stone-900 text-xs truncate">
                           {r.instrument_name} — {r.service_name}
                         </div>
@@ -357,13 +409,16 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                           </span>
                         </div>
                       </div>
-                      <span
-                        className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusColor(
-                          r.status,
-                        )}`}
-                      >
-                        {translateStatus(r.status)}
-                      </span>
+                      <div className="flex items-center gap-1.5 flex-wrap justify-end shrink-0 max-w-[52%] sm:max-w-none">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${getStatusColor(
+                            r.status,
+                          )}`}
+                        >
+                          {translateStatus(r.status)}
+                        </span>
+                        {renderDoorAccessBadge(r)}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -383,6 +438,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               upcomingReservations,
               t("admin.dashboard.emptyUpcoming"),
               false,
+              true,
             )
           )
         ) : loadingPastReservations ? (
@@ -401,6 +457,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               defaultValue: "No past approved reservations found.",
             }),
             true,
+            false,
           )
         )}
       </div>

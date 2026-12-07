@@ -60,6 +60,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowLeft,
+  KeyRound,
 } from "lucide-react";
 
 interface SelectedSlotInfo {
@@ -112,6 +113,8 @@ const getAdminTabIcon = (
       return Clock;
     case "payment_settings":
       return CreditCard;
+    case "door_passcodes":
+      return KeyRound;
     default:
       return LayoutDashboard;
   }
@@ -230,6 +233,8 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
     useState<string | null>(null);
   const [reservationDetailInitialTab, setReservationDetailInitialTab] =
     useState<"details" | "chat">("details");
+  const [reservationDetailExpandAccess, setReservationDetailExpandAccess] =
+    useState<boolean>(false);
   const [
     reservationDetailFromNotifications,
     setReservationDetailFromNotifications,
@@ -694,7 +699,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
 
       {/* Main Content Area — extra bottom padding on mobile to clear the bottom nav */}
       <main
-        className={`flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-24 lg:pb-8 transition-[padding] duration-200 ${
+        className={`flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 transition-[padding] duration-200 ${
           isAdminOrSuperAdmin && currentView === "admin_portal"
             ? isRTL
               ? isSidebarCollapsed
@@ -720,6 +725,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               canViewCalendarDetails
                 ? (reservationId) => {
                     setSelectedReservationDetailId(reservationId);
+                    setReservationDetailExpandAccess(false);
                     setReservationDetailInitialTab("details");
                     setReservationDetailFromNotifications(false);
                     setReservationDetailFromUserProfile(false);
@@ -753,6 +759,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                 ? undefined
                 : (reservationId, initialTab) => {
                     setSelectedReservationDetailId(reservationId);
+                    setReservationDetailExpandAccess(false);
                     setReservationDetailInitialTab(initialTab || "details");
                     setReservationDetailFromNotifications(true);
                     setReservationDetailFromUserProfile(false);
@@ -779,6 +786,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
             }}
             onSelectReservationDetail={(id) => {
               setSelectedReservationDetailId(id);
+              setReservationDetailExpandAccess(false);
               setReservationDetailFromNotifications(false);
               setReservationDetailFromUserProfile(false);
               setModalStackOrder("reservation_over_user");
@@ -797,6 +805,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                 ? undefined
                 : (reservationId) => {
                     setSelectedReservationDetailId(reservationId);
+                    setReservationDetailExpandAccess(false);
                     setReservationDetailInitialTab("details");
                     setReservationDetailFromNotifications(false);
                     setReservationDetailFromUserProfile(false);
@@ -819,8 +828,11 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
             onOpenReservationDetail={
               isRoomServant
                 ? undefined
-                : (id) => {
+                : (id, options) => {
                     setSelectedReservationDetailId(id);
+                    setReservationDetailExpandAccess(
+                      Boolean(options?.expandAccess),
+                    );
                     setReservationDetailFromNotifications(false);
                     setReservationDetailFromUserProfile(false);
                     setModalStackOrder("reservation_over_user");
@@ -888,6 +900,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
           reservationId={selectedReservationDetailId}
           allInstruments={allInstruments}
           initialTab={reservationDetailInitialTab}
+          initialExpandAccess={reservationDetailExpandAccess}
           zIndexClass={
             modalStackOrder === "reservation_over_user" ? "z-[105]" : "z-[100]"
           }
@@ -901,6 +914,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
           }
           onClose={() => {
             setSelectedReservationDetailId(null);
+            setReservationDetailExpandAccess(false);
             setReservationDetailInitialTab("details");
             setReservationDetailFromNotifications(false);
             setReservationDetailFromUserProfile(false);
@@ -910,6 +924,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
             reservationDetailFromNotifications
               ? () => {
                   setSelectedReservationDetailId(null);
+                  setReservationDetailExpandAccess(false);
                   setReservationDetailInitialTab("details");
                   setReservationDetailFromNotifications(false);
                   setIsNotificationsOpen(true);
@@ -917,6 +932,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               : reservationDetailFromUserProfile
                 ? () => {
                     setSelectedReservationDetailId(null);
+                    setReservationDetailExpandAccess(false);
                     setReservationDetailInitialTab("details");
                     setReservationDetailFromUserProfile(false);
                     setModalStackOrder("user_over_reservation");
@@ -925,6 +941,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
           }
           onEdit={(res) => {
             setSelectedReservationDetailId(null);
+            setReservationDetailExpandAccess(false);
             setReservationDetailInitialTab("details");
             setReservationDetailFromNotifications(false);
             setReservationDetailFromUserProfile(false);
@@ -940,6 +957,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
             isAdminOrSuperAdmin
               ? (reservation) => {
                   setSelectedReservationDetailId(null);
+                  setReservationDetailExpandAccess(false);
                   setAssigningReservation(reservation);
                 }
               : undefined
@@ -1069,7 +1087,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               });
             }
           }}
-          className={`lg:hidden fixed bottom-20 ${
+          className={`lg:hidden fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] ${
             isRTL ? "left-4" : "right-4"
           } z-40 bg-amber-800 hover:bg-amber-900 active:scale-95 text-white font-bold rounded-full py-3 px-4 shadow-xl flex items-center gap-2 border border-amber-900/20 transition-all touch-manipulation`}
           aria-label={t("myReservations.newReservation")}
@@ -1106,11 +1124,11 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               setCurrentView("calendar");
             }}
             aria-current={activeMobileTab === "calendar" ? "page" : undefined}
-            className="relative flex-1 flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 px-1 transition-all duration-200 cursor-pointer touch-manipulation active:scale-95 group"
+            className="relative flex-1 flex flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 px-1 transition-all duration-200 cursor-pointer touch-manipulation active:scale-95 group"
           >
             {/* Active pill background behind icon */}
             <div
-              className={`relative flex items-center justify-center w-12 h-7 rounded-full transition-all duration-200 ${
+              className={`relative flex items-center justify-center w-11 h-6 rounded-full transition-all duration-200 ${
                 activeMobileTab === "calendar"
                   ? "bg-amber-800 shadow-sm"
                   : "bg-transparent group-hover:bg-stone-100"
@@ -1147,10 +1165,10 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
             aria-current={
               activeMobileTab === "my_reservations" ? "page" : undefined
             }
-            className="relative flex-1 flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 px-1 transition-all duration-200 cursor-pointer touch-manipulation active:scale-95 group"
+            className="relative flex-1 flex flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 px-1 transition-all duration-200 cursor-pointer touch-manipulation active:scale-95 group"
           >
             <div
-              className={`relative flex items-center justify-center w-12 h-7 rounded-full transition-all duration-200 ${
+              className={`relative flex items-center justify-center w-11 h-6 rounded-full transition-all duration-200 ${
                 activeMobileTab === "my_reservations"
                   ? "bg-amber-800 shadow-sm"
                   : "bg-transparent group-hover:bg-stone-100"
@@ -1185,10 +1203,10 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               setCurrentView("chat");
             }}
             aria-current={activeMobileTab === "chat" ? "page" : undefined}
-            className="relative flex-1 flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 px-1 transition-all duration-200 cursor-pointer touch-manipulation active:scale-95 group"
+            className="relative flex-1 flex flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 px-1 transition-all duration-200 cursor-pointer touch-manipulation active:scale-95 group"
           >
             <div
-              className={`relative flex items-center justify-center w-12 h-7 rounded-full transition-all duration-200 ${
+              className={`relative flex items-center justify-center w-11 h-6 rounded-full transition-all duration-200 ${
                 activeMobileTab === "chat"
                   ? "bg-amber-800 shadow-sm"
                   : "bg-transparent group-hover:bg-stone-100"
@@ -1235,10 +1253,10 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
             aria-current={
               activeMobileTab === "notifications" ? "page" : undefined
             }
-            className="relative flex-1 flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 px-1 transition-all duration-200 cursor-pointer touch-manipulation active:scale-95 group"
+            className="relative flex-1 flex flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 px-1 transition-all duration-200 cursor-pointer touch-manipulation active:scale-95 group"
           >
             <div
-              className={`relative flex items-center justify-center w-12 h-7 rounded-full transition-all duration-200 ${
+              className={`relative flex items-center justify-center w-11 h-6 rounded-full transition-all duration-200 ${
                 activeMobileTab === "notifications"
                   ? "bg-amber-800 shadow-sm"
                   : "bg-transparent group-hover:bg-stone-100"
@@ -1288,10 +1306,10 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               aria-current={
                 activeMobileTab === "admin_portal" ? "page" : undefined
               }
-              className="relative flex-1 flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 px-1 transition-all duration-200 cursor-pointer touch-manipulation active:scale-95 group"
+              className="relative flex-1 flex flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 px-1 transition-all duration-200 cursor-pointer touch-manipulation active:scale-95 group"
             >
               <div
-                className={`relative flex items-center justify-center w-12 h-7 rounded-full transition-all duration-200 ${
+                className={`relative flex items-center justify-center w-11 h-6 rounded-full transition-all duration-200 ${
                   activeMobileTab === "admin_portal"
                     ? "bg-amber-800 shadow-sm"
                     : "bg-transparent group-hover:bg-stone-100"

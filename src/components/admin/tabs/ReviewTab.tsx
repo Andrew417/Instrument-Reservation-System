@@ -757,21 +757,6 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                       <span>{isAr ? "طلب حسب النوع" : "Type request"}</span>
                     </span>
                   )}
-                  {r.free_instruments_count !== undefined && isPending && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
-                      <span>
-                        {t("admin.review.freeCount", {
-                          count: r.free_instruments_count,
-                        })}
-                      </span>
-                    </span>
-                  )}
-                  {isPending && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 animate-pulse">
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
-                      <span>{t("admin.review.actionNeeded")}</span>
-                    </span>
-                  )}
                 </div>
                 {renderOwner(r, () => handleToggleSelectReservation(r.id))}
               </div>

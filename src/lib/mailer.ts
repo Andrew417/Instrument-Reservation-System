@@ -263,6 +263,7 @@ export interface ReservationApprovedEmailData {
   isSeries?: boolean;
   seriesOccurrencesCount?: number;
   feeSnapshot?: string | number | null;
+  doorAccessSet?: boolean;
 }
 
 function buildReservationApprovedEmailHtml(
@@ -365,6 +366,15 @@ function buildReservationApprovedEmailHtml(
                 </div>`
           }
 
+          <div class="info-note">
+            <strong>🔑 Instrument Room Access:</strong><br>
+            ${
+              data.doorAccessSet
+                ? "Your room access is ready. Open your reservation details in the portal to view how to enter."
+                : "Your room access is being prepared. You will see entry instructions in your reservation details once ready."
+            }
+          </div>
+
           <div style="text-align: center;">
             <a href="${portalUrl}" class="cta-btn">View My Reservations →</a>
           </div>
@@ -398,13 +408,17 @@ export async function sendReservationApprovedEmail(
     ? `Recurring Series Approved (${data.seriesOccurrencesCount || "All"} Slots): ${data.instrumentName} - St. Mark Church`
     : `Reservation Approved: ${data.instrumentName} - St. Mark Church`;
 
+  const accessLine = data.doorAccessSet
+    ? "Room access is ready — open your reservation details in the portal to view it."
+    : "Room access is being prepared — you will see it in your reservation details once ready.";
+
   try {
     await transport.sendMail({
       from: `"St. Mark Church Instrument Reservation" <${process.env.GMAIL_USER}>`,
       to: data.email,
       subject,
       html: buildReservationApprovedEmailHtml(data),
-      text: `Hello ${data.name},\n\nYour reservation request for ${data.instrumentName} has been approved by church administration.\n\nDate/Time: ${formatSlotDateTime(data.startTime, data.endTime)}\n\nView details: ${getPortalUrl()}\n\nSt. Mark Church Administration`,
+      text: `Hello ${data.name},\n\nYour reservation request for ${data.instrumentName} has been approved by church administration.\n\nDate/Time: ${formatSlotDateTime(data.startTime, data.endTime)}\n\n${accessLine}\n\nView details: ${getPortalUrl()}\n\nSt. Mark Church Administration`,
     });
     return { sent: true };
   } catch (err: any) {
@@ -1164,6 +1178,8 @@ export interface InstantReservationAdminEmailData {
   isSeries?: boolean;
   seriesOccurrencesCount?: number;
   isServiceInstant?: boolean;
+  isInstantInstrument?: boolean;
+  isTrustedMember?: boolean;
   feeSnapshot?: string | number | null;
 }
 
@@ -1213,17 +1229,17 @@ function buildInstantReservationAdminHtml(
           <div class="header">
             <div class="logo">🎵⛪</div>
             <div class="brand">St. Mark Church • Instrument Reservation</div>
-            <div class="badge-instant">⚡ Instant Reservation Auto-Approved</div>
+            <div class="badge-instant">⚡ Reservation Auto-Approved</div>
           </div>
 
-          <h2 class="title">${data.isSeries ? "Instant Recurring Series Created" : "Instant Reservation Created"}</h2>
+          <h2 class="title">${data.isSeries ? "Auto-Approved Recurring Series" : "Auto-Approved Reservation"}</h2>
 
           <p class="body-text">
             <strong>${safeMember}</strong> created ${
               data.isSeries
                 ? `a recurring series (<strong>${data.seriesOccurrencesCount || "all"} sessions</strong>)`
                 : "a reservation"
-            } on an instant-mode${data.isServiceInstant ? " service" : ""} instrument (<strong>${safeInstrument}</strong>), and it has been automatically approved.
+            } on <strong>${safeInstrument}</strong>, and it has been automatically approved. <strong>Room access needs to be settled.</strong>
           </p>
 
           <div class="details-card">
@@ -1269,11 +1285,15 @@ function buildInstantReservationAdminHtml(
                   : ""
               }
               <tr>
-                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Booking Mode:</td>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Approval Mode:</td>
                 <td style="color: #0369a1; font-weight: 700; text-align: right; padding: 6px 0;">${
                   data.isServiceInstant
                     ? "Instant Mode (Service — Bypasses Hard Limits)"
-                    : "Instant Mode"
+                    : data.isInstantInstrument
+                      ? "Instant Mode (Within Limits)"
+                      : data.isTrustedMember
+                        ? "Auto-Approved (Trusted Member)"
+                        : "Auto-Approved"
                 }</td>
               </tr>
               <tr>
@@ -1303,13 +1323,17 @@ function buildInstantReservationAdminHtml(
             </table>
           </div>
 
+          <p class="body-text" style="background: #fef3c7; border: 1px solid #fde68a; border-radius: 10px; padding: 12px 14px; color: #92400e; font-size: 13px;">
+            <strong>Room Access Required:</strong> Room access needs to be settled for this reservation.
+          </p>
+
           <div style="text-align: center;">
             <a href="${portalUrl}" class="cta-btn">Open Admin Portal →</a>
           </div>
 
           <div class="footer">
             St. Mark Church • Instrument Reservation System<br>
-            Automated instant reservation notice
+            Automated auto-approval notice
           </div>
         </div>
       </body>
@@ -1352,10 +1376,10 @@ export async function sendInstantReservationAdminEmail(
     }
 
     const subject = data.isSeries
-      ? `Instant Recurring Series (${data.seriesOccurrencesCount || "All"} Slots): ${data.instrumentName} (${data.memberName}) - St. Mark Church`
-      : `Instant Reservation Created: ${data.instrumentName} (${data.memberName}) - St. Mark Church`;
+      ? `Auto-Approved Series (${data.seriesOccurrencesCount || "All"} Slots): ${data.instrumentName} (${data.memberName}) - St. Mark Church`
+      : `Auto-Approved Reservation: ${data.instrumentName} (${data.memberName}) - St. Mark Church`;
     const html = buildInstantReservationAdminHtml(data);
-    const text = `${data.memberName} created an auto-approved instant reservation.\n\nInstrument: ${data.instrumentName}\nService: ${data.serviceName || "—"}\nMusician: ${data.musicianName || "—"}\nSlot: ${formatSlotDateTime(data.startTime, data.endTime)}${data.isSeries ? `\nOccurrences: ${data.seriesOccurrencesCount || "All"}` : ""}\n\nOpen admin portal: ${getPortalUrl()}\n\nSt. Mark Church Administration`;
+    const text = `${data.memberName} created an auto-approved reservation.\n\nInstrument: ${data.instrumentName}\nService: ${data.serviceName || "—"}\nMusician: ${data.musicianName || "—"}\nSlot: ${formatSlotDateTime(data.startTime, data.endTime)}${data.isSeries ? `\nOccurrences: ${data.seriesOccurrencesCount || "All"}` : ""}\n\nRoom access needs to be settled for this reservation.\n\nOpen admin portal: ${getPortalUrl()}\n\nSt. Mark Church Administration`;
 
     await Promise.all(
       adminEmails.map((email) =>
