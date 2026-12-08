@@ -395,13 +395,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
             isRoomServant={admin.isRoomServant}
             currentStaffId={admin.profile?.id ?? null}
             onDoorDutyUpdated={async () => {
-              if (admin.dashboardSubTab === "today") {
-                await admin.fetchTodaysReservations();
-              } else if (admin.dashboardSubTab === "upcoming") {
-                await admin.fetchUpcomingReservations();
-              } else {
-                await admin.fetchPastReservations();
-              }
+              // Handled locally via state overrides
             }}
             onRequestConfirm={admin.setConfirmModal}
             onErrorNotice={(msg) => admin.showNotice(msg, "error")}

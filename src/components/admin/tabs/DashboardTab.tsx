@@ -93,9 +93,11 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 }) => {
   const { t } = useTranslation();
   const [savingDutyKey, setSavingDutyKey] = useState<string | null>(null);
-  const [dutyPopoverRowId, setDutyPopoverRowId] = useState<string | null>(null);
   const [dutyStateOverrides, setDutyStateOverrides] = useState<
     Record<string, Record<string, unknown>>
+  >({});
+  const [dutyCheckboxOverrides, setDutyCheckboxOverrides] = useState<
+    Record<string, boolean>
   >({});
   const canOpenRowDetail = Boolean(onOpenReservationDetail) && !isRoomServant;
 
@@ -109,17 +111,33 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     (r.status === "approved" || r.status === "ongoing") &&
     !isRowEnded(r);
 
-  const isRowInteractive = (r: any): boolean =>
-    isRoomServant ? isDutyEligible(r) : canOpenRowDetail;
+  const isRowInteractive = (_r: any): boolean => canOpenRowDetail;
 
   const getDutyRow = (r: any) => ({ ...r, ...dutyStateOverrides[r.id] });
 
-  const executeRowDuty = async (
+  const executeRowDutySilent = async (
     reservationId: string,
     dutyRole: "open" | "close",
     action: "volunteer" | "release",
   ): Promise<boolean> => {
     const key = `${reservationId}:${dutyRole}`;
+    const previousCheckboxOverride = dutyCheckboxOverrides[key];
+    const rollbackCheckbox = () => {
+      setDutyCheckboxOverrides((previous) => {
+        const next = { ...previous };
+        if (previousCheckboxOverride === undefined) {
+          delete next[key];
+        } else {
+          next[key] = previousCheckboxOverride;
+        }
+        return next;
+      });
+    };
+
+    setDutyCheckboxOverrides((previous) => ({
+      ...previous,
+      [key]: action === "volunteer",
+    }));
     setSavingDutyKey(key);
     try {
       const res = await adminFetch(`/reservations/${reservationId}/door-duty`, {
@@ -141,20 +159,34 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         doorCloserName?: string | null;
       }>(res);
       if (!parsed.ok || !parsed.data?.success) {
+        rollbackCheckbox();
         console.log("[duty] save failed", { status: res.status, parsed });
         onErrorNotice?.(
           parsed.data?.error || t("roomAccess.errors.dutySaveFailed"),
         );
         return false;
       }
-      const { success: _success, error: _error, ...savedDutyState } = parsed.data;
+      const {
+        success: _success,
+        error: _error,
+        ...savedDutyState
+      } = parsed.data;
       setDutyStateOverrides((previous) => ({
         ...previous,
-        [reservationId]: savedDutyState,
+        [reservationId]: {
+          ...(previous[reservationId] || {}),
+          ...savedDutyState,
+        },
       }));
+      setDutyCheckboxOverrides((previous) => {
+        const next = { ...previous };
+        delete next[key];
+        return next;
+      });
       await onDoorDutyUpdated?.();
       return true;
     } catch {
+      rollbackCheckbox();
       onErrorNotice?.(t("roomAccess.errors.dutySaveFailed"));
       return false;
     } finally {
@@ -162,137 +194,68 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     }
   };
 
+  const getOpenerInfo = (r: any) => {
+    const openerId = r.doorOpenerId ?? r.doorOpenerAdminId ?? null;
+    const isAccessSet = Boolean(
+      r.doorAccessSet ?? (r.doorAccessType ? true : false),
+    );
+    const isOpener =
+      r.doorAccessType === "opener" && isAccessSet && Boolean(openerId);
+    const isMyOpen = Boolean(isOpener && openerId === currentStaffId);
+    return { openerId, isAccessSet, isOpener, isMyOpen };
+  };
+
+  const getCloserInfo = (r: any) => {
+    const closerId = r.doorCloserId ?? r.doorCloserAdminId ?? null;
+    const isCloser = Boolean(closerId && (r.doorCloserName || closerId));
+    const isMyClose = Boolean(isCloser && closerId === currentStaffId);
+    return { closerId, isCloser, isMyClose };
+  };
+
   const handleRowClick = (r: any) => {
-    if (isRoomServant) {
-      if (isDutyEligible(r)) {
-        setDutyPopoverRowId((prev) => (prev === r.id ? null : r.id));
-      }
-      return;
-    }
     onOpenReservationDetail?.(r.id, { expandAccess: true });
   };
 
-  const handleToggleDashboardDuty = (r: any, dutyRole: "open" | "close") => {
-    const dutyRow = getDutyRow(r);
-    console.log("[duty] toggle", {
-      id: dutyRow.id,
-      dutyRole,
-      currentStaffId,
-      savingDutyKey,
-    });
+  const handleToggleDashboardDuty = async (
+    r: any,
+    dutyRole: "open" | "close",
+  ) => {
     if (!currentStaffId || savingDutyKey) return;
 
-    const isAccessSetForRow = Boolean(dutyRow.doorAccessSet);
-    const isOpenerAssigned =
-      dutyRow.doorAccessType === "opener" &&
-      isAccessSetForRow &&
-      Boolean(dutyRow.doorOpenerId);
-    const isMyOpen =
-      isOpenerAssigned && dutyRow.doorOpenerId === currentStaffId;
-    const isCloserAssigned = Boolean(
-      dutyRow.doorCloserId && dutyRow.doorCloserName,
-    );
-    const isMyClose =
-      isCloserAssigned && dutyRow.doorCloserId === currentStaffId;
+    const dutyRow = getDutyRow(r);
+    console.log("[duty] toggle", {
+      id: r.id,
+      dutyRole,
+      currentStaffId,
+      doorAccessType: dutyRow.doorAccessType,
+      doorAccessSet: dutyRow.doorAccessSet,
+      doorOpenerId: dutyRow.doorOpenerId,
+      doorCloserId: dutyRow.doorCloserId,
+    });
 
     if (dutyRole === "open") {
-      if (isMyOpen) {
-        void executeRowDuty(dutyRow.id, "open", "release");
-        return;
-      }
-      if (isRoomServant) {
-        void executeRowDuty(dutyRow.id, "open", "volunteer");
-        return;
-      }
-      // Admin / Super Admin
-      if (isOpenerAssigned) {
-        const confirmState: ConfirmModalState = {
-          isOpen: true,
-          title: t("roomAccess.duty.confirmUntickOpenTitle"),
-          description: t("roomAccess.duty.confirmUntickOpenDesc", {
-            name: dutyRow.doorOpenerName || t("common.admin"),
-          }),
-          confirmLabel: t("roomAccess.duty.confirmUntickBtn"),
-          isDestructive: true,
-          onConfirm: async () => {
-            const ok = await executeRowDuty(dutyRow.id, "open", "release");
-            if (ok) onRequestConfirm?.(null);
-          },
-        };
-        if (onRequestConfirm) {
-          onRequestConfirm(confirmState);
-        } else {
-          void executeRowDuty(dutyRow.id, "open", "release");
-        }
-        return;
-      }
-      if (isAccessSetForRow) {
-        const confirmState: ConfirmModalState = {
-          isOpen: true,
-          title: t("roomAccess.duty.confirmReplaceAccessTitle"),
-          description: t("roomAccess.duty.confirmReplaceAccessDesc"),
-          confirmLabel: t("roomAccess.duty.confirmReplaceBtn"),
-          isDestructive: false,
-          onConfirm: async () => {
-            const ok = await executeRowDuty(r.id, "open", "volunteer");
-            if (ok) onRequestConfirm?.(null);
-          },
-        };
-        if (onRequestConfirm) {
-          onRequestConfirm(confirmState);
-        } else {
-          void executeRowDuty(dutyRow.id, "open", "volunteer");
-        }
-        return;
-      }
-      void executeRowDuty(dutyRow.id, "open", "volunteer");
+      const { isAccessSet, isMyOpen } = getOpenerInfo(dutyRow);
+      if (isRoomServant && isAccessSet && !isMyOpen) return; // can't override others
+      const action = isMyOpen ? "release" : "volunteer";
+      await executeRowDutySilent(r.id, "open", action);
       return;
     }
 
-    // dutyRole === "close"
-    if (isMyClose) {
-      void executeRowDuty(dutyRow.id, "close", "release");
-      return;
-    }
-    if (isRoomServant) {
-      if (!isCloserAssigned) {
-        void executeRowDuty(dutyRow.id, "close", "volunteer");
-      }
-      return;
-    }
-    // Admin / Super Admin unticking someone else's closer tick
-    if (isCloserAssigned) {
-      const confirmState: ConfirmModalState = {
-        isOpen: true,
-        title: t("roomAccess.duty.confirmUntickCloseTitle"),
-        description: t("roomAccess.duty.confirmUntickCloseDesc", {
-          name: dutyRow.doorCloserName || t("common.admin"),
-        }),
-        confirmLabel: t("roomAccess.duty.confirmUntickBtn"),
-        isDestructive: true,
-        onConfirm: async () => {
-          const ok = await executeRowDuty(dutyRow.id, "close", "release");
-          if (ok) onRequestConfirm?.(null);
-        },
-      };
-      if (onRequestConfirm) {
-        onRequestConfirm(confirmState);
-      } else {
-        void executeRowDuty(dutyRow.id, "close", "release");
-      }
-      return;
-    }
-    void executeRowDuty(dutyRow.id, "close", "volunteer");
+    const { isCloser, isMyClose } = getCloserInfo(dutyRow);
+    if (isRoomServant && isCloser && !isMyClose) return;
+    const action = isMyClose ? "release" : "volunteer";
+    await executeRowDutySilent(r.id, "close", action);
   };
 
   const renderDoorAccessBadge = (r: any) => {
-    const descriptor = getDoorAccessBadgeDescriptor(getDutyRow(r));
+    const badgeRow = getDutyRow(r);
+    const descriptor = getDoorAccessBadgeDescriptor(badgeRow);
     if (!descriptor) {
       return null;
     }
 
     const isSet = descriptor.tone === "green";
-    const accessType = r.doorAccessType;
+    const accessType = badgeRow.doorAccessType;
 
     const AccessIcon = !isSet
       ? KeySquare
@@ -334,100 +297,79 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     );
   };
 
-  const renderDutyPopover = (r: any) => {
-    if (!isDutyEligible(r)) {
+  const renderDutyCheckboxes = (r: any) => {
+    if (!isRoomServant || !isDutyEligible(r)) {
       return null;
     }
 
     const dutyRow = getDutyRow(r);
-    const isAccessSetForRow = Boolean(dutyRow.doorAccessSet);
-    const isOpenerAssigned =
-      dutyRow.doorAccessType === "opener" &&
-      Boolean(dutyRow.doorAccessSet) &&
-      Boolean(dutyRow.doorOpenerId);
-    const isMyOpen =
-      isOpenerAssigned && dutyRow.doorOpenerId === currentStaffId;
-    const isCloserAssigned = Boolean(
-      dutyRow.doorCloserId && dutyRow.doorCloserName,
-    );
-    const isMyClose =
-      isCloserAssigned && dutyRow.doorCloserId === currentStaffId;
+    const { isAccessSet, isMyOpen } = getOpenerInfo(dutyRow);
+    const { isCloser, isMyClose } = getCloserInfo(dutyRow);
 
     const openDisabled =
       Boolean(savingDutyKey) ||
-      (isRoomServant && isAccessSetForRow && !isMyOpen);
+      (isRoomServant && isAccessSet && !isMyOpen);
     const closeDisabled =
-      Boolean(savingDutyKey) ||
-      (isRoomServant && isCloserAssigned && !isMyClose);
+      Boolean(savingDutyKey) || (isRoomServant && isCloser && !isMyClose);
+    const openChecked = dutyCheckboxOverrides[`${r.id}:open`] ?? isMyOpen;
+    const closeChecked = dutyCheckboxOverrides[`${r.id}:close`] ?? isMyClose;
 
     const isSavingOpen = savingDutyKey === `${r.id}:open`;
     const isSavingClose = savingDutyKey === `${r.id}:close`;
 
     return (
       <div
-        data-duty-popover={r.id}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
-        className="absolute right-2 top-full z-30 mt-1 w-56 rounded-xl border border-stone-200 bg-white shadow-lg p-3 space-y-2"
+        className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"
       >
-        <div className="text-[10px] font-bold text-stone-500 uppercase tracking-wide">
-          {t("roomAccess.duty.popoverTitle", { defaultValue: "Door duty" })}
-        </div>
-
         <label
           data-testid={`dashboard-open-label-${r.id}`}
-          className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-[11px] font-semibold select-none ${
+          className={`inline-flex items-center gap-1 text-[10px] font-semibold leading-none select-none ${
             openDisabled
-              ? "border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed"
-              : "border-stone-200 bg-white text-stone-700 cursor-pointer hover:border-amber-400 hover:bg-amber-50"
+              ? "text-stone-400 cursor-not-allowed"
+              : "text-stone-700 cursor-pointer hover:text-stone-900"
           }`}
         >
           <input
             type="checkbox"
             data-testid={`dashboard-open-checkbox-${r.id}`}
-            checked={isOpenerAssigned}
+            checked={openChecked}
             disabled={openDisabled}
-            onChange={() => handleToggleDashboardDuty(dutyRow, "open")}
-            className="h-3.5 w-3.5 rounded border-stone-300 accent-amber-800 cursor-pointer disabled:cursor-not-allowed"
+            onChange={() => void handleToggleDashboardDuty(r, "open")}
+            className="h-3 w-3 rounded border-stone-300 accent-amber-800 cursor-pointer disabled:cursor-not-allowed"
           />
-          <span className="flex-1">{t("roomAccess.duty.willOpen")}</span>
+          <span className="whitespace-nowrap">
+            {t("roomAccess.duty.willOpen")}
+          </span>
           {isSavingOpen && (
-            <Loader2 className="w-3 h-3 animate-spin text-amber-800 shrink-0" />
+            <Loader2 className="w-2.5 h-2.5 animate-spin text-amber-800 shrink-0" />
           )}
         </label>
 
         <label
           data-testid={`dashboard-close-label-${r.id}`}
-          className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-[11px] font-semibold select-none ${
+          className={`inline-flex items-center gap-1 text-[10px] font-semibold leading-none select-none ${
             closeDisabled
-              ? "border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed"
-              : "border-stone-200 bg-white text-stone-700 cursor-pointer hover:border-amber-400 hover:bg-amber-50"
+              ? "text-stone-400 cursor-not-allowed"
+              : "text-stone-700 cursor-pointer hover:text-stone-900"
           }`}
         >
           <input
             type="checkbox"
             data-testid={`dashboard-close-checkbox-${r.id}`}
-            checked={isCloserAssigned}
+            checked={closeChecked}
             disabled={closeDisabled}
-            onChange={() => handleToggleDashboardDuty(dutyRow, "close")}
-            className="h-3.5 w-3.5 rounded border-stone-300 accent-amber-800 cursor-pointer disabled:cursor-not-allowed"
+            onChange={() => void handleToggleDashboardDuty(r, "close")}
+            className="h-3 w-3 rounded border-stone-300 accent-amber-800 cursor-pointer disabled:cursor-not-allowed"
           />
-          <span className="flex-1">{t("roomAccess.duty.willClose")}</span>
+          <span className="whitespace-nowrap">
+            {t("roomAccess.duty.willClose")}
+          </span>
           {isSavingClose && (
-            <Loader2 className="w-3 h-3 animate-spin text-amber-800 shrink-0" />
+            <Loader2 className="w-2.5 h-2.5 animate-spin text-amber-800 shrink-0" />
           )}
         </label>
-
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setDutyPopoverRowId(null);
-          }}
-          className="w-full rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-bold py-1.5 transition cursor-pointer"
-        >
-          {t("common.done", { defaultValue: "Done" })}
-        </button>
       </div>
     );
   };
@@ -537,8 +479,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                           })}
                         </span>
                       </div>
+                      {renderDutyCheckboxes(r)}
                     </div>
-                    {dutyPopoverRowId === r.id && renderDutyPopover(r)}
                     <div className="flex flex-col items-end gap-0.5 shrink-0">
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${getStatusColor(
@@ -730,8 +672,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                             })}
                           </span>
                         </div>
+                        {renderDutyCheckboxes(r)}
                       </div>
-                      {dutyPopoverRowId === r.id && renderDutyPopover(r)}
                       <div className="flex flex-col items-end gap-0.5 shrink-0">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${getStatusColor(
