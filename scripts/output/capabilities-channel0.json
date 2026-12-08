@@ -1,0 +1,666 @@
+{
+  "bindType": "2",
+  "capabilities": [
+    {
+      "capabilityId": "power.mode",
+      "events": [],
+      "name": "省电 / 供电模式",
+      "properties": [
+        {
+          "accessMode": "r",
+          "dataType": {
+            "type": "enum",
+            "specs": {
+              "list": [
+                {
+                  "value": "0",
+                  "desc": "正常"
+                },
+                {
+                  "value": "1",
+                  "desc": "省电"
+                },
+                {
+                  "value": "2",
+                  "desc": "超级省电"
+                }
+              ]
+            }
+          },
+          "defaultData": "",
+          "name": "用电状态",
+          "propertyId": "power.mode.state"
+        }
+      ],
+      "scope": "device",
+      "services": []
+    },
+    {
+      "capabilityId": "control.lock",
+      "events": [
+        {
+          "eventId": "control.lock.forcedLock",
+          "name": "恶意开门强制锁定",
+          "outputData": [
+            {
+              "dataType": {
+                "type": "enum",
+                "specs": {}
+              },
+              "defaultData": "",
+              "field": "relatedRingBell",
+              "required": false
+            },
+            {
+              "dataType": {
+                "type": "int",
+                "specs": {}
+              },
+              "defaultData": "",
+              "field": "ringIndex",
+              "required": false
+            },
+            {
+              "dataType": {
+                "type": "text",
+                "specs": {}
+              },
+              "defaultData": "",
+              "field": "operationTime",
+              "required": false
+            }
+          ]
+        }
+      ],
+      "name": "门锁控制",
+      "properties": [
+        {
+          "accessMode": "r",
+          "dataType": {
+            "type": "enum",
+            "specs": {
+              "list": [
+                {
+                  "value": "0",
+                  "desc": "关"
+                },
+                {
+                  "value": "1",
+                  "desc": "开"
+                },
+                {
+                  "value": "2",
+                  "desc": "异常"
+                }
+              ]
+            }
+          },
+          "defaultData": "",
+          "name": "门锁状态",
+          "propertyId": "control.lock.state"
+        }
+      ],
+      "scope": "device",
+      "services": []
+    },
+    {
+      "capabilityId": "network.link",
+      "events": [],
+      "name": "链路",
+      "properties": [
+        {
+          "accessMode": "r",
+          "dataType": {
+            "type": "enum",
+            "specs": {
+              "list": [
+                {
+                  "value": "1",
+                  "desc": "有线"
+                }
+              ]
+            }
+          },
+          "defaultData": "",
+          "name": "联网方式",
+          "propertyId": "network.link.mode"
+        }
+      ],
+      "scope": "device",
+      "services": [
+        {
+          "desc": "信令平台缓存场景下的单向连接能力。",
+          "inputData": [],
+          "name": "单向连接",
+          "outputData": [],
+          "serviceId": "network.link.oneWay"
+        }
+      ]
+    },
+    {
+      "capabilityId": "system.upgrade",
+      "events": [
+        {
+          "eventId": "system.upgrade.succeeded",
+          "name": "设备升级成功",
+          "outputData": []
+        },
+        {
+          "eventId": "system.upgrade.failed",
+          "name": "设备升级失败",
+          "outputData": [
+            {
+              "dataType": {
+                "type": "enum",
+                "specs": {}
+              },
+              "defaultData": "",
+              "field": "errCode",
+              "required": false
+            }
+          ]
+        }
+      ],
+      "name": "升级",
+      "properties": [],
+      "scope": "device",
+      "services": []
+    },
+    {
+      "capabilityId": "system.diagnostics",
+      "events": [],
+      "name": "诊断",
+      "properties": [
+        {
+          "accessMode": "r",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "unit": "s",
+              "range": [
+                "0",
+                "999999"
+              ],
+              "step": "1"
+            }
+          },
+          "defaultData": "",
+          "name": "最大在线时长",
+          "propertyId": "system.diagnostics.maxOnline"
+        }
+      ],
+      "scope": "device",
+      "services": []
+    },
+    {
+      "capabilityId": "audio.prompt",
+      "events": [],
+      "name": "提示音",
+      "properties": [
+        {
+          "accessMode": "rw",
+          "dataType": {
+            "type": "enum",
+            "specs": {
+              "list": [
+                {
+                  "value": "0",
+                  "desc": "静音"
+                },
+                {
+                  "value": "1",
+                  "desc": "1"
+                },
+                {
+                  "value": "2",
+                  "desc": "2"
+                },
+                {
+                  "value": "3",
+                  "desc": "3"
+                },
+                {
+                  "value": "4",
+                  "desc": "4"
+                },
+                {
+                  "value": "5",
+                  "desc": "5"
+                }
+              ]
+            }
+          },
+          "defaultData": "",
+          "name": "提示音档位",
+          "propertyId": "audio.prompt.level"
+        }
+      ],
+      "scope": "device",
+      "services": []
+    },
+    {
+      "capabilityId": "network.wifi",
+      "events": [],
+      "name": "WiFi",
+      "properties": [
+        {
+          "accessMode": "rw",
+          "dataType": {
+            "type": "enum",
+            "specs": {
+              "list": [
+                {
+                  "value": "0",
+                  "desc": "异常"
+                },
+                {
+                  "value": "1",
+                  "desc": "无信号"
+                },
+                {
+                  "value": "2",
+                  "desc": "较差"
+                },
+                {
+                  "value": "3",
+                  "desc": "一般"
+                },
+                {
+                  "value": "4",
+                  "desc": "较好"
+                },
+                {
+                  "value": "5",
+                  "desc": "有线"
+                }
+              ]
+            }
+          },
+          "defaultData": "",
+          "name": "WIFI信号",
+          "propertyId": "network.wifi.rssi"
+        },
+        {
+          "accessMode": "r",
+          "dataType": {
+            "type": "struct",
+            "specs": [
+              {
+                "identifier": "SSID",
+                "ref": "106001",
+                "dataType": {
+                  "specs": {},
+                  "type": "text"
+                },
+                "name": "wifi名称",
+                "desc": ""
+              },
+              {
+                "identifier": "BSSID",
+                "ref": "106002",
+                "dataType": {
+                  "specs": {},
+                  "type": "text"
+                },
+                "name": "wifi唯一标识",
+                "desc": ""
+              },
+              {
+                "identifier": "status",
+                "ref": "106003",
+                "dataType": {
+                  "specs": {
+                    "list": [
+                      {
+                        "value": "0",
+                        "desc": "未连接"
+                      },
+                      {
+                        "value": "1",
+                        "desc": "连接中"
+                      },
+                      {
+                        "value": "2",
+                        "desc": "已连接"
+                      }
+                    ]
+                  },
+                  "type": "enum"
+                },
+                "name": "连接状态",
+                "desc": ""
+              },
+              {
+                "identifier": "auth",
+                "ref": "106004",
+                "dataType": {
+                  "specs": {},
+                  "type": "text"
+                },
+                "name": "wifi认证模式",
+                "desc": ""
+              },
+              {
+                "identifier": "intensity",
+                "ref": "106005",
+                "dataType": {
+                  "specs": {
+                    "list": [
+                      {
+                        "value": "0",
+                        "desc": "异常"
+                      },
+                      {
+                        "value": "1",
+                        "desc": "无网络"
+                      },
+                      {
+                        "value": "2",
+                        "desc": "较差"
+                      },
+                      {
+                        "value": "3",
+                        "desc": "一般"
+                      },
+                      {
+                        "value": "4",
+                        "desc": "较好"
+                      }
+                    ]
+                  },
+                  "type": "enum"
+                },
+                "name": "信号强度",
+                "desc": ""
+              },
+              {
+                "identifier": "isRepeater",
+                "ref": "106006",
+                "dataType": {
+                  "specs": {},
+                  "type": "bool"
+                },
+                "name": "是否是中继器",
+                "desc": "是|否"
+              },
+              {
+                "identifier": "aliasName",
+                "ref": "106007",
+                "dataType": {
+                  "specs": {},
+                  "type": "text"
+                },
+                "name": "中继器或其他类似设备的名称",
+                "desc": ""
+              }
+            ]
+          },
+          "defaultData": "",
+          "name": "wifi信息",
+          "propertyId": "network.wifi.info"
+        }
+      ],
+      "scope": "device",
+      "services": []
+    },
+    {
+      "capabilityId": "power.battery",
+      "events": [
+        {
+          "eventId": "power.battery.low",
+          "name": "低电量报警（常规）",
+          "outputData": [
+            {
+              "dataType": {
+                "type": "enum",
+                "specs": {}
+              },
+              "defaultData": "",
+              "field": "type",
+              "required": false
+            },
+            {
+              "dataType": {
+                "type": "int",
+                "specs": {}
+              },
+              "defaultData": "",
+              "field": "elePercent",
+              "required": false
+            }
+          ]
+        }
+      ],
+      "name": "电池",
+      "properties": [
+        {
+          "accessMode": "rw",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "unit": "%",
+              "range": [
+                "-100",
+                "100"
+              ],
+              "step": "1"
+            }
+          },
+          "defaultData": 15,
+          "name": "电量",
+          "propertyId": "power.battery.level"
+        },
+        {
+          "accessMode": "r",
+          "dataType": {
+            "type": "array",
+            "specs": {
+              "size": "100",
+              "item": {
+                "type": "struct",
+                "specs": [
+                  {
+                    "field": "state",
+                    "dataType": {
+                      "type": "enum",
+                      "specs": {
+                        "list": [
+                          {
+                            "value": "0",
+                            "desc": "适配器充电中"
+                          },
+                          {
+                            "value": "1",
+                            "desc": "使用中"
+                          },
+                          {
+                            "value": "2",
+                            "desc": "适配器直供电"
+                          },
+                          {
+                            "value": "3",
+                            "desc": "太阳能充电中"
+                          },
+                          {
+                            "value": "4",
+                            "desc": "太阳能未充电"
+                          },
+                          {
+                            "value": "5",
+                            "desc": "适配器满电"
+                          },
+                          {
+                            "value": "6",
+                            "desc": "异常"
+                          },
+                          {
+                            "value": "7",
+                            "desc": "太阳能满电"
+                          },
+                          {
+                            "value": "8",
+                            "desc": "太阳能直供电"
+                          },
+                          {
+                            "value": "9",
+                            "desc": "太阳能板加热中"
+                          },
+                          {
+                            "value": "10",
+                            "desc": "太阳能防浮充"
+                          }
+                        ]
+                      }
+                    },
+                    "required": true
+                  },
+                  {
+                    "field": "type",
+                    "dataType": {
+                      "type": "enum",
+                      "specs": {
+                        "list": [
+                          {
+                            "value": "0",
+                            "desc": "摄像机电池"
+                          },
+                          {
+                            "value": "1",
+                            "desc": "门锁电池"
+                          }
+                        ]
+                      }
+                    },
+                    "required": true
+                  },
+                  {
+                    "field": "elecPercent",
+                    "dataType": {
+                      "type": "int",
+                      "specs": {
+                        "range": [
+                          "-1",
+                          "100"
+                        ],
+                        "step": "1",
+                        "unit": "%"
+                      }
+                    },
+                    "required": true
+                  },
+                  {
+                    "field": "localTime",
+                    "dataType": {
+                      "type": "text",
+                      "specs": {}
+                    },
+                    "required": true
+                  },
+                  {
+                    "field": "mAh",
+                    "dataType": {
+                      "type": "int",
+                      "specs": {
+                        "range": [
+                          "0",
+                          "9999999"
+                        ],
+                        "step": "1",
+                        "unit": "mAh"
+                      }
+                    },
+                    "required": true
+                  },
+                  {
+                    "field": "category",
+                    "dataType": {
+                      "type": "enum",
+                      "specs": {
+                        "list": [
+                          {
+                            "value": "0",
+                            "desc": "关"
+                          },
+                          {
+                            "value": "1",
+                            "desc": "开"
+                          }
+                        ]
+                      }
+                    },
+                    "required": true
+                  }
+                ]
+              }
+            }
+          },
+          "defaultData": "",
+          "name": "电量信息（电池分类）",
+          "propertyId": "power.battery.info"
+        }
+      ],
+      "scope": "device",
+      "services": []
+    },
+    {
+      "capabilityId": "detection.tamper",
+      "events": [
+        {
+          "eventId": "detection.tamper.detected",
+          "name": "防拆报警",
+          "outputData": [
+            {
+              "dataType": {
+                "type": "enum",
+                "specs": {}
+              },
+              "defaultData": "",
+              "field": "relatedRingBell",
+              "required": false
+            },
+            {
+              "dataType": {
+                "type": "int",
+                "specs": {}
+              },
+              "defaultData": "",
+              "field": "ringIndex",
+              "required": false
+            },
+            {
+              "dataType": {
+                "type": "text",
+                "specs": {}
+              },
+              "defaultData": "",
+              "field": "operationTime",
+              "required": false
+            }
+          ]
+        }
+      ],
+      "name": "防拆",
+      "properties": [],
+      "scope": "device",
+      "services": []
+    },
+    {
+      "capabilityId": "power.sleep",
+      "events": [],
+      "name": "休眠唤醒",
+      "properties": [],
+      "scope": "device",
+      "services": [
+        {
+          "inputData": [],
+          "name": "延迟休眠",
+          "outputData": [],
+          "serviceId": "power.sleep.delay"
+        }
+      ]
+    }
+  ],
+  "channelId": "0",
+  "deviceId": "886C0CAPSFA69E0",
+  "productId": "EN8ETW66"
+}

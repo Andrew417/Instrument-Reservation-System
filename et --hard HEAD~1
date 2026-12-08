@@ -1,0 +1,205 @@
+[33m4f919e8[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mproduction[m[33m, [m[1;31morigin/production[m[33m)[m lock feature connected system
+[33mba87e96[m refactor: optimize door duty state management
+[33m8951400[m feat: add volunteer door duty to Room Servant role
+[33mb21493d[m feat: add door access UI and room servant restrictions
+[33me71ff2c[m fixed bug in repeat field
+[33md52d785[m[33m ([m[1;31morigin/local-dev[m[33m, [m[1;32mlocal-dev[m[33m)[m docs: document environment-gated feature flags
+[33mc32992a[m feat: add development flag for flexible time slots
+[33m2144736[m docs: update design baseline and feature documentation
+[33m70577a7[m feat: implement instant reservation admin notifications
+[33m77fa2ae[m feat: add notification support for instant bookings
+[33m73b9d6d[m style: update UI theme and design tokens
+[33m2b5f966[m[33m ([m[1;33mtag: [m[1;33mv1.3[m[33m)[m Implement code changes to enhance functionality and improve performance
+[33m95b64d0[m enlarge image
+[33m652fa35[m feat: add instrument photo lightbox to reservation form
+[33me00efd4[m feat(ui): expand policy explainer modal with system rules
+[33mfe10169[m feat(reservation): integrate recurring series into form
+[33m9127570[m Merge remote-tracking branch 'origin/production'
+[33m298dbda[m feat(admin): support email-based admin uniqueness
+[33m33eaaeb[m feat(admin): support email-based admin uniqueness
+[33m2277ed4[m refactor: standardize error handling across server
+[33mdb05b58[m Merge branch 'main' into production
+[33mb0acf0d[m refactor: remove redundant SeriesBuilderModal state
+[33m1ed77dc[m feat: introduce room_servant role access
+[33m3d531f6[m refactor: remove redundant SeriesBuilderModal state
+[33me5bc17a[m chore: remove overly restrictive gitignore
+[33mfd3d3d5[m feat: add PWA installation flow and modal sequence
+[33mfb04287[m ui: refine reservation conflict warning UI
+[33mde839cb[m docs: document instrument aliases and role-based routing
+[33m7298090[m[33m ([m[1;31morigin/Church-specfic-service[m[33m, [m[1;32mChurch-specfic-service[m[33m)[m feat: replace 'keyboard' category with 'Piano' across the system and update related components
+[33m403d390[m feat: Update journal with new service visibility tags and enhance instrument visibility options
+[33me81f716[m feat: implement church services and access control
+[33m6295228[m feat(admin): enable role management via shared modal
+[33m15f97dd[m feat: simplify instrument booking policy guide
+[33m5ab91e9[m feat: implement ReservationChatView architecture
+[33m77fbd17[m feat: add chat system and push notifications
+[33mdd3c2ed[m confirm deletion modal
+[33m21655da[m removed edit series screen
+[33m8f4415b[m removed "null free on all dates"
+[33m50c4c13[m fixed editresrvation should goes with re - assign flow than normal edit for admins
+[33m78bc7b1[m fixed card modal layout in booking requests
+[33m713df8b[m feat: add i18n support and server robustness
+[33m9e93e77[m Merge branch 'production' of https://github.com/Andrew417/Instrument-Reservation-System into production
+[33m6c00b54[m feat: enhance admin role management with demotion and promotion features
+[33m60db4d4[m feat: enhance admin role management with demotion and promotion features
+[33m90c9129[m feat: Add Assign Instrument functionality and enhance notifications
+[33m0bda368[m feat: add user role management and enhance user filtering options in admin portal
+[33mcf95da3[m feat: enhance InstrumentsTab with filtering options and UI improvements
+[33mea9b3e9[m Refactor code structure for improved readability and maintainability
+[33maf6cbfb[m feat: restrict category requests to regular users
+[33mba48f0b[m feat: implement musician role and visibility levels
+[33m8b6de19[m feat: improve dev experience and update admin logic
+[33m778efcc[m chore: update documentation and enhance Firebase config
+[33m56446db[m feat: update footer text and styling in PolicyExplainerModal for improved clarity and usability
+[33md0e285b[m feat: enhance admin approval process with retry logic and improved response structure
+[33me92b7bb[m fix: correct condition for admin booking validation in reservation query
+[33m23f31a7[m feat: enhance ConditionCheckModal layout and improve input field structure for better usability
+[33m4a22dc8[m feat: implement sorting functionality in TrustedStatusTab and enhance error message display in ReservationFormModal
+[33maa9a544[m feat: enhance MyReservations layout and improve textarea auto-resizing in ReservationFormModal
+[33m5464f47[m feat: streamline reservation management by removing series builder functionality and enhancing instrument description display
+[33m97aca37[m feat: enhance super admin tab visibility logic and improve state handling in useAdminPortalData
+[33mc2a9a98[m feat: update reservation detail modal to refine edit button visibility logic and enhance user feedback messages in localization files
+[33mddc5b75[m Refactor useAdminPortalData for improved readability and consistency
+[33m24ad8ed[m feat: add OnBehalfOf interface and buildOwnerPayload function for user role handling
+[33mef8c447[m feat: enable series booking on behalf of users
+[33ma31d7d4[m chore: add AI context generation tooling
+[33m8ae61bb[m feat: refine self-booking logic and enhance suggestion deduplication in quick rebook feature
+[33m842d8ba[m feat: implement self-booking identity resolution for quick rebook feature
+[33mb584e36[m feat: enhance date formatting in HandoverSheetModal and export functions
+[33m107d90c[m fix: adjust weekly view calculations to start the week on Friday
+[33m876a51b[m feat: add ReservationFiltersPopover component for enhanced reservation filtering
+[33m7d0071c[m feat: add design baseline and contract agreements document
+[33md20e250[m Refactor code structure for improved readability and maintainability
+[33m5c5bc81[m feat(admin): allow ongoing reservations in approved filter
+[33mb5762e5[m Refactor code structure for improved readability and maintainability
+[33m988c688[m feat(reservation): add batch editing support for recurring series
+[33ma416483[m feat: simplify InstrumentDetailModal by removing redundant booking slot display logic
+[33m3645ab3[m Merge branch 'production' of https://github.com/Andrew417/Instrument-Reservation-System into production
+[33m0d83b95[m feat: enhance InstrumentDetailModal with booking slot display and tooltip information
+[33m58f1301[m feat: enhance InstrumentDetailModal layout with sticky headers and improved overflow handling
+[33mc3008e7[m feat: enhance InstrumentDetailModal layout with sticky headers and improved overflow handling
+[33m55ee034[m feat(admin): enhance layout and responsiveness of notification settings
+[33m5d2d7ea[m Implement code changes to enhance functionality and improve performance
+[33m7cbcb7a[m feat(admin): implement instant auto-save for email notifications
+[33m6d5d07b[m feat(admin): implement secure user deactivation flow
+[33m298bab0[m fix: Remove unnecessary max-width from PushNotificationPrompt component
+[33m957ad6f[m feat: Enhance Push Notification Prompt with improved user feedback and localization
+[33m6a1e896[m chore: remove outdated features documentation
+[33m2a179d9[m Merge remote-tracking branch 'origin/production'
+[33mf61f794[m feat: add web push and email infrastructure
+[33mfee0439[m feat(admin): add review filters for user, musician, instrument, category, day, and status in AdminPortal
+[33md5109d4[m fix(handover-templates): ensure proper rendering of time range in RTL context
+[33m8e05038[m feat(admin): add dashboard filters for user, musician, instrument, category, and weekday
+[33m6f07434[m Remove outdated feature documentation and consolidate key features into a single comprehensive document. Update instrument reservation logic to include 'completed' status in relevant queries for better reservation tracking.
+[33mf70abb5[m fix(reservation): clarify category limit message for reservations at the same time
+[33mff9659d[m[33m ([m[1;33mtag: [m[1;33mv1.0.0[m[33m)[m refactor(reservation-logic): improve code readability and comments for reservation checks
+[33m0d49108[m feat(admin): implement no-show window logic and update related components
+[33m1abe617[m feat: improve mobile UX and add keyboard shortcuts
+[33m1f6be24[m Merge remote-tracking branch 'origin/production'
+[33mf18c472[m refactor(db): enhance connection stability and reliability
+[33m8a9adb3[m feat(i18n): update approval button text for clarity
+[33m6a36bdb[m feat(admin): improve user approval filtering and race conditions
+[33m5f51454[m feat(ui): refactor quick rebook and modal layout
+[33m6e53592[m docs: document 1-Tap Quick Re-Book feature
+[33me4c0aa0[m feat: add functionality to cancel entire recurring reservation series
+[33m528e7f8[m feat: update condition check logic for reservations to clarify time window
+[33md3f3898[m feat: implement condition check window logic for reservations and enhance related components
+[33m5eea3a9[m feat: add endpoint for creating recurring reservation series with validation
+[33m2c3aa1c[m feat: add quick re-book functionality
+[33m850cd20[m feat: enhance notifications UI and data
+[33m8a21c5c[m Refactor code structure for improved readability and maintainability
+[33mcb9b5f1[m refactor: remove reserve pool functionality
+[33m6d30339[m feat(admin): add usage analytics dashboard
+[33m97a63be[m fixed database migration errors and removed band pack feature
+[33m5d90a94[m refactor: simplify UI styles and remove unused modules
+[33mf9ddf83[m feat: add band pack and condition check modules
+[33ma26031d[m fix(ui): update reservation filtering logic in AdminPortal to include ongoing and completed statuses
+[33md14ce02[m feat(ui): add cancellation filter and update notification statuses in NotificationsModal
+[33md638c11[m fix(ui): update user display logic in AdminPortal to show admin names when applicable
+[33mdb07acb[m fix(ui): enhance layout and styling in EditReservationModal and SeriesBuilderModal components
+[33ma6c7647[m feat: add upcoming approved reservations count to dashboard stats
+[33mcfbc6e2[m fix: update dashboard tab behavior to set sub-tab and fetch upcoming reservations
+[33m086e5a0[m feat: add upcoming approved reservations feature in AdminPortal
+[33m2e4b79a[m fix: update fee calculation and improve layout in ReservationFormModal
+[33mab70248[m fix(ui): improve layout and formatting in AdminPortal component
+[33m9cbffa4[m refactor: improve admin UI and refine error parsing
+[33mcfb1fb9[m fix(ui): improve policy modal layout and scrolling
+[33maf57dc0[m fix: improve policy modal layout and styling
+[33m82d1873[m feat: add recurring booking explanation to modal
+[33m9e7422f[m docs: update reservation policies and UI modals
+[33m76557a5[m fix: adjust WhatsApp message formatting for phone and musician fields
+[33m9006bc3[m chat emails now
+[33mb7c2a19[m fix: ensure time formatting is WhatsApp-safe by adding directional formatting characters
+[33m4e4c853[m feat: add PDF export option and WhatsApp sharing enhancements
+[33m96c1bd3[m feat: add bulk conflict resolution and share features
+[33maeb5089[m uploaded docs
+[33m11404a9[m fix: improve error handling and response status for reservation creation
+[33m48604e9[m feat: enhance selection mode with desktop toolbar and styling adjustments
+[33mf5db656[m feat: implement bulk selection mode for reservations in AdminPortal
+[33m440abbc[m fix: enhance styling for checkboxes and buttons in AdminPortal component
+[33mdbbc83f[m feat: implement select-all functionality and replace table with card layout for reservations
+[33m7df8161[m fix: refine reservation query to ensure admin access is correctly validated
+[33mc39b3b5[m feat: adjust padding for details tab and conditionally render reply button for non-admin users
+[33m35f7f44[m fix: improve language profile dropdown accessibility
+[33m881276c[m fixed zooming problem
+[33m5017c84[m chore: trigger redeploy
+[33mc507cae[m feat: enhance admin sidebar visibility and mobile navigation behavior
+[33m0d831b1[m feat: restrict admin menu and sidebar visibility to Admin Portal view
+[33me19ff01[m feat: enhance accessibility with global focus ring for keyboard navigation
+[33m654e0ac[m Refactor code structure for improved readability and maintainability
+[33m43be4fa[m Implement feature X to enhance user experience and optimize performance
+[33mf11a2d4[m feat: implement mobile bottom navigation bar with active tab management
+[33m07cd9e6[m feat: add "tap to view" text for instrument profile in English and Arabic locales
+[33md0e474e[m refactor: improve layout and accessibility in AvailabilityCalendar component
+[33mbb12479[m feat: add payment confirmation text for reservation details in English and Arabic locales
+[33m5cc97b0[m refactor: update note placeholders for clarity in English and Arabic locales
+[33md135b3c[m refactor: enhance layout and accessibility in ReservationDetailModal and add cancel confirmation modal
+[33m301355b[m feat: add reservation payment confirmation email and related functionality
+[33mf4885ab[m refactor: enhance layout and accessibility in EditReservationModal date and duration selection
+[33m025b1f1[m refactor: streamline EditReservationModal layout and enhance accessibility features
+[33mf323ef8[m refactor: improve layout and accessibility in AvailabilityCalendar and EditReservationModal
+[33m2d0d0ed[m refactor: implement SelectField and FieldLabel components for improved form structure and accessibility
+[33m685153f[m fix: enhance security by validating user identity from Bearer token in reservation editing
+[33m3fd57aa[m refactor: enhance layout and accessibility in NotificationsModal
+[33m45b6d9f[m refactor: improve layout and accessibility in InstrumentDetailModal
+[33m735ea2c[m Refactor code structure for improved readability and maintainability
+[33m1a6051a[m Implement code changes to enhance functionality and improve performance
+[33m7d89b41[m fix: improve UI consistency and accessibility in UserDetailModal
+[33ma2a974d[m feat: add ESC key functionality to close modals and enhance approvals UI
+[33m6f21194[m fixed memebr table
+[33mf3189af[m feat: implement mobile navigation for admin portal
+[33ma33a064[m added rejection button
+[33mdc80cb0[m enhanced UI for tables and user profiles
+[33m96ed441[m added clickable whatsapp
+[33m211a938[m feat: add full-day reservation support
+[33m5bd1ee1[m feat: auto-approve admin reservations and handle conflicts
+[33m860a514[m Merge remote-tracking branch 'origin/main' into production
+[33md27d227[m Merge branch 'main' of https://github.com/Andrew417/Instrument-Reservation-System
+[33m76e396a[m added note field, also fixed overflow in reservation card
+[33m3f42df8[m added note field, also fixed overflow in reservation card
+[33m94dc4ac[m feat: add support for reservation notes
+[33m82d9441[m Merge remote-tracking branch 'origin/local-dev' into production
+[33m6f71174[m fixed payement for only users apears
+[33m1d26dd4[m force production rebuild
+[33m96b4e18[m Trigger Vercel build
+[33m35179bd[m fixed payment
+[33m12d9045[m musician name added
+[33m69ea8bf[m any superadmin rececives emails
+[33m7d6e421[m reduced UI gaps
+[33m5da512d[m fixed some migration problems
+[33m630e8ca[m Merge branch 'main' of https://github.com/Andrew417/Instrument-Reservation-System
+[33m6e6c697[m feat: implement modal stacking and user profile navigation with error handling
+[33mfd95c00[m feat: implement modal stacking and user profile navigation with error handling
+[33mecec2a7[m feat: add no-show tracking and expired status
+[33mdce5744[m fixed hard limits now saved
+[33m0da5c5d[m cleaned up code
+[33mb3220c8[m fixed API router calls
+[33m2225b5a[m add api call
+[33mc1757da[m[33m ([m[1;33mtag: [m[1;33mV1.1[m[33m)[m Merge branch 'local-dev' of https://github.com/Andrew417/Instrument-Reservation-System into local-dev
+[33m198d393[m  reservation detail translated  to arabic
+[33mae72d1c[m  reservation detail translated  to arabic
+[33m3b40a56[m added admin name and phone number
+[33m5f466a5[m made it as with
+[33m545e012[m json types ar en files asserted
+[33mc5f4bef[m fixed ts to js
+[33m106b839[m added arbic feature + export to csv/xlsx + reply chats
