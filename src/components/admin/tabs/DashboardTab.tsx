@@ -1,7 +1,22 @@
-import React from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { RefreshCw, CalendarDays, Shield } from "lucide-react";
+import {
+  RefreshCw,
+  CalendarDays,
+  Shield,
+  Loader2,
+  Fingerprint,
+  KeyRound,
+  Timer,
+  UserCheck,
+  KeySquare,
+} from "lucide-react";
 import { getStatusColor } from "../../../lib/status-colors";
+import { adminFetch } from "../../../lib/auth-helpers";
+import { parseJsonSafe } from "../../../lib/safe-fetch";
+import { getDoorAccessBadgeDescriptor } from "../../../lib/door-access";
+import { getCairoEpochMs } from "../../../lib/date-utils";
+import type { ConfirmModalState } from "../AdminConfirmModal";
 import {
   ReservationFiltersPopover,
   ActiveFiltersBar,
@@ -19,7 +34,9 @@ export interface DashboardTabProps {
   showDashboardFilters: boolean;
   setShowDashboardFilters: React.Dispatch<React.SetStateAction<boolean>>;
   dashboardFilters: ReservationFilterState;
-  setDashboardFilters: React.Dispatch<React.SetStateAction<ReservationFilterState>>;
+  setDashboardFilters: React.Dispatch<
+    React.SetStateAction<ReservationFilterState>
+  >;
   dashboardFilterOptions: any;
   getRowOwnerName: (r: any) => string;
   isAr: boolean;
@@ -37,6 +54,11 @@ export interface DashboardTabProps {
   ) => void;
   isReservationAdminBooked: (r: any) => boolean;
   getAdminDisplayName: (r: any) => string;
+  isRoomServant?: boolean;
+  currentStaffId?: string | null;
+  onDoorDutyUpdated?: () => Promise<void> | void;
+  onRequestConfirm?: (modal: ConfirmModalState | null) => void;
+  onErrorNotice?: (message: string) => void;
 }
 
 export const DashboardTab: React.FC<DashboardTabProps> = ({
@@ -63,39 +85,350 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   onOpenReservationDetail,
   isReservationAdminBooked,
   getAdminDisplayName,
+  isRoomServant = false,
+  currentStaffId = null,
+  onDoorDutyUpdated,
+  onRequestConfirm,
+  onErrorNotice,
 }) => {
   const { t } = useTranslation();
+  const [savingDutyKey, setSavingDutyKey] = useState<string | null>(null);
+  const [dutyPopoverRowId, setDutyPopoverRowId] = useState<string | null>(null);
+  const [dutyStateOverrides, setDutyStateOverrides] = useState<
+    Record<string, Record<string, unknown>>
+  >({});
+  const canOpenRowDetail = Boolean(onOpenReservationDetail) && !isRoomServant;
+
+  const isRowEnded = (r: any): boolean => {
+    const endMs = getCairoEpochMs(r.end_time ?? r.endTime);
+    return endMs !== null && endMs <= Date.now();
+  };
+
+  const isDutyEligible = (r: any): boolean =>
+    Boolean(currentStaffId) &&
+    (r.status === "approved" || r.status === "ongoing") &&
+    !isRowEnded(r);
+
+  const isRowInteractive = (r: any): boolean =>
+    isRoomServant ? isDutyEligible(r) : canOpenRowDetail;
+
+  const getDutyRow = (r: any) => ({ ...r, ...dutyStateOverrides[r.id] });
+
+  const executeRowDuty = async (
+    reservationId: string,
+    dutyRole: "open" | "close",
+    action: "volunteer" | "release",
+  ): Promise<boolean> => {
+    const key = `${reservationId}:${dutyRole}`;
+    setSavingDutyKey(key);
+    try {
+      const res = await adminFetch(`/reservations/${reservationId}/door-duty`, {
+        method: "PUT",
+        body: JSON.stringify({
+          roles: [dutyRole],
+          action,
+          scope: "single",
+        }),
+      });
+      const parsed = await parseJsonSafe<{
+        success?: boolean;
+        error?: string;
+        doorAccessType?: string | null;
+        doorAccessSet?: boolean;
+        doorOpenerId?: string | null;
+        doorOpenerName?: string | null;
+        doorCloserId?: string | null;
+        doorCloserName?: string | null;
+      }>(res);
+      if (!parsed.ok || !parsed.data?.success) {
+        console.log("[duty] save failed", { status: res.status, parsed });
+        onErrorNotice?.(
+          parsed.data?.error || t("roomAccess.errors.dutySaveFailed"),
+        );
+        return false;
+      }
+      const { success: _success, error: _error, ...savedDutyState } = parsed.data;
+      setDutyStateOverrides((previous) => ({
+        ...previous,
+        [reservationId]: savedDutyState,
+      }));
+      await onDoorDutyUpdated?.();
+      return true;
+    } catch {
+      onErrorNotice?.(t("roomAccess.errors.dutySaveFailed"));
+      return false;
+    } finally {
+      setSavingDutyKey(null);
+    }
+  };
+
+  const handleRowClick = (r: any) => {
+    if (isRoomServant) {
+      if (isDutyEligible(r)) {
+        setDutyPopoverRowId((prev) => (prev === r.id ? null : r.id));
+      }
+      return;
+    }
+    onOpenReservationDetail?.(r.id, { expandAccess: true });
+  };
+
+  const handleToggleDashboardDuty = (r: any, dutyRole: "open" | "close") => {
+    const dutyRow = getDutyRow(r);
+    console.log("[duty] toggle", {
+      id: dutyRow.id,
+      dutyRole,
+      currentStaffId,
+      savingDutyKey,
+    });
+    if (!currentStaffId || savingDutyKey) return;
+
+    const isAccessSetForRow = Boolean(dutyRow.doorAccessSet);
+    const isOpenerAssigned =
+      dutyRow.doorAccessType === "opener" &&
+      isAccessSetForRow &&
+      Boolean(dutyRow.doorOpenerId);
+    const isMyOpen =
+      isOpenerAssigned && dutyRow.doorOpenerId === currentStaffId;
+    const isCloserAssigned = Boolean(
+      dutyRow.doorCloserId && dutyRow.doorCloserName,
+    );
+    const isMyClose =
+      isCloserAssigned && dutyRow.doorCloserId === currentStaffId;
+
+    if (dutyRole === "open") {
+      if (isMyOpen) {
+        void executeRowDuty(dutyRow.id, "open", "release");
+        return;
+      }
+      if (isRoomServant) {
+        void executeRowDuty(dutyRow.id, "open", "volunteer");
+        return;
+      }
+      // Admin / Super Admin
+      if (isOpenerAssigned) {
+        const confirmState: ConfirmModalState = {
+          isOpen: true,
+          title: t("roomAccess.duty.confirmUntickOpenTitle"),
+          description: t("roomAccess.duty.confirmUntickOpenDesc", {
+            name: dutyRow.doorOpenerName || t("common.admin"),
+          }),
+          confirmLabel: t("roomAccess.duty.confirmUntickBtn"),
+          isDestructive: true,
+          onConfirm: async () => {
+            const ok = await executeRowDuty(dutyRow.id, "open", "release");
+            if (ok) onRequestConfirm?.(null);
+          },
+        };
+        if (onRequestConfirm) {
+          onRequestConfirm(confirmState);
+        } else {
+          void executeRowDuty(dutyRow.id, "open", "release");
+        }
+        return;
+      }
+      if (isAccessSetForRow) {
+        const confirmState: ConfirmModalState = {
+          isOpen: true,
+          title: t("roomAccess.duty.confirmReplaceAccessTitle"),
+          description: t("roomAccess.duty.confirmReplaceAccessDesc"),
+          confirmLabel: t("roomAccess.duty.confirmReplaceBtn"),
+          isDestructive: false,
+          onConfirm: async () => {
+            const ok = await executeRowDuty(r.id, "open", "volunteer");
+            if (ok) onRequestConfirm?.(null);
+          },
+        };
+        if (onRequestConfirm) {
+          onRequestConfirm(confirmState);
+        } else {
+          void executeRowDuty(dutyRow.id, "open", "volunteer");
+        }
+        return;
+      }
+      void executeRowDuty(dutyRow.id, "open", "volunteer");
+      return;
+    }
+
+    // dutyRole === "close"
+    if (isMyClose) {
+      void executeRowDuty(dutyRow.id, "close", "release");
+      return;
+    }
+    if (isRoomServant) {
+      if (!isCloserAssigned) {
+        void executeRowDuty(dutyRow.id, "close", "volunteer");
+      }
+      return;
+    }
+    // Admin / Super Admin unticking someone else's closer tick
+    if (isCloserAssigned) {
+      const confirmState: ConfirmModalState = {
+        isOpen: true,
+        title: t("roomAccess.duty.confirmUntickCloseTitle"),
+        description: t("roomAccess.duty.confirmUntickCloseDesc", {
+          name: dutyRow.doorCloserName || t("common.admin"),
+        }),
+        confirmLabel: t("roomAccess.duty.confirmUntickBtn"),
+        isDestructive: true,
+        onConfirm: async () => {
+          const ok = await executeRowDuty(dutyRow.id, "close", "release");
+          if (ok) onRequestConfirm?.(null);
+        },
+      };
+      if (onRequestConfirm) {
+        onRequestConfirm(confirmState);
+      } else {
+        void executeRowDuty(dutyRow.id, "close", "release");
+      }
+      return;
+    }
+    void executeRowDuty(dutyRow.id, "close", "volunteer");
+  };
 
   const renderDoorAccessBadge = (r: any) => {
-    if (r.status !== "approved" && r.status !== "ongoing") {
+    const descriptor = getDoorAccessBadgeDescriptor(getDutyRow(r));
+    if (!descriptor) {
       return null;
     }
 
-    const isSet = Boolean(r.doorAccessSet);
+    const isSet = descriptor.tone === "green";
     const accessType = r.doorAccessType;
 
-    let label: string;
-    if (isSet && accessType === "fingerprint") {
-      label = t("roomAccess.badge.fingerprint");
-    } else if (isSet && accessType === "passcode") {
-      label = t("roomAccess.badge.passcode");
-    } else if (isSet && accessType === "temp_code") {
-      label = t("roomAccess.badge.tempCode");
-    } else {
-      label = t("roomAccess.badge.unset");
-    }
+    const AccessIcon = !isSet
+      ? KeySquare
+      : accessType === "fingerprint"
+        ? Fingerprint
+        : accessType === "passcode"
+          ? KeyRound
+          : accessType === "temp_code"
+            ? Timer
+            : accessType === "opener"
+              ? UserCheck
+              : KeySquare;
 
     return (
       <span
-        data-door-access-badge={isSet ? accessType || "set" : "unset"}
-        className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap border ${
-          isSet
-            ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-            : "bg-amber-50 text-amber-800 border-amber-200"
-        }`}
+        data-door-access-badge-group={r.id}
+        className="flex flex-col items-end gap-0.5"
       >
-        {label}
+        <span
+          data-door-access-badge={isSet ? accessType || "set" : "unset"}
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap border ${
+            isSet
+              ? "bg-sky-50 text-sky-800 border-sky-200"
+              : "bg-amber-50 text-amber-800 border-amber-200"
+          }`}
+        >
+          <AccessIcon className="w-3 h-3 shrink-0" aria-hidden="true" />
+          <span>{t(descriptor.primaryKey, descriptor.primaryParams)}</span>
+        </span>
+        {descriptor.closerKey && (
+          <span
+            data-door-closer-badge={r.doorCloserId || "set"}
+            className="px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap border bg-stone-100 text-stone-700 border-stone-200"
+          >
+            {t(descriptor.closerKey, descriptor.closerParams)}
+          </span>
+        )}
       </span>
+    );
+  };
+
+  const renderDutyPopover = (r: any) => {
+    if (!isDutyEligible(r)) {
+      return null;
+    }
+
+    const dutyRow = getDutyRow(r);
+    const isAccessSetForRow = Boolean(dutyRow.doorAccessSet);
+    const isOpenerAssigned =
+      dutyRow.doorAccessType === "opener" &&
+      Boolean(dutyRow.doorAccessSet) &&
+      Boolean(dutyRow.doorOpenerId);
+    const isMyOpen =
+      isOpenerAssigned && dutyRow.doorOpenerId === currentStaffId;
+    const isCloserAssigned = Boolean(
+      dutyRow.doorCloserId && dutyRow.doorCloserName,
+    );
+    const isMyClose =
+      isCloserAssigned && dutyRow.doorCloserId === currentStaffId;
+
+    const openDisabled =
+      Boolean(savingDutyKey) ||
+      (isRoomServant && isAccessSetForRow && !isMyOpen);
+    const closeDisabled =
+      Boolean(savingDutyKey) ||
+      (isRoomServant && isCloserAssigned && !isMyClose);
+
+    const isSavingOpen = savingDutyKey === `${r.id}:open`;
+    const isSavingClose = savingDutyKey === `${r.id}:close`;
+
+    return (
+      <div
+        data-duty-popover={r.id}
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+        className="absolute right-2 top-full z-30 mt-1 w-56 rounded-xl border border-stone-200 bg-white shadow-lg p-3 space-y-2"
+      >
+        <div className="text-[10px] font-bold text-stone-500 uppercase tracking-wide">
+          {t("roomAccess.duty.popoverTitle", { defaultValue: "Door duty" })}
+        </div>
+
+        <label
+          data-testid={`dashboard-open-label-${r.id}`}
+          className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-[11px] font-semibold select-none ${
+            openDisabled
+              ? "border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed"
+              : "border-stone-200 bg-white text-stone-700 cursor-pointer hover:border-amber-400 hover:bg-amber-50"
+          }`}
+        >
+          <input
+            type="checkbox"
+            data-testid={`dashboard-open-checkbox-${r.id}`}
+            checked={isOpenerAssigned}
+            disabled={openDisabled}
+            onChange={() => handleToggleDashboardDuty(dutyRow, "open")}
+            className="h-3.5 w-3.5 rounded border-stone-300 accent-amber-800 cursor-pointer disabled:cursor-not-allowed"
+          />
+          <span className="flex-1">{t("roomAccess.duty.willOpen")}</span>
+          {isSavingOpen && (
+            <Loader2 className="w-3 h-3 animate-spin text-amber-800 shrink-0" />
+          )}
+        </label>
+
+        <label
+          data-testid={`dashboard-close-label-${r.id}`}
+          className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-[11px] font-semibold select-none ${
+            closeDisabled
+              ? "border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed"
+              : "border-stone-200 bg-white text-stone-700 cursor-pointer hover:border-amber-400 hover:bg-amber-50"
+          }`}
+        >
+          <input
+            type="checkbox"
+            data-testid={`dashboard-close-checkbox-${r.id}`}
+            checked={isCloserAssigned}
+            disabled={closeDisabled}
+            onChange={() => handleToggleDashboardDuty(dutyRow, "close")}
+            className="h-3.5 w-3.5 rounded border-stone-300 accent-amber-800 cursor-pointer disabled:cursor-not-allowed"
+          />
+          <span className="flex-1">{t("roomAccess.duty.willClose")}</span>
+          {isSavingClose && (
+            <Loader2 className="w-3 h-3 animate-spin text-amber-800 shrink-0" />
+          )}
+        </label>
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setDutyPopoverRowId(null);
+          }}
+          className="w-full rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-bold py-1.5 transition cursor-pointer"
+        >
+          {t("common.done", { defaultValue: "Done" })}
+        </button>
+      </div>
     );
   };
 
@@ -157,39 +490,32 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   <div
                     key={r.id}
                     data-dashboard-row={r.id}
-                    role={onOpenReservationDetail ? "button" : undefined}
-                    tabIndex={onOpenReservationDetail ? 0 : undefined}
+                    role={isRowInteractive(r) ? "button" : undefined}
+                    tabIndex={isRowInteractive(r) ? 0 : undefined}
                     onClick={
-                      onOpenReservationDetail
-                        ? () =>
-                            onOpenReservationDetail(r.id, {
-                              expandAccess: true,
-                            })
-                        : undefined
+                      isRowInteractive(r) ? () => handleRowClick(r) : undefined
                     }
                     onKeyDown={
-                      onOpenReservationDetail
+                      isRowInteractive(r)
                         ? (e) => {
                             if (e.key === "Enter" || e.key === " ") {
                               e.preventDefault();
-                              onOpenReservationDetail(r.id, {
-                                expandAccess: true,
-                              });
+                              handleRowClick(r);
                             }
                           }
                         : undefined
                     }
-                    className={`flex items-start sm:items-center justify-between gap-2.5 p-3 rounded-xl border border-stone-200 bg-stone-50/50 transition ${
-                      onOpenReservationDetail
+                    className={`relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-2.5 py-1.5 rounded-xl border border-stone-200 bg-stone-50/50 transition ${
+                      isRowInteractive(r)
                         ? "cursor-pointer hover:border-amber-400 hover:bg-amber-50/40 hover:shadow-xs active:scale-[0.995] focus:outline-none focus:ring-2 focus:ring-amber-600/30"
                         : ""
                     }`}
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="font-semibold text-stone-900 text-xs truncate">
+                      <div className="font-semibold text-stone-900 text-xs truncate leading-tight">
                         {r.instrument_name} — {r.service_name}
                       </div>
-                      <div className="text-[11px] text-stone-500 flex items-center gap-1.5 flex-wrap">
+                      <div className="text-[10px] text-stone-500 flex items-center gap-1 flex-wrap leading-tight mt-0.5">
                         {isReservationAdminBooked(r) ? (
                           <span className="inline-flex items-center gap-1 font-bold text-amber-800">
                             <Shield className="w-3 h-3 text-amber-700 shrink-0" />
@@ -212,7 +538,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                         </span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 flex-wrap justify-end shrink-0 max-w-[52%] sm:max-w-none">
+                    {dutyPopoverRowId === r.id && renderDutyPopover(r)}
+                    <div className="flex flex-col items-end gap-0.5 shrink-0">
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${getStatusColor(
                           r.status,
@@ -354,39 +681,34 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                     <div
                       key={r.id}
                       data-dashboard-row={r.id}
-                      role={onOpenReservationDetail ? "button" : undefined}
-                      tabIndex={onOpenReservationDetail ? 0 : undefined}
+                      role={isRowInteractive(r) ? "button" : undefined}
+                      tabIndex={isRowInteractive(r) ? 0 : undefined}
                       onClick={
-                        onOpenReservationDetail
-                          ? () =>
-                              onOpenReservationDetail(r.id, {
-                                expandAccess: true,
-                              })
+                        isRowInteractive(r)
+                          ? () => handleRowClick(r)
                           : undefined
                       }
                       onKeyDown={
-                        onOpenReservationDetail
+                        isRowInteractive(r)
                           ? (e) => {
                               if (e.key === "Enter" || e.key === " ") {
                                 e.preventDefault();
-                                onOpenReservationDetail(r.id, {
-                                  expandAccess: true,
-                                });
+                                handleRowClick(r);
                               }
                             }
                           : undefined
                       }
-                      className={`flex items-start sm:items-center justify-between gap-2.5 p-3 rounded-xl border border-stone-200 bg-stone-50/50 transition ${
-                        onOpenReservationDetail
+                      className={`relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-2.5 py-1.5 rounded-xl border border-stone-200 bg-stone-50/50 transition ${
+                        isRowInteractive(r)
                           ? "cursor-pointer hover:border-amber-400 hover:bg-amber-50/40 hover:shadow-xs active:scale-[0.995] focus:outline-none focus:ring-2 focus:ring-amber-600/30"
                           : ""
                       }`}
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="font-semibold text-stone-900 text-xs truncate">
+                        <div className="font-semibold text-stone-900 text-xs truncate leading-tight">
                           {r.instrument_name} — {r.service_name}
                         </div>
-                        <div className="text-[11px] text-stone-500 flex items-center gap-1.5 flex-wrap">
+                        <div className="text-[10px] text-stone-500 flex items-center gap-1 flex-wrap leading-tight mt-0.5">
                           {isReservationAdminBooked(r) ? (
                             <span className="inline-flex items-center gap-1 font-bold text-amber-800">
                               <Shield className="w-3 h-3 text-amber-700 shrink-0" />
@@ -409,7 +731,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                           </span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-1.5 flex-wrap justify-end shrink-0 max-w-[52%] sm:max-w-none">
+                      {dutyPopoverRowId === r.id && renderDutyPopover(r)}
+                      <div className="flex flex-col items-end gap-0.5 shrink-0">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${getStatusColor(
                             r.status,
@@ -444,11 +767,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         ) : loadingPastReservations ? (
           <LoadingSpinner
             centered
-            label={
-              t("admin.dashboard.loadingPast", {
-                defaultValue: "Loading past schedule...",
-              })
-            }
+            label={t("admin.dashboard.loadingPast", {
+              defaultValue: "Loading past schedule...",
+            })}
           />
         ) : (
           renderGroupedSchedule(

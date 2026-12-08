@@ -1,0 +1,6 @@
+ALTER TABLE "reservations" DROP CONSTRAINT IF EXISTS "reservations_door_access_type_check";--> statement-breakpoint
+ALTER TABLE "reservations" ADD COLUMN IF NOT EXISTS "door_opener_admin_id" uuid;--> statement-breakpoint
+ALTER TABLE "reservations" ADD COLUMN IF NOT EXISTS "door_closer_admin_id" uuid;--> statement-breakpoint
+DO $$ BEGIN ALTER TABLE "reservations" ADD CONSTRAINT "reservations_door_opener_admin_id_admins_id_fk" FOREIGN KEY ("door_opener_admin_id") REFERENCES "public"."admins"("id") ON DELETE set null ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END $$;--> statement-breakpoint
+DO $$ BEGIN ALTER TABLE "reservations" ADD CONSTRAINT "reservations_door_closer_admin_id_admins_id_fk" FOREIGN KEY ("door_closer_admin_id") REFERENCES "public"."admins"("id") ON DELETE set null ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END $$;--> statement-breakpoint
+DO $$ BEGIN ALTER TABLE "reservations" ADD CONSTRAINT "reservations_door_access_type_check" CHECK ("reservations"."door_access_type" IN ('fingerprint', 'passcode', 'temp_code', 'opener')); EXCEPTION WHEN duplicate_object THEN NULL; END $$;

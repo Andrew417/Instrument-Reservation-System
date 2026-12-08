@@ -12,10 +12,13 @@ import {
   KeyRound,
   Loader2,
   Sparkles,
+  UserCheck,
 } from "lucide-react";
 import { adminFetch } from "../../lib/auth-helpers";
 import { parseJsonSafe } from "../../lib/safe-fetch";
+import { useAuth } from "../../contexts/AuthContext";
 import {
+  getDoorAccessBadgeDescriptor,
   getDoorAccessState,
   type DoorAccessDetail,
   type DoorAccessType,
@@ -30,6 +33,8 @@ import { AdminConfirmModal, type ConfirmModalState } from "./AdminConfirmModal";
 export interface RoomAccessReservationData {
   id: string;
   status: string;
+  end_time?: string | null;
+  endTime?: string | null;
   user_id?: string | null;
   user_name?: string | null;
   userName?: string | null;
@@ -38,6 +43,12 @@ export interface RoomAccessReservationData {
   musician_name?: string | null;
   musicianName?: string | null;
   series_id?: string | null;
+  doorAccessType?: string | null;
+  doorAccessSet?: boolean | null;
+  doorOpenerId?: string | null;
+  doorOpenerName?: string | null;
+  doorCloserId?: string | null;
+  doorCloserName?: string | null;
   doorAccess?: DoorAccessDetail | null;
 }
 
@@ -66,21 +77,28 @@ export const RoomAccessCard: React.FC<RoomAccessCardProps> = ({
   onChanged,
 }) => {
   const access = reservation.doorAccess ?? null;
+  const openerId = reservation.doorOpenerId ?? access?.openerId ?? null;
+  const openerName = reservation.doorOpenerName ?? access?.openerName ?? null;
   const doorAccessState = getDoorAccessState({
-    doorAccessType: access?.type ?? null,
+    doorAccessType: access?.type ?? reservation.doorAccessType ?? null,
     doorPasscodeId: access?.passcodeId ?? null,
     doorAccessMessage: access?.message ?? null,
     doorTempCode: access?.tempCode ?? null,
+    doorOpenerAdminId: openerId,
+    ...(openerId ? { doorOpenerName: openerName } : {}),
   });
+  const hasCloser = Boolean(
+    reservation.doorCloserId && reservation.doorCloserName,
+  );
 
   const canEditStatus =
     isEditable && EDITABLE_STATUSES.has(reservation.status);
 
   // Visibility matrix:
   // - Show editable on pending, approved, and ongoing reservations (even when unset)
-  // - Hide on read-only reservations when no access is set
-  // - Show read-only on finished reservations when access exists
-  if (!doorAccessState.isSet && !canEditStatus) {
+  // - Hide on read-only reservations when neither access nor closer exists
+  // - Show read-only on finished reservations when access or closer exists
+  if (!doorAccessState.isSet && !hasCloser && !canEditStatus) {
     return null;
   }
 
@@ -111,14 +129,23 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
   onChanged,
 }) => {
   const { t, i18n } = useTranslation();
+  const { profile } = useAuth();
+  const currentStaffId = profile?.id ?? null;
   const isRTL = i18n.language === "ar";
   const access = reservation.doorAccess ?? null;
+  const currentOpenerId = reservation.doorOpenerId ?? access?.openerId ?? null;
+  const currentOpenerName =
+    reservation.doorOpenerName ?? access?.openerName ?? null;
+  const currentCloserId = reservation.doorCloserId ?? null;
+  const currentCloserName = reservation.doorCloserName ?? null;
 
   const doorAccessState = getDoorAccessState({
-    doorAccessType: access?.type ?? null,
+    doorAccessType: access?.type ?? reservation.doorAccessType ?? null,
     doorPasscodeId: access?.passcodeId ?? null,
     doorAccessMessage: access?.message ?? null,
     doorTempCode: access?.tempCode ?? null,
+    doorOpenerAdminId: currentOpenerId,
+    ...(currentOpenerId ? { doorOpenerName: currentOpenerName } : {}),
   });
 
   const buildFingerprintDefault = (): string => {
@@ -178,16 +205,29 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
     updateLabel,
   } = useDoorPasscodes();
 
-  const canUseTempCode =
+  const endEpochMs = getCairoEpochMs(
+    reservation.end_time ?? reservation.endTime,
+  );
+  const isReservationEnded = endEpochMs !== null && endEpochMs <= Date.now();
+  const isApprovedOrOngoing =
     reservation.status === "approved" || reservation.status === "ongoing";
+  const canUseTempCode = isApprovedOrOngoing;
+  const canUseOpenerOrDuty = isApprovedOrOngoing && !isReservationEnded;
 
   // Sync local state when reservation changes or refreshes
   useEffect(() => {
     const nextState = getDoorAccessState({
-      doorAccessType: access?.type ?? null,
+      doorAccessType: access?.type ?? reservation.doorAccessType ?? null,
       doorPasscodeId: access?.passcodeId ?? null,
       doorAccessMessage: access?.message ?? null,
       doorTempCode: access?.tempCode ?? null,
+      doorOpenerAdminId: reservation.doorOpenerId ?? access?.openerId ?? null,
+      ...(reservation.doorOpenerId ?? access?.openerId
+        ? {
+            doorOpenerName:
+              reservation.doorOpenerName ?? access?.openerName ?? null,
+          }
+        : {}),
     });
     if (nextState.type) {
       if (!canUseTempCode && nextState.type === "temp_code") {
@@ -196,7 +236,9 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
         setSelectedType(nextState.type);
       }
     } else if (!canUseTempCode) {
-      setSelectedType((prev) => (prev === "temp_code" ? "fingerprint" : prev));
+      setSelectedType((prev) =>
+        prev === "temp_code" || prev === "opener" ? "fingerprint" : prev,
+      );
     }
     if (access?.type === "fingerprint" && access.message) {
       setFingerprintText(access.message);
@@ -221,16 +263,28 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
     access?.passcodeId,
     access?.message,
     access?.tempCode,
+    reservation.doorAccessType,
+    reservation.doorOpenerId,
+    reservation.doorOpenerName,
+    reservation.doorCloserId,
+    reservation.doorCloserName,
     i18n.language,
   ]);
 
   // Reset expand state when navigating to a different reservation
   useEffect(() => {
     const nextState = getDoorAccessState({
-      doorAccessType: access?.type ?? null,
+      doorAccessType: access?.type ?? reservation.doorAccessType ?? null,
       doorPasscodeId: access?.passcodeId ?? null,
       doorAccessMessage: access?.message ?? null,
       doorTempCode: access?.tempCode ?? null,
+      doorOpenerAdminId: reservation.doorOpenerId ?? access?.openerId ?? null,
+      ...(reservation.doorOpenerId ?? access?.openerId
+        ? {
+            doorOpenerName:
+              reservation.doorOpenerName ?? access?.openerName ?? null,
+          }
+        : {}),
     });
     isFingerprintDirtyRef.current = false;
     setIsExpanded(initiallyExpanded ?? (isEditable && !nextState.isSet));
@@ -264,12 +318,19 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
     if (!reservation.series_id) return 0;
     const nowMs = Date.now();
     return seriesOccurrences.filter((occ) => {
+      if (
+        selectedType === "opener" &&
+        occ.status !== "approved" &&
+        occ.status !== "ongoing"
+      ) {
+        return false;
+      }
       if (!EDITABLE_STATUSES.has(occ.status)) return false;
       const rawEnd = occ.end_time || occ.endTime;
       const endMs = getCairoEpochMs(rawEnd);
       return endMs !== null && endMs > nowMs;
     }).length;
-  }, [reservation.series_id, seriesOccurrences]);
+  }, [reservation.series_id, seriesOccurrences, selectedType]);
 
   const showSeriesScopeToggle =
     isEditable &&
@@ -373,6 +434,7 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
         await reloadPasscodes();
       }
       await onChanged();
+      window.dispatchEvent(new CustomEvent("door-access:updated"));
       setIsChoosingPasscode(false);
       triggerSavedFeedback();
       return true;
@@ -383,6 +445,256 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
       setIsSaving(false);
       setSavingTarget(null);
     }
+  };
+
+  const executeDutyRequest = async (
+    payload: {
+      roles: ("open" | "close")[];
+      action: "volunteer" | "release";
+      scope: "single" | "series";
+    },
+    targetKey: string,
+  ): Promise<boolean> => {
+    setIsSaving(true);
+    setSavingTarget(targetKey);
+    setErrorMsg(null);
+    clearActionError();
+
+    try {
+      const res = await adminFetch(
+        `/reservations/${reservation.id}/door-duty`,
+        {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        },
+      );
+      const parsed = await parseJsonSafe<{
+        success?: boolean;
+        error?: string;
+      }>(res);
+
+      if (!parsed.ok || !parsed.data?.success) {
+        setErrorMsg(parsed.data?.error || t("roomAccess.errors.dutySaveFailed"));
+        return false;
+      }
+
+      if (access?.type === "passcode" && payload.roles.includes("open")) {
+        await reloadPasscodes();
+      }
+      await onChanged();
+      window.dispatchEvent(new CustomEvent("door-access:updated"));
+      triggerSavedFeedback();
+      return true;
+    } catch {
+      setErrorMsg(t("roomAccess.errors.dutySaveFailed"));
+      return false;
+    } finally {
+      setIsSaving(false);
+      setSavingTarget(null);
+    }
+  };
+
+  const handleOpenerCheckboxToggle = () => {
+    if (isSaving) return;
+    const isSomeoneOpener =
+      doorAccessState.type === "opener" &&
+      doorAccessState.isSet &&
+      Boolean(currentOpenerId);
+    const isMyOpen =
+      isSomeoneOpener &&
+      Boolean(currentStaffId) &&
+      currentOpenerId === currentStaffId;
+
+    if (isMyOpen) {
+      if (effectiveScope === "series") {
+        setConfirmModal({
+          isOpen: true,
+          title: t("roomAccess.duty.confirmUntickOpenTitle"),
+          description: t("roomAccess.duty.confirmUntickOpenSeriesDesc", {
+            name: currentOpenerName || t("common.admin"),
+          }),
+          confirmLabel: t("roomAccess.duty.confirmUntickBtn"),
+          isDestructive: true,
+          onConfirm: async () => {
+            const ok = await executeDutyRequest(
+              { roles: ["open"], action: "release", scope: "series" },
+              "duty-open",
+            );
+            if (ok) setConfirmModal(null);
+          },
+        });
+        return;
+      }
+      void executeDutyRequest(
+        { roles: ["open"], action: "release", scope: "single" },
+        "duty-open",
+      );
+      return;
+    }
+
+    if (isSomeoneOpener) {
+      // Admin unticking another staff member's opening duty requires confirmation
+      setConfirmModal({
+        isOpen: true,
+        title: t("roomAccess.duty.confirmUntickOpenTitle"),
+        description:
+          effectiveScope === "series"
+            ? t("roomAccess.duty.confirmUntickOpenSeriesDesc", {
+                name: currentOpenerName || t("common.admin"),
+              })
+            : t("roomAccess.duty.confirmUntickOpenDesc", {
+                name: currentOpenerName || t("common.admin"),
+              }),
+        confirmLabel: t("roomAccess.duty.confirmUntickBtn"),
+        isDestructive: true,
+        onConfirm: async () => {
+          const ok = await executeDutyRequest(
+            { roles: ["open"], action: "release", scope: effectiveScope },
+            "duty-open",
+          );
+          if (ok) setConfirmModal(null);
+        },
+      });
+      return;
+    }
+
+    if (!canUseOpenerOrDuty) return;
+
+    if (doorAccessState.isSet && doorAccessState.type !== "opener") {
+      setConfirmModal({
+        isOpen: true,
+        title: t("roomAccess.duty.confirmReplaceAccessTitle"),
+        description: t("roomAccess.duty.confirmReplaceAccessDesc"),
+        confirmLabel: t("roomAccess.duty.confirmReplaceBtn"),
+        isDestructive: false,
+        onConfirm: async () => {
+          const ok = await executeDutyRequest(
+            { roles: ["open"], action: "volunteer", scope: effectiveScope },
+            "duty-open",
+          );
+          if (ok) setConfirmModal(null);
+        },
+      });
+      return;
+    }
+
+    void executeDutyRequest(
+      { roles: ["open"], action: "volunteer", scope: effectiveScope },
+      "duty-open",
+    );
+  };
+
+  const handleTakeOverOpen = () => {
+    if (isSaving || !canUseOpenerOrDuty) return;
+    setConfirmModal({
+      isOpen: true,
+      title: t("roomAccess.duty.confirmReplaceAccessTitle"),
+      description: t("roomAccess.duty.confirmReplaceOpenerDesc", {
+        name: currentOpenerName || t("common.admin"),
+      }),
+      confirmLabel: t("roomAccess.duty.confirmReplaceBtn"),
+      isDestructive: false,
+      onConfirm: async () => {
+        const ok = await executeDutyRequest(
+          { roles: ["open"], action: "volunteer", scope: effectiveScope },
+          "duty-open",
+        );
+        if (ok) setConfirmModal(null);
+      },
+    });
+  };
+
+  const handleCloserCheckboxToggle = () => {
+    if (isSaving) return;
+    const closerDutyScope: "single" | "series" = showSeriesScopeToggle
+      ? effectiveScope
+      : "single";
+    const isSomeoneClosing = Boolean(currentCloserId && currentCloserName);
+    const isMyClose =
+      isSomeoneClosing &&
+      Boolean(currentStaffId) &&
+      currentCloserId === currentStaffId;
+
+    if (isMyClose) {
+      if (closerDutyScope === "series") {
+        setConfirmModal({
+          isOpen: true,
+          title: t("roomAccess.duty.confirmUntickCloseTitle"),
+          description: t("roomAccess.duty.confirmUntickCloseSeriesDesc", {
+            name: currentCloserName || t("common.admin"),
+          }),
+          confirmLabel: t("roomAccess.duty.confirmUntickBtn"),
+          isDestructive: true,
+          onConfirm: async () => {
+            const ok = await executeDutyRequest(
+              { roles: ["close"], action: "release", scope: "series" },
+              "duty-close",
+            );
+            if (ok) setConfirmModal(null);
+          },
+        });
+        return;
+      }
+      void executeDutyRequest(
+        { roles: ["close"], action: "release", scope: "single" },
+        "duty-close",
+      );
+      return;
+    }
+
+    if (isSomeoneClosing) {
+      setConfirmModal({
+        isOpen: true,
+        title: t("roomAccess.duty.confirmUntickCloseTitle"),
+        description:
+          closerDutyScope === "series"
+            ? t("roomAccess.duty.confirmUntickCloseSeriesDesc", {
+                name: currentCloserName || t("common.admin"),
+              })
+            : t("roomAccess.duty.confirmUntickCloseDesc", {
+                name: currentCloserName || t("common.admin"),
+              }),
+        confirmLabel: t("roomAccess.duty.confirmUntickBtn"),
+        isDestructive: true,
+        onConfirm: async () => {
+          const ok = await executeDutyRequest(
+            { roles: ["close"], action: "release", scope: closerDutyScope },
+            "duty-close",
+          );
+          if (ok) setConfirmModal(null);
+        },
+      });
+      return;
+    }
+
+    if (!canUseOpenerOrDuty) return;
+    void executeDutyRequest(
+      { roles: ["close"], action: "volunteer", scope: closerDutyScope },
+      "duty-close",
+    );
+  };
+
+  const handleTakeOverClose = () => {
+    if (isSaving || !canUseOpenerOrDuty) return;
+    const closerDutyScope: "single" | "series" = showSeriesScopeToggle
+      ? effectiveScope
+      : "single";
+    setConfirmModal({
+      isOpen: true,
+      title: t("roomAccess.duty.takeOverClose"),
+      description: t("roomAccess.duty.confirmReplaceCloserDesc", {
+        name: currentCloserName || t("common.admin"),
+      }),
+      confirmLabel: t("roomAccess.duty.confirmReplaceBtn"),
+      isDestructive: false,
+      onConfirm: async () => {
+        const ok = await executeDutyRequest(
+          { roles: ["close"], action: "volunteer", scope: closerDutyScope },
+          "duty-close",
+        );
+        if (ok) setConfirmModal(null);
+      },
+    });
   };
 
   const handleSaveFingerprint = async () => {
@@ -462,6 +774,21 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
     void executeSaveRequest({ type: null, scope: "single" }, "clear");
   };
 
+  const badgeDescriptor = getDoorAccessBadgeDescriptor({
+    status:
+      reservation.status === "approved" || reservation.status === "ongoing"
+        ? reservation.status
+        : "approved",
+    doorAccessType: doorAccessState.type,
+    doorPasscodeId: access?.passcodeId ?? null,
+    doorAccessMessage: access?.message ?? null,
+    doorTempCode: access?.tempCode ?? null,
+    doorOpenerAdminId: currentOpenerId,
+    ...(currentOpenerId ? { doorOpenerName: currentOpenerName } : {}),
+    doorCloserAdminId: currentCloserId,
+    ...(currentCloserId ? { doorCloserName: currentCloserName } : {}),
+  });
+
   const statusPillLabel = (() => {
     if (!doorAccessState.isSet) {
       return t("roomAccess.status.unset");
@@ -475,6 +802,9 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
             slot: assignedPasscode.slotNumber,
           })
         : t("roomAccess.status.passcode");
+    }
+    if (doorAccessState.type === "opener" && badgeDescriptor) {
+      return t(badgeDescriptor.primaryKey, badgeDescriptor.primaryParams);
     }
     return t("roomAccess.status.tempCode");
   })();
@@ -501,7 +831,7 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
             {savedNotice && (
               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 animate-in fade-in duration-150">
                 <CheckCircle2 className="w-3 h-3 shrink-0" />
@@ -519,6 +849,12 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
               {statusPillLabel}
             </span>
 
+            {badgeDescriptor?.closerKey && (
+              <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold border bg-stone-100 text-stone-700 border-stone-200">
+                {t(badgeDescriptor.closerKey, badgeDescriptor.closerParams)}
+              </span>
+            )}
+
             <ChevronRight
               className={`w-3.5 h-3.5 text-stone-400 transition-transform ${
                 isExpanded ? "rotate-90" : isRTL ? "rotate-180" : ""
@@ -531,20 +867,20 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
           <div className="space-y-2.5 animate-in fade-in duration-150">
             {/* Read-only view for finished reservations */}
             {!isEditable ? (
-              <div className="rounded-xl bg-stone-50 border border-stone-200 p-2.5 space-y-1.5 text-[11px] sm:text-xs">
+              <div className="rounded-xl bg-stone-50 border border-stone-200 p-2.5 space-y-2 text-[11px] sm:text-xs">
                 {doorAccessState.type === "fingerprint" && (
-                  <>
+                  <div className="space-y-1">
                     <div className="text-[10px] font-bold uppercase tracking-wide text-stone-500">
                       {t("roomAccess.readOnly.fingerprintLabel")}
                     </div>
                     <p className="text-stone-900 whitespace-pre-wrap break-words leading-relaxed">
                       {access?.message}
                     </p>
-                  </>
+                  </div>
                 )}
 
                 {doorAccessState.type === "passcode" && (
-                  <>
+                  <div className="space-y-1">
                     <div className="text-[10px] font-bold uppercase tracking-wide text-stone-500">
                       {t("roomAccess.readOnly.passcodeLabel")}
                     </div>
@@ -576,11 +912,11 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
                         {t("roomAccess.status.passcode")}
                       </span>
                     )}
-                  </>
+                  </div>
                 )}
 
                 {doorAccessState.type === "temp_code" && (
-                  <>
+                  <div className="space-y-1">
                     <div className="text-[10px] font-bold uppercase tracking-wide text-stone-500">
                       {t("roomAccess.readOnly.tempCodeLabel")}
                     </div>
@@ -593,7 +929,29 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
                     <p className="text-[10px] text-stone-500 leading-relaxed">
                       {t("roomAccess.tempOnceNote")}
                     </p>
-                  </>
+                  </div>
+                )}
+
+                {doorAccessState.type === "opener" && currentOpenerName && (
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wide text-stone-500">
+                      {t("roomAccess.readOnly.openerLabel")}
+                    </div>
+                    <div className="text-stone-900 font-semibold">
+                      {currentOpenerName}
+                    </div>
+                  </div>
+                )}
+
+                {currentCloserName && (
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wide text-stone-500">
+                      {t("roomAccess.readOnly.closerLabel")}
+                    </div>
+                    <div className="text-stone-900 font-semibold">
+                      {currentCloserName}
+                    </div>
+                  </div>
                 )}
               </div>
             ) : (
@@ -647,9 +1005,9 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
                   </div>
                 )}
 
-                {/* 3-option segmented type picker */}
+                {/* 4-option segmented type picker */}
                 <div className="space-y-1">
-                  <div className="grid grid-cols-3 gap-1.5 bg-stone-100 p-1 rounded-xl border border-stone-200">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-stone-100 p-1 rounded-xl border border-stone-200">
                     {(
                       [
                         {
@@ -670,6 +1028,15 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
                           Icon: Hash,
                           allowed: canUseTempCode,
                         },
+                        {
+                          key: "opener" as const,
+                          label: t("roomAccess.types.opener"),
+                          Icon: UserCheck,
+                          allowed:
+                            canUseOpenerOrDuty ||
+                            (doorAccessState.type === "opener" &&
+                              Boolean(currentOpenerId)),
+                        },
                       ] as const
                     ).map(({ key, label, Icon, allowed }) => {
                       const active = selectedType === key;
@@ -677,6 +1044,7 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
                         <button
                           key={key}
                           type="button"
+                          data-testid={`room-access-tab-${key}`}
                           onClick={() => {
                             if (!allowed) return;
                             setSelectedType(key);
@@ -691,7 +1059,9 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
                           disabled={isSaving || !allowed}
                           title={
                             !allowed
-                              ? t("roomAccess.tempCodeApprovedOnly")
+                              ? isReservationEnded
+                                ? t("roomAccess.duty.endedNote")
+                                : t("roomAccess.tempCodeApprovedOnly")
                               : undefined
                           }
                           className={`py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition ${
@@ -710,7 +1080,7 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
                   </div>
                   {!canUseTempCode && (
                     <p className="text-[10px] text-stone-500 px-1">
-                      {t("roomAccess.tempCodeApprovedOnly")}
+                      {t("roomAccess.duty.approvedOnly")}
                     </p>
                   )}
                 </div>
@@ -1102,6 +1472,151 @@ const RoomAccessCardInner: React.FC<RoomAccessCardInnerProps> = ({
                     )}
                   </div>
                 )}
+
+                {/* Panel D: I will open */}
+                {selectedType === "opener" && (
+                  <div className="space-y-2 rounded-xl bg-stone-50 border border-stone-200 p-2.5">
+                    {(() => {
+                      const isSomeoneOpener =
+                        doorAccessState.type === "opener" &&
+                        doorAccessState.isSet &&
+                        Boolean(currentOpenerId);
+                      const isMyOpen =
+                        isSomeoneOpener &&
+                        Boolean(currentStaffId) &&
+                        currentOpenerId === currentStaffId;
+                      const canToggleOpen = isSomeoneOpener || canUseOpenerOrDuty;
+
+                      return (
+                        <>
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <label
+                              className={`inline-flex items-center gap-2 text-xs font-bold ${
+                                !canToggleOpen || isSaving
+                                  ? "text-stone-400 cursor-not-allowed"
+                                  : "text-stone-900 cursor-pointer"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                data-testid="card-open-checkbox"
+                                checked={isSomeoneOpener}
+                                disabled={!canToggleOpen || isSaving}
+                                onChange={handleOpenerCheckboxToggle}
+                                className="h-4 w-4 rounded border-stone-300 text-amber-800 focus:ring-amber-800/40 accent-amber-800 cursor-pointer disabled:cursor-not-allowed"
+                              />
+                              <span>{t("roomAccess.duty.willOpen")}</span>
+                              {savingTarget === "duty-open" && (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-800 shrink-0" />
+                              )}
+                            </label>
+
+                            {isSomeoneOpener && !isMyOpen && (
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-[11px] font-semibold text-emerald-800">
+                                  {t("roomAccess.duty.currentlyOpening", {
+                                    name: currentOpenerName,
+                                  })}
+                                </span>
+                                {canUseOpenerOrDuty && (
+                                  <button
+                                    type="button"
+                                    disabled={isSaving}
+                                    onClick={handleTakeOverOpen}
+                                    className="px-2.5 py-1 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-[11px] font-bold transition cursor-pointer disabled:opacity-50"
+                                  >
+                                    {t("roomAccess.duty.takeOverOpen")}
+                                  </button>
+                                )}
+                              </div>
+                            )}
+
+                            {isMyOpen && (
+                              <span className="text-[11px] font-semibold text-emerald-700">
+                                {t("roomAccess.duty.youAreOpening")}
+                              </span>
+                            )}
+                          </div>
+
+                          <p className="text-[10px] text-stone-500 leading-relaxed">
+                            {isReservationEnded
+                              ? t("roomAccess.duty.endedNote")
+                              : !isApprovedOrOngoing
+                                ? t("roomAccess.duty.approvedOnly")
+                                : t("roomAccess.duty.openerHint")}
+                          </p>
+                        </>
+                      );
+                    })()}
+                  </div>
+                )}
+
+                {/* Independent duty: I will close */}
+                <div className="border-t border-stone-100 pt-2.5">
+                  {(() => {
+                    const isSomeoneClosing = Boolean(
+                      currentCloserId && currentCloserName,
+                    );
+                    const isMyClose =
+                      isSomeoneClosing &&
+                      Boolean(currentStaffId) &&
+                      currentCloserId === currentStaffId;
+                    const canToggleClose = isSomeoneClosing || canUseOpenerOrDuty;
+
+                    return (
+                      <div className="rounded-xl bg-stone-50 border border-stone-200 px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
+                        <label
+                          className={`inline-flex items-center gap-2 text-xs font-bold ${
+                            !canToggleClose || isSaving
+                              ? "text-stone-400 cursor-not-allowed"
+                              : "text-stone-900 cursor-pointer"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            data-testid="card-close-checkbox"
+                            checked={isSomeoneClosing}
+                            disabled={!canToggleClose || isSaving}
+                            onChange={handleCloserCheckboxToggle}
+                            className="h-4 w-4 rounded border-stone-300 text-amber-800 focus:ring-amber-800/40 accent-amber-800 cursor-pointer disabled:cursor-not-allowed"
+                          />
+                          <span>{t("roomAccess.duty.willClose")}</span>
+                          {savingTarget === "duty-close" && (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-800 shrink-0" />
+                          )}
+                        </label>
+
+                        {isSomeoneClosing ? (
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-[11px] font-semibold text-stone-700">
+                              {t("roomAccess.duty.currentlyClosing", {
+                                name: currentCloserName,
+                              })}
+                            </span>
+                            {!isMyClose && canUseOpenerOrDuty && (
+                              <button
+                                type="button"
+                                disabled={isSaving}
+                                onClick={handleTakeOverClose}
+                                className="px-2.5 py-1 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200 text-[11px] font-bold transition cursor-pointer disabled:opacity-50"
+                              >
+                                {t("roomAccess.duty.takeOverClose")}
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-[10px] text-stone-500">
+                            {isReservationEnded
+                              ? t("roomAccess.duty.endedNote")
+                              : !isApprovedOrOngoing
+                                ? t("roomAccess.duty.approvedOnly")
+                                : t("roomAccess.duty.nobodyClosing")}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </div>
               </>
             )}
           </div>

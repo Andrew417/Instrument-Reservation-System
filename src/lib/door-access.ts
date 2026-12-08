@@ -1,27 +1,55 @@
 import { getCairoEpochMs } from "./date-utils.js";
 
-export type DoorAccessType = "fingerprint" | "passcode" | "temp_code";
+export type DoorAccessType =
+  | "fingerprint"
+  | "passcode"
+  | "temp_code"
+  | "opener";
 
-export type DoorAccessBadgeLabel =
-  | "Access: Fingerprint"
-  | "Access: Code"
-  | "Access: Temp code"
-  | "No access set";
+export type DoorAccessBadgeTone = "green" | "amber";
+
+export interface DoorAccessBadgeDescriptor {
+  tone: DoorAccessBadgeTone;
+  primaryKey: string;
+  primaryParams?: Record<string, string>;
+  closerKey?: string;
+  closerParams?: Record<string, string>;
+  text: string;
+}
 
 export interface DoorAccessFields {
   doorAccessType?: string | null;
   doorPasscodeId?: string | null;
   doorAccessMessage?: string | null;
   doorTempCode?: string | null;
+  doorOpenerId?: string | null;
+  doorOpenerAdminId?: string | null;
+  doorOpenerName?: string | null;
+  doorOpenerExists?: boolean | null;
+  doorCloserId?: string | null;
+  doorCloserAdminId?: string | null;
+  doorCloserName?: string | null;
+  doorCloserExists?: boolean | null;
   door_access_type?: string | null;
   door_passcode_id?: string | null;
   door_access_message?: string | null;
   door_temp_code?: string | null;
+  door_opener_id?: string | null;
+  door_opener_admin_id?: string | null;
+  door_opener_name?: string | null;
+  door_opener_exists?: boolean | null;
+  door_closer_id?: string | null;
+  door_closer_admin_id?: string | null;
+  door_closer_name?: string | null;
+  door_closer_exists?: boolean | null;
   doorAccess?: {
     type?: string | null;
     passcodeId?: string | null;
     message?: string | null;
     tempCode?: string | null;
+    openerId?: string | null;
+    openerAdminId?: string | null;
+    openerName?: string | null;
   } | null;
 }
 
@@ -35,6 +63,8 @@ export interface DoorAccessDetail {
   passcodeId: string | null;
   message: string | null;
   tempCode: string | null;
+  openerId?: string | null;
+  openerName?: string | null;
 }
 
 export interface MemberDoorAccessDetail {
@@ -42,6 +72,7 @@ export interface MemberDoorAccessDetail {
   message: string | null;
   code: string | null;
   tempCode: string | null;
+  openerName?: string | null;
 }
 
 export const BADGE_ELIGIBLE_STATUSES = new Set(["approved", "ongoing"]);
@@ -53,16 +84,111 @@ export const MEMBER_HIDDEN_ACCESS_STATUSES = new Set([
   "expired",
 ]);
 
+function trimOrNull(val: unknown): string | null {
+  if (typeof val !== "string") return null;
+  const trimmed = val.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function resolveOpenerAndCloser(fields: DoorAccessFields | null | undefined): {
+  openerId: string | null;
+  openerName: string | null;
+  openerExists: boolean;
+  closerId: string | null;
+  closerName: string | null;
+} {
+  if (!fields || typeof fields !== "object") {
+    return {
+      openerId: null,
+      openerName: null,
+      openerExists: false,
+      closerId: null,
+      closerName: null,
+    };
+  }
+  const nested = fields.doorAccess;
+  const rawOpenerId = trimOrNull(
+    fields.doorOpenerAdminId ??
+      fields.door_opener_admin_id ??
+      fields.doorOpenerId ??
+      fields.door_opener_id ??
+      nested?.openerAdminId ??
+      nested?.openerId ??
+      null,
+  );
+  const rawOpenerName = trimOrNull(
+    fields.doorOpenerName ??
+      fields.door_opener_name ??
+      nested?.openerName ??
+      null,
+  );
+  const hasExplicitOpenerNameKey =
+    "doorOpenerName" in fields ||
+    "door_opener_name" in fields ||
+    (nested != null && "openerName" in nested);
+  const openerExistsFlag =
+    fields.doorOpenerExists ?? fields.door_opener_exists;
+
+  const openerExists =
+    Boolean(rawOpenerId) &&
+    openerExistsFlag !== false &&
+    (!hasExplicitOpenerNameKey || Boolean(rawOpenerName));
+
+  const rawCloserId = trimOrNull(
+    fields.doorCloserAdminId ??
+      fields.door_closer_admin_id ??
+      fields.doorCloserId ??
+      fields.door_closer_id ??
+      null,
+  );
+  const rawCloserName = trimOrNull(
+    fields.doorCloserName ?? fields.door_closer_name ?? null,
+  );
+  const hasExplicitCloserNameKey =
+    "doorCloserName" in fields || "door_closer_name" in fields;
+  const closerExistsFlag =
+    fields.doorCloserExists ?? fields.door_closer_exists;
+
+  const closerExists =
+    Boolean(rawCloserId) &&
+    closerExistsFlag !== false &&
+    (!hasExplicitCloserNameKey || Boolean(rawCloserName));
+
+  return {
+    openerId: openerExists ? rawOpenerId : null,
+    openerName: openerExists ? rawOpenerName : null,
+    openerExists,
+    closerId: closerExists ? rawCloserId : null,
+    closerName: closerExists ? rawCloserName : null,
+  };
+}
+
 function readDoorAccessTuple(fields: DoorAccessFields | null | undefined): {
   type: string | null;
   passcodeId: string | null;
   message: string | null;
   tempCode: string | null;
+  openerId: string | null;
+  openerName: string | null;
+  openerExists: boolean;
+  closerId: string | null;
+  closerName: string | null;
 } {
   if (!fields) {
-    return { type: null, passcodeId: null, message: null, tempCode: null };
+    return {
+      type: null,
+      passcodeId: null,
+      message: null,
+      tempCode: null,
+      openerId: null,
+      openerName: null,
+      openerExists: false,
+      closerId: null,
+      closerName: null,
+    };
   }
   const nested = fields.doorAccess;
+  const duty = resolveOpenerAndCloser(fields);
   return {
     type:
       fields.doorAccessType ??
@@ -84,6 +210,7 @@ function readDoorAccessTuple(fields: DoorAccessFields | null | undefined): {
       fields.door_temp_code ??
       nested?.tempCode ??
       null,
+    ...duty,
   };
 }
 
@@ -94,8 +221,14 @@ export function getDoorAccessState(
     return { isSet: false, type: null };
   }
 
-  const { type: rawType, message, passcodeId, tempCode } =
-    readDoorAccessTuple(fields);
+  const {
+    type: rawType,
+    message,
+    passcodeId,
+    tempCode,
+    openerId,
+    openerExists,
+  } = readDoorAccessTuple(fields);
 
   if (rawType === "fingerprint") {
     const msg = typeof message === "string" ? message.trim() : "";
@@ -118,6 +251,12 @@ export function getDoorAccessState(
       : { isSet: false, type: null };
   }
 
+  if (rawType === "opener") {
+    return openerId && openerExists
+      ? { isSet: true, type: "opener" }
+      : { isSet: false, type: null };
+  }
+
   return { isSet: false, type: null };
 }
 
@@ -127,12 +266,15 @@ export function isAccessSet(
   return getDoorAccessState(reservation).isSet;
 }
 
-export function getDoorAccessBadgeLabel(
+export function getDoorAccessBadgeDescriptor(
   reservation:
-    | (DoorAccessFields & { status?: string | null })
+    | (DoorAccessFields & {
+        status?: string | null;
+        doorAccessSet?: boolean | null;
+      })
     | null
     | undefined,
-): DoorAccessBadgeLabel | null {
+): DoorAccessBadgeDescriptor | null {
   if (!reservation || !reservation.status) {
     return null;
   }
@@ -140,20 +282,116 @@ export function getDoorAccessBadgeLabel(
     return null;
   }
 
-  const state = getDoorAccessState(reservation);
+  const rawType =
+    reservation.doorAccessType ?? reservation.door_access_type ?? null;
+  const state: DoorAccessState =
+    typeof reservation.doorAccessSet === "boolean"
+      ? reservation.doorAccessSet &&
+        (rawType === "fingerprint" ||
+          rawType === "passcode" ||
+          rawType === "temp_code" ||
+          rawType === "opener")
+        ? { isSet: true, type: rawType }
+        : { isSet: false, type: null }
+      : getDoorAccessState(reservation);
+
+  const { openerId, openerName, closerId, closerName } =
+    resolveOpenerAndCloser(reservation);
+
+  if (state.isSet && state.type === "opener") {
+    const resolvedOpener = openerName || "";
+    if (closerName) {
+      const isSamePerson = Boolean(
+        (openerId && closerId && openerId === closerId) ||
+          (!openerId && !closerId && resolvedOpener && resolvedOpener === closerName),
+      );
+      if (isSamePerson) {
+        return {
+          tone: "green",
+          primaryKey: "roomAccess.badge.opensAndCloses",
+          primaryParams: { name: resolvedOpener || closerName },
+          text: `Opens and closes: ${resolvedOpener || closerName}`,
+        };
+      }
+      return {
+        tone: "green",
+        primaryKey: "roomAccess.badge.opensAndClosesDifferent",
+        primaryParams: { opener: resolvedOpener, closer: closerName },
+        text: `Opens: ${resolvedOpener} · Closes: ${closerName}`,
+      };
+    }
+    return {
+      tone: "green",
+      primaryKey: "roomAccess.badge.opensOnly",
+      primaryParams: { name: resolvedOpener },
+      text: `Opens: ${resolvedOpener}`,
+    };
+  }
+
+  const closerSuffixKey = closerName ? "roomAccess.badge.closesOnly" : undefined;
+  const closerSuffixParams = closerName ? { name: closerName } : undefined;
+  const closerText = closerName ? `Closes: ${closerName}` : null;
+
   if (!state.isSet) {
-    return "No access set";
+    return {
+      tone: "amber",
+      primaryKey: "roomAccess.badge.unset",
+      closerKey: closerSuffixKey,
+      closerParams: closerSuffixParams,
+      text: closerText ? `No access set · ${closerText}` : "No access set",
+    };
   }
+
   if (state.type === "fingerprint") {
-    return "Access: Fingerprint";
+    return {
+      tone: "green",
+      primaryKey: "roomAccess.badge.fingerprint",
+      closerKey: closerSuffixKey,
+      closerParams: closerSuffixParams,
+      text: closerText
+        ? `Access: Fingerprint · ${closerText}`
+        : "Access: Fingerprint",
+    };
   }
+
   if (state.type === "passcode") {
-    return "Access: Code";
+    return {
+      tone: "green",
+      primaryKey: "roomAccess.badge.passcode",
+      closerKey: closerSuffixKey,
+      closerParams: closerSuffixParams,
+      text: closerText ? `Access: Code · ${closerText}` : "Access: Code",
+    };
   }
+
   if (state.type === "temp_code") {
-    return "Access: Temp code";
+    return {
+      tone: "green",
+      primaryKey: "roomAccess.badge.tempCode",
+      closerKey: closerSuffixKey,
+      closerParams: closerSuffixParams,
+      text: closerText
+        ? `Access: Temp code · ${closerText}`
+        : "Access: Temp code",
+    };
   }
-  return "No access set";
+
+  return {
+    tone: "amber",
+    primaryKey: "roomAccess.badge.unset",
+    closerKey: closerSuffixKey,
+    closerParams: closerSuffixParams,
+    text: closerText ? `No access set · ${closerText}` : "No access set",
+  };
+}
+
+export function getDoorAccessBadgeLabel(
+  reservation:
+    | (DoorAccessFields & { status?: string | null })
+    | null
+    | undefined,
+): string | null {
+  return getDoorAccessBadgeDescriptor(reservation)?.text ?? null;
 }
 
 export function shouldHideMemberDoorAccess(
@@ -163,7 +401,7 @@ export function shouldHideMemberDoorAccess(
   return MEMBER_HIDDEN_ACCESS_STATUSES.has(status);
 }
 
-const DOOR_ACCESS_KEYS = [
+const DOOR_ACCESS_SECRET_KEYS = [
   "doorAccessType",
   "doorPasscodeId",
   "doorAccessMessage",
@@ -183,6 +421,30 @@ const DOOR_ACCESS_KEYS = [
   "door_access_state",
 ] as const;
 
+const DOOR_DUTY_KEYS = [
+  "doorOpenerId",
+  "doorOpenerAdminId",
+  "doorOpenerName",
+  "doorOpenerExists",
+  "doorCloserId",
+  "doorCloserAdminId",
+  "doorCloserName",
+  "doorCloserExists",
+  "door_opener_id",
+  "door_opener_admin_id",
+  "door_opener_name",
+  "door_opener_exists",
+  "door_closer_id",
+  "door_closer_admin_id",
+  "door_closer_name",
+  "door_closer_exists",
+] as const;
+
+/**
+ * Strips sensitive/secret door-access fields (passcode ID, passcode numbers,
+ * temp codes, fingerprint instructions, and summary wrappers).
+ * Opener and closer IDs/names are NOT secret and are preserved here.
+ */
 export function stripDoorAccessFields<T>(row: T): T {
   if (!row || typeof row !== "object") {
     return row;
@@ -190,7 +452,22 @@ export function stripDoorAccessFields<T>(row: T): T {
   const copy: Record<string, unknown> = {
     ...(row as Record<string, unknown>),
   };
-  for (const key of DOOR_ACCESS_KEYS) {
+  for (const key of DOOR_ACCESS_SECRET_KEYS) {
+    if (key in copy) {
+      delete copy[key];
+    }
+  }
+  return copy as T;
+}
+
+export function stripDoorDutyFields<T>(row: T): T {
+  if (!row || typeof row !== "object") {
+    return row;
+  }
+  const copy: Record<string, unknown> = {
+    ...(row as Record<string, unknown>),
+  };
+  for (const key of DOOR_DUTY_KEYS) {
     if (key in copy) {
       delete copy[key];
     }
@@ -201,13 +478,25 @@ export function stripDoorAccessFields<T>(row: T): T {
 export function sanitizeListRowWithDoorAccess<T extends Record<string, any>>(
   row: T,
   includeSummary: boolean,
+  options?: { includeDutyPeople?: boolean },
 ): Record<string, any> {
   const accessState = getDoorAccessState(row);
-  const cleaned: Record<string, any> = stripDoorAccessFields(row);
+  const duty = resolveOpenerAndCloser(row);
+  const base = stripDoorAccessFields(row);
+  const cleaned: Record<string, any> = stripDoorDutyFields(base);
+
   if (includeSummary) {
     cleaned.doorAccessType = accessState.type;
     cleaned.doorAccessSet = accessState.isSet;
   }
+
+  if (options?.includeDutyPeople) {
+    cleaned.doorOpenerId = duty.openerId;
+    cleaned.doorOpenerName = duty.openerName;
+    cleaned.doorCloserId = duty.closerId;
+    cleaned.doorCloserName = duty.closerName;
+  }
+
   return cleaned;
 }
 
@@ -220,7 +509,9 @@ export interface MemberDetailRowInput extends DoorAccessFields {
 export function sanitizeMemberDetailWithDoorAccess<
   T extends MemberDetailRowInput & Record<string, any>,
 >(row: T, isOwner: boolean): Record<string, any> {
-  const cleaned: Record<string, any> = stripDoorAccessFields(row);
+  const cleaned: Record<string, any> = stripDoorDutyFields(
+    stripDoorAccessFields(row),
+  );
 
   if (!isOwner) {
     return cleaned;
@@ -247,11 +538,23 @@ export function sanitizeMemberDetailWithDoorAccess<
       return cleaned;
     }
 
+    if (state.type === "opener" && !tuple.openerName) {
+      if (BADGE_ELIGIBLE_STATUSES.has(status)) {
+        cleaned.doorAccessState = "preparing";
+        cleaned.doorAccessType = null;
+        cleaned.doorAccessSet = false;
+      }
+      return cleaned;
+    }
+
     cleaned.doorAccess = {
       type: state.type,
-      message: state.type === "fingerprint" ? (tuple.message?.trim() ?? null) : null,
+      message:
+        state.type === "fingerprint" ? (tuple.message?.trim() ?? null) : null,
       code: state.type === "passcode" ? resolvedPasscode : null,
-      tempCode: state.type === "temp_code" ? (tuple.tempCode?.trim() ?? null) : null,
+      tempCode:
+        state.type === "temp_code" ? (tuple.tempCode?.trim() ?? null) : null,
+      ...(state.type === "opener" ? { openerName: tuple.openerName } : {}),
     } satisfies MemberDoorAccessDetail;
     cleaned.doorAccessType = state.type;
     cleaned.doorAccessSet = true;
@@ -312,4 +615,22 @@ export function countMissingAccessReservations(
     }
   }
   return count;
+}
+
+export function isRoomServantAdminRouteAllowed(
+  method: string,
+  reqPath: string,
+): boolean {
+  const upperMethod = method.toUpperCase();
+  if (upperMethod === "GET") {
+    return (
+      reqPath === "/reservations" ||
+      (/^\/reservations\/[^/]+$/.test(reqPath) &&
+        reqPath !== "/reservations/handover-sheet")
+    );
+  }
+  if (upperMethod === "PUT") {
+    return /^\/reservations\/[^/]+\/door-duty$/.test(reqPath);
+  }
+  return false;
 }

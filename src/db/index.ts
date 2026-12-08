@@ -283,7 +283,9 @@ export async function ensureDoorAccessSchema(): Promise<void> {
                 'door_access_type',
                 'door_passcode_id',
                 'door_access_message',
-                'door_temp_code'
+                'door_temp_code',
+                'door_opener_admin_id',
+                'door_closer_admin_id'
               );
           `),
           pool.query(`
@@ -298,7 +300,7 @@ export async function ensureDoorAccessSchema(): Promise<void> {
         const foundResCols = resColsRes.rows.length;
         const hasAutoApprovedCol = pushColsRes.rows.length > 0;
         console.log(
-          `[DB] Door access schema verified (door_passcodes: ${hasTable ? "present" : "missing"}, reservation cols: ${foundResCols}/4, notify_auto_approved: ${hasAutoApprovedCol ? "present" : "missing"}).`,
+          `[DB] Door access schema verified (door_passcodes: ${hasTable ? "present" : "missing"}, reservation cols: ${foundResCols}/6, notify_auto_approved: ${hasAutoApprovedCol ? "present" : "missing"}).`,
         );
       },
       { retries: 5, delayMs: 2000, label: "Door Access Schema Check" },

@@ -1,6 +1,6 @@
-# Door Access Feature — Final Stage 8 Report
+# Door Access Feature — Final Report (Stages 1–9)
 
-This report covers the completed Door Access feature for the Church Instrument Reservation System. All eight stages have been implemented, documented, and tested end to end against the local sandbox database and live server. Production and the physical Imou smart lock have not been touched.
+This report covers the completed Door Access feature (Stages 1–8 plus Stage 9 **"I will open" and "I will close"** checkboxes) for the Church Instrument Reservation System. All nine stages have been implemented, documented, and tested end to end against the local sandbox database and live server. Production and the physical Imou smart lock have not been touched.
 
 Labels used in this report:
 - **DECIDED** — behavior explicitly confirmed in the requirements.
@@ -56,10 +56,10 @@ We checked all three delivery channels end to end for both admins and members:
 ### How to Apply Migrations on Production (Plain Language)
 Do not apply changes manually inside the database console. First check which database migrations are already recorded on production before running the script:
 1. Check `.env` in your deployment/admin environment: the production migration script reads `.env`, requires both `DATABASE_URL` and `DATABASE_URL_DIRECT`, prints the host name from `DATABASE_URL` as a sanity check, and actually connects and runs the SQL migrations using **`DATABASE_URL_DIRECT`**.
-2. Compare the rows in production's `drizzle.__drizzle_migrations` table 1:1 against the 15 SQL files in the `drizzle/` folder (`0000` through `0014`). Note that in the sandbox database `drizzle.__drizzle_migrations` was empty (`0` rows) because schema changes were pushed directly during development; before migrating production, confirm that `0000` through `0011` (or through `0013` if those two were applied earlier) are recorded 1:1 in `drizzle.__drizzle_migrations` so Drizzle only applies the new migrations (`0012` through `0014`, or only `0014` if `0012` and `0013` are already recorded).
-3. Run `npm run db:migrate:prod` from the project root. All three door-access scripts (`0012`, `0013`, `0014`) use safe conditional checks so existing tables and constraints are preserved.
-4. After migration finishes, confirm that the door passcodes table accepts 6–12 digit codes, `reservations` has all four door-access columns, `admin_push_preferences` has `notify_auto_approved` defaulting to `true`, and `drizzle.__drizzle_migrations` now matches all 15 files (`0000`–`0014`) 1:1.
-5. **Note on Existing Reservations:** Because existing approved reservations start with empty door-access fields, **every existing approved future reservation will show "No access set"** (and count toward the header missing-access chip and "Access missing" filter) until an admin sets Fingerprint, Passcode, or Temp code on each one.
+2. Compare the rows in production's `drizzle.__drizzle_migrations` table 1:1 against the **16 SQL files** in the `drizzle/` folder (`0000` through `0015`). Note that in the sandbox database `drizzle.__drizzle_migrations` was empty (`0` rows) because schema changes were pushed directly during development; before migrating production, confirm that `0000` through `0011` (or whichever earlier subset was already applied) are recorded 1:1 in `drizzle.__drizzle_migrations` so Drizzle applies the new migrations (`0012` through `0015`, including Stage 9 migration `0015_cuddly_namorita.sql`).
+3. Run `npm run db:migrate:prod` from the project root. All door-access scripts (`0012`, `0013`, `0014`, `0015`) use safe conditional checks so existing tables and constraints are preserved.
+4. After migration finishes, confirm that the door passcodes table accepts 6–12 digit codes, `reservations` has all door-access and open/close duty columns (`door_passcode_id`, `door_access_type` allowing `opener`, `door_access_message`, `door_temp_code`, `door_opener_admin_id`, `door_closer_admin_id`), `admin_push_preferences` has `notify_auto_approved` defaulting to `true`, and `drizzle.__drizzle_migrations` now matches all **16 files (`0000`–`0015`)** 1:1.
+5. **Note on Existing Reservations:** Because existing approved reservations start with empty door-access fields, **every existing approved future reservation will show "No access set"** (and count toward the header missing-access chip and "Access missing" filter) until an admin configures Fingerprint, Passcode, Temp code, or **"I will open"** on each one.
 
 ---
 
@@ -200,7 +200,77 @@ Running against the live server and local sandbox database with headless browser
 
 1. **Change the lock's default admin passcode:** Immediately change the smart lock's master admin passcode away from the factory default `123456` inside the Imou lock app before adding reservation passcodes.
 2. **Set the lock's date, time, and timezone:** Set the physical lock clock, date, and timezone to **Africa/Cairo** (matching the reservation server) so time-bound codes open and close cleanly on schedule.
-3. **Run and verify production migrations:** Compare `drizzle.__drizzle_migrations` 1:1 against the 15 files in `drizzle/`, run the production migration script (`DATABASE_URL_DIRECT`), and verify Door passcodes, Dashboard access badges, and the Auto-Approved push toggle load cleanly (expect all existing approved future bookings to show **"No access set"** until configured).
+3. **Run and verify production migrations:** Compare `drizzle.__drizzle_migrations` 1:1 against all **16 files** in `drizzle/` (`0000` through `0015`), run the production migration script (`DATABASE_URL_DIRECT`), and verify Door passcodes, Dashboard access & open/close badges, Dashboard quick checkboxes, and the Auto-Approved push toggle load cleanly (expect all existing approved future bookings to show **"No access set"** until configured).
 4. **Audit lock slots and enter codes under full names:** In the Imou lock app, clear stale test codes so no more than 10 persistent slots are used. Generate codes in Admin > Door passcodes, add each code manually in the Imou app under the musician's/person's **full name** matching the portal label, and **set each code's schedule/window** on the lock (15 minutes before booking start through 30 minutes after end, or single-use temporary codes where needed).
 5. **Tick Confirmed on lock in the portal:** After saving each passcode on the physical lock app, tick **Confirmed on lock** in Door passcodes so admins can assign it to reservations (and enroll regular musicians' fingerprints on the door).
 6. **Test once on the real door:** Before announcing to church members, test one time-windowed passcode and one single-use temporary code physically on the instrument room keypad to confirm hardware acceptance and schedule timing, and confirm **Auto-Approved Reservations** push alerts are on for admins while room-monitoring staff use the **Room Servant** role.
+
+---
+
+## 12. Stage 9 Addendum — "I will open" and "I will close" Checkboxes
+
+Stage 9 adds two staff duty checkboxes to reservations: **"I will open"** (acting as a 4th door-access option alongside Fingerprint, Passcode, and Temp code) and **"I will close"** (an independent closing responsibility that can be combined with any access option or even an unset reservation).
+
+### 12.1 Stage 9 Decision Ledger (DECIDED / DEFAULT / UNVERIFIED)
+
+- **DECIDED** — Dashboard and reservation access badges show **"Opens: {name}"**, **"Closes: {name}"**, **"Opens and closes: {name}"**, or **"Opens: {A} · Closes: {B}"** in admin, super admin, and room servant views.
+- **DECIDED** — Admin, Super Admin, and Room Servant tick checkboxes strictly for themselves; the server reads the logged-in account from the session and ignores any client-supplied staff ID.
+- **DECIDED** — A Room Servant receives **one** narrow write permission (updating open/close duty on a single non-ended approved or ongoing reservation) while staying strictly read-only everywhere else. A Room Servant can tick **"I will open"** only when door access is currently unset, tick **"I will close"** only when nobody else is closing, and untick only their own tick.
+- **DECIDED** — An Admin or Super Admin can replace an existing access method with **"I will open"**, replace someone else's opening or closing duty, untick anyone else's duty (with confirmation), or apply ticks across a recurring series.
+- **DECIDED** — Closing duty alone does not satisfy room entry: an unset reservation with only a closer still displays **"No access set"**, still stays in the **"Access missing"** filter, and still counts toward the portal header missing-access chip.
+- **DEFAULT 1 (Series Untick Scope):** Unticking **"I will open"** across a recurring series removes the opener only from future active dates set to "I will open", leaving any dates in that series that already use a Passcode, Fingerprint, or Temp code untouched. Ticking **"I will open"** across a series applies it to all future active approved or ongoing dates.
+- **DEFAULT 2 (Independent Closer Preservation):** Switching from "I will open" to Fingerprint, Passcode, or Temp code — or clicking **Clear access** — clears the opener cleanly while keeping **"I will close"** intact.
+- **DEFAULT 3 (Removed Staff Handling):** Both opener and closer links clear automatically if an admin or room servant account is deleted, and live lookups verify the staff member still exists so missing accounts immediately revert the row to **"No access set"** (and clear the closer badge so someone else can volunteer).
+- **DEFAULT 4 (Closer Hidden From Members):** Reservation owners only see their opener notice (*"{name} will open the door for you."*). Closing volunteer details are stripped from all member endpoints and UI cards.
+- **DEFAULT 5 (Combined Two-Pill Display):** When **"I will open"** is active, opener and closer names render together inside one green badge (*"Opens and closes: ..."* or *"Opens: A · Closes: B"*). When paired with Fingerprint, Passcode, Temp code, or unset access, a separate neutral stone *"Closes: {name}"* badge renders right beside the primary access badge.
+- **DEFAULT 6 (Cairo End-Time Cutoff & Finished Lock):** Once a reservation reaches its Cairo end time or moves into completed, cancelled, rejected, auto-rejected, or expired status, open/close checkboxes disappear on the Past tab, edits are rejected at the API level, and finished rows with no access or closer hide the admin Room access block.
+- **DEFAULT 7 (Admin Override Confirmations vs Room Servant Disabled Controls):** Admins see confirmation prompts when overriding existing access with "I will open" or unticking/taking over another staff member's duty, whereas Room Servants see unavailable ticks disabled cleanly and never see takeover buttons.
+- **DEFAULT 8 (Click-Isolated Dashboard Row Checkboxes):** Inline **"I will open"** and **"I will close"** checkboxes sit in a tight, click-isolated container on Today and Upcoming rows so clicking a checkbox saves duty without triggering the admin modal open action on the rest of the row.
+- **UNVERIFIED** — Live production database execution of Stage 9 migration **0015** (`0000`–`0015` full 16-file chain) and physical door handoffs with church room servants on the real keypad.
+
+### 12.2 Stage 9 Walkthrough (Plain Language)
+
+- **Admin / Super Admin Flow:** On Dashboard Today or Upcoming, an Admin can tick **"I will open"** and/or **"I will close"** directly on any upcoming approved booking row (the badge updates immediately and reduces the header missing-access count chip when opening is set), or click the row whitespace to open the reservation modal with **Room access** expanded — where **"I will open"** sits as the 4th option tab beside Fingerprint, Passcode, and Temp code, and **"I will close"** sits cleanly underneath, including series support when multiple future occurrences exist.
+- **Room Servant Flow:** Signing in as a Room Servant opens the Dashboard schedule showing green/amber badges and staff names alongside inline **"I will open"** and **"I will close"** checkboxes on Today and Upcoming active bookings. Tapping row text still opens nothing. Ticking an open slot succeeds and shows **"Opens: {Name}"**; once access is set by someone else (or a Passcode is assigned), the **"I will open"** checkbox automatically locks as disabled while **"I will close"** remains available if nobody else has claimed closing yet. Unticking another person's tick is disabled in the UI and rejected by the server.
+- **Member Owner Flow:** When **"I will open"** is chosen on an approved or ongoing reservation (or an already-set reservation drops back to pending on edit), the owner opens **My Reservations** and sees a clean green card: *"{Name} will open the door for you."* (Arabic: *"سيقوم {Name} بفتح الباب لك."*). No closer name, staff phone number, or secret code is ever shown to the owner, to other church members, or on cancelled/rejected bookings.
+
+### 12.3 Stage 9 Live Verification Results (`O1`–`O11`)
+
+All 11 scenarios were executed live against `http://localhost:3000` and the sandbox database after all Stage 9 edits and bug fixes, across desktop English and 375px mobile Arabic RTL, with temporary test accounts, reservations, and scripts completely cleaned up afterward (`0` leftover test rows):
+
+| ID | Scenario Verified | Result | Observed Sandbox Result |
+|---|---|---|---|
+| O1 | Admin ticks both "I will open" + "I will close" on Today row; header chip updates; member owner sees opener text only | PASS | Badge rendered "Opens and closes: Stage9 Admin One", header missing-access chip dropped 6 -> 5, member saw opener card with phone & closer hidden |
+| O2 | Room Servant opens Dashboard, sees staff names, ticks "I will close" on unset Upcoming row, row tap opens nothing | PASS | Badge rendered "No access set · Closes: Stage9 RS One"; tapping row opened 0 modals |
+| O3 | Second Room Servant sees first closer's tick disabled, can volunteer "I will open" on same row, badge combines both names | PASS | Close checkbox checked & disabled, Open checkbox enabled; badge updated to "Opens: Stage9 RS Two · Closes: Stage9 RS One" |
+| O4 | Room Servant blocked from overwriting Passcode/Fingerprint access or accessing Passcodes / direct door-access APIs | PASS | Open checkbox disabled in UI; API returned 409 on duty overwrite and 403 on `/door-access` and `/door-passcodes` |
+| O5 | Admin sets Passcode while Room Servant stays Closer -> combined badge on Dashboard, member sees code only (no closer) | PASS | Dashboard showed "Access: Code · Closes: Stage9 RS One"; member modal showed passcode + timing note with closer hidden |
+| O6 | Unticking "I will open" restores "No access set", increases header chip, re-enters "Access missing" filter, excludes Passcode row | PASS | Unticking opener left "No access set · Closes: Stage9 RS One", header chip rose 3 -> 4, booking appeared in "Access missing" filter |
+| O7 | Recurring series: series toggle works for "I will open" (propagates to 2+ future dates), hidden for Temp code | PASS | Series switch visible & checked on Opener, hidden on Temp code; both series occurrences showed "Opens and closes: Stage9 Admin One" |
+| O8 | Past/ended/completed/cancelled/rejected lock rules + pending preserves opener + non-owner privacy | PASS | Past tab had 0 checkboxes/badges; ended/completed/cancelled/rejected API calls returned 409; pending kept opener for owner; non-owner saw 0 access info |
+| O9 | Security: client-spoofed admin ID ignored, Room Servant series duty rejected, unticking another person rejected | PASS | Client-spoofed ID ignored in favor of session ID; Room Servant got 403 on `scope: "series"` and 403 unticking another staff member |
+| O10 | Deleting assigned opener/closer admin account reverts row to "No access set" and increments missing-access count | PASS | Deleting temp admin (200) cleared opener/closer cleanly, raised missing-access count 2 -> 3, and allowed Room Servant to tick Open |
+| O11 | Arabic RTL on 375px mobile + zero console errors + layout overflow check across shared admin/member views | PASS | RTL badges rendered cleanly in Arabic with 0 console errors and no horizontal overflow (`scrollWidth <= clientWidth + 2`) |
+
+### 12.4 Stage 9 Files Created or Modified
+
+- **Database Schema & Migration:** `src/db/schema.ts` and `src/db/index.ts` (added `doorOpenerAdminId`, `doorCloserAdminId` with `ON DELETE SET NULL`, and `'opener'` access type), plus migration **`drizzle/0015_cuddly_namorita.sql`** (`0015` in `drizzle/meta/_journal.json` and snapshot).
+- **Shared Door-Access Helper & Tests:** `src/lib/door-access.ts` (badge descriptor for 4 options + closer variants, list summary preservation with `doorAccessSet`, member and list secret/closer stripping, updated `isRoomServantAdminRouteAllowed`), plus `src/lib/door-access.test.ts`.
+- **Door-Access & Duty Service + Tests:** `src/services/door-access-logic.ts` (`validateDoorDutyInput`, `planDoorDutyMutation`, `updateReservationDoorDuty`, opener & closer existence resolution, series release preservation), plus `src/services/door-access-logic.test.ts`.
+- **Server API Routes:** `src/server/admin.ts` (`PUT /api/admin/reservations/:id/door-duty`, updated `/dashboard-stats` `accessMissingCount` & Room Servant allowlist, opener/closer SQL joins on admin lists/detail) and `src/server/reservations.ts` (member owner opener-name lookup with closer hidden).
+- **Admin, Room Servant & Member UI:** `src/components/admin/tabs/DashboardTab.tsx` (inline `"I will open"` / `"I will close"` checkboxes in click-isolated wrapper, two-pill closer badges, Room Servant disabled controls), `src/components/admin/RoomAccessCard.tsx` (4-option selector with `"I will open"`, independent `"I will close"` bar, confirmation prompts), `src/components/MemberRoomAccessCard.tsx` (green opener notice card), plus `src/locales/en.json` and `src/locales/ar.json` translations.
+- **Documentation:** Updated `Doc/Door Access.md`, `Doc/ARCHITECTURE.md`, `Doc/FEATURES_REFERENCE.md`, `Doc/feature.md`, `Doc/description.md`, `Doc/Design Baseline & Contract Agreements.md`, auto-generated `Doc/AI_CONTEXT.md`, and this `Doc/Door Access Final Report.md`.
+
+### 12.5 Automated Test Suite Progression
+
+- **Before Stage 8 A2:** 24 passing tests across 5 suites.
+- **After Stage 8 A2:** 40 passing tests across 5 suites.
+- **After Stage 9 Completion:** **50 passing tests across 5 suites** (`+10` Stage 9 test blocks covering `validateDoorDutyInput`, `planDoorDutyMutation`, Room Servant open/close guards & ownership checks, opener/closer clearing on access type switch, ended/non-active blocks, list/detail sanitization with closer & opener fields, sanitized dashboard badge evaluation across all access types, and `isRoomServantAdminRouteAllowed`).
+
+### 12.6 Stage 9 Known Limits
+
+- No warning is shown if a staff member volunteers to open or close overlapping reservations at the exact same hour.
+- If an admin or room servant changes their display name or is removed from `admins`, active badges immediately reflect the live name or revert to unset because lookups join against the live `admins` table (no separate historical opener/closer audit log is stored on finished rows after account deletion).
+- Members cannot see who volunteered to close (by design) and cannot cancel or message their opener directly from the opener card.
+- Because the sandbox Cloud SQL user (`ai_studio_app_user`) lacks `CREATEDB` rights and no local Postgres daemon runs inside the container, the empty-database `0000`–`0015` full migration chain check remains `UNVERIFIED` until run against a privileged database user before production deployment.
+

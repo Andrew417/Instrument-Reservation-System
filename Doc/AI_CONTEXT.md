@@ -6,7 +6,7 @@
 
 ## Components (UI)
 
-### `src/components/AdminPortal.tsx` (661 lines)
+### `src/components/AdminPortal.tsx` (670 lines)
 ```typescript
 export interface AdminPortalProps extends UseAdminPortalDataProps {}
 export const AdminPortal: React.FC<AdminPortalProps> = (props)
@@ -76,7 +76,7 @@ export interface LanguageProfileDropdownProps
 export const LanguageProfileDropdown: React.FC<
 ```
 
-### `src/components/MemberRoomAccessCard.tsx` (165 lines)
+### `src/components/MemberRoomAccessCard.tsx` (198 lines)
 ```typescript
 export interface MemberRoomAccessCardProps
 export const MemberRoomAccessCard: React.FC<MemberRoomAccessCardProps> = (
@@ -280,7 +280,7 @@ export interface RetireInstrumentItem
 export const RetireInstrumentModal: React.FC<RetireInstrumentModalProps> = (
 ```
 
-### `src/components/admin/RoomAccessCard.tsx` (1118 lines)
+### `src/components/admin/RoomAccessCard.tsx` (1633 lines)
 ```typescript
 export interface RoomAccessReservationData
 export interface RoomAccessSeriesOccurrence
@@ -307,7 +307,7 @@ export interface ApprovalsTabProps
 export const ApprovalsTab: React.FC<ApprovalsTabProps> = (
 ```
 
-### `src/components/admin/tabs/DashboardTab.tsx` (467 lines)
+### `src/components/admin/tabs/DashboardTab.tsx` (721 lines)
 ```typescript
 export interface DashboardTabProps
 export const DashboardTab: React.FC<DashboardTabProps> = (
@@ -350,7 +350,7 @@ export interface UsersTabProps
 export const UsersTab: React.FC<UsersTabProps> = (
 ```
 
-### `src/components/admin/useAdminPortalData.ts` (2380 lines)
+### `src/components/admin/useAdminPortalData.ts` (2392 lines)
 ```typescript
 export type AdminTab =
 export interface UseAdminPortalDataProps
@@ -443,7 +443,7 @@ export const START_TIME_SLOTS: string[] = TIME_SLOTS.slice(0, -1);
 
 ## Server Routes (API)
 
-### `src/server/admin.ts` (5760 lines)
+### `src/server/admin.ts` (5882 lines)
 ```typescript
 Route: GET /analytics
 Route: GET /types
@@ -504,7 +504,7 @@ Route: GET /preferences
 Route: POST /preferences
 ```
 
-### `src/server/reservations.ts` (2233 lines)
+### `src/server/reservations.ts` (2239 lines)
 ```typescript
 export function isValidUuid(value: string): boolean
 Route: GET /limits
@@ -536,21 +536,27 @@ export function createExpressApp()
 
 ## Services & Business Logic
 
-### `src/services/door-access-logic.test.ts` (455 lines)
+### `src/services/door-access-logic.test.ts` (763 lines)
 *No top-level exports or routes detected*
 
-### `src/services/door-access-logic.ts` (334 lines)
+### `src/services/door-access-logic.ts` (874 lines)
 ```typescript
 export const EDITABLE_DOOR_ACCESS_STATUSES = new Set([
 export const TEMP_CODE_ALLOWED_STATUSES = new Set(["approved", "ongoing"]);
+export const OPENER_ALLOWED_STATUSES = new Set(["approved", "ongoing"]);
+export const DOOR_DUTY_BLOCKED_STATUSES = new Set([
 export type DoorAccessScope = "single" | "series";
+export type DoorDutyRole = "open" | "close";
+export type DoorDutyAction = "volunteer" | "release";
+export type DoorDutyActorRole = "admin" | "super_admin" | "room_servant";
 export interface SetDoorAccessInput
 export interface ValidatedDoorAccessPayload
 export interface SetDoorAccessResult
+export interface ValidatedDoorDutyPayload
+export interface UpdateDoorDutyResult
 export function validateDoorAccessInput(
-export function isReservationDoorAccessEditable(
-export function sanitizeAdminDetailWithDoorAccess<T extends Record<string, any>>(
-export async function setReservationDoorAccess(
+export function validateDoorDutyInput(
+// ... +7 more signatures
 ```
 
 ### `src/services/door-passcode-logic.test.ts` (304 lines)
@@ -628,13 +634,14 @@ export function validateFlexibleTimeRange(
 export function formatFlexibleDuration(
 ```
 
-### `src/lib/door-access.test.ts` (542 lines)
+### `src/lib/door-access.test.ts` (885 lines)
 *No top-level exports or routes detected*
 
-### `src/lib/door-access.ts` (316 lines)
+### `src/lib/door-access.ts` (637 lines)
 ```typescript
-export type DoorAccessType = "fingerprint" | "passcode" | "temp_code";
-export type DoorAccessBadgeLabel =
+export type DoorAccessType =
+export type DoorAccessBadgeTone = "green" | "amber";
+export interface DoorAccessBadgeDescriptor
 export interface DoorAccessFields
 export interface DoorAccessState
 export interface DoorAccessDetail
@@ -643,12 +650,11 @@ export const BADGE_ELIGIBLE_STATUSES = new Set(["approved", "ongoing"]);
 export const MEMBER_HIDDEN_ACCESS_STATUSES = new Set([
 export function getDoorAccessState(
 export function isAccessSet(
+export function getDoorAccessBadgeDescriptor(
 export function getDoorAccessBadgeLabel(
 export function shouldHideMemberDoorAccess(
 export function stripDoorAccessFields<T>(row: T): T
-export function sanitizeListRowWithDoorAccess<T extends Record<string, any>>(
-export interface MemberDetailRowInput extends DoorAccessFields
-// ... +3 more signatures
+// ... +7 more signatures
 ```
 
 ### `src/lib/door-passcode.ts` (24 lines)
@@ -813,7 +819,7 @@ export const getReservationTypeColor = (type: string)
 ### `src/db/drizzle.config.ts` (27 lines)
 *No top-level exports or routes detected*
 
-### `src/db/index.ts` (313 lines)
+### `src/db/index.ts` (315 lines)
 ```typescript
 export const createPool = ()
 export const pool = createPool();
@@ -826,7 +832,7 @@ export async function ensureServiceVisibilitySchema(): Promise<void>
 export async function ensureDoorAccessSchema(): Promise<void>
 ```
 
-### `src/db/schema.ts` (717 lines)
+### `src/db/schema.ts` (729 lines)
 ```typescript
 export const tstzrange = customType<
 export const users = pgTable(

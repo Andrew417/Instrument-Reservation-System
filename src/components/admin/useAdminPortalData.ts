@@ -2162,6 +2162,18 @@ export function useAdminPortalData({
       window.removeEventListener(ADMIN_TABS_EVENT + ":select", handler);
   }, [isRoomServant]);
 
+  useEffect(() => {
+    const handleDoorAccessUpdated = () => {
+      refreshAllStats();
+    };
+    window.addEventListener("door-access:updated", handleDoorAccessUpdated);
+    return () =>
+      window.removeEventListener(
+        "door-access:updated",
+        handleDoorAccessUpdated,
+      );
+  });
+
   const activeTabTitle = useMemo(() => {
     return (
       operationsTabs.find((tb) => tb.id === activeTab)?.label ||

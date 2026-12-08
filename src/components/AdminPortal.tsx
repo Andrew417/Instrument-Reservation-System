@@ -387,9 +387,24 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
             loadingPastReservations={admin.loadingPastReservations}
             pastReservations={admin.pastReservations}
             filterDashboardReservations={admin.filterDashboardReservations}
-            onOpenReservationDetail={props.onOpenReservationDetail}
+            onOpenReservationDetail={
+              admin.isRoomServant ? undefined : props.onOpenReservationDetail
+            }
             isReservationAdminBooked={admin.isReservationAdminBooked}
             getAdminDisplayName={admin.getAdminDisplayName}
+            isRoomServant={admin.isRoomServant}
+            currentStaffId={admin.profile?.id ?? null}
+            onDoorDutyUpdated={async () => {
+              if (admin.dashboardSubTab === "today") {
+                await admin.fetchTodaysReservations();
+              } else if (admin.dashboardSubTab === "upcoming") {
+                await admin.fetchUpcomingReservations();
+              } else {
+                await admin.fetchPastReservations();
+              }
+            }}
+            onRequestConfirm={admin.setConfirmModal}
+            onErrorNotice={(msg) => admin.showNotice(msg, "error")}
           />
         )}
 

@@ -34,16 +34,20 @@ import {
   validatePasscodeLength,
 } from "../services/door-passcode-logic.js";
 import {
+  isRoomServantAdminRouteAllowed,
   sanitizeListRowWithDoorAccess,
   stripDoorAccessFields,
 } from "../lib/door-access.js";
 import {
   DoorAccessConflictError,
+  DoorAccessForbiddenError,
   DoorAccessNotFoundError,
   DoorAccessValidationError,
   sanitizeAdminDetailWithDoorAccess,
   setReservationDoorAccess,
+  updateReservationDoorDuty,
   validateDoorAccessInput,
+  validateDoorDutyInput,
 } from "../services/door-access-logic.js";
 import { getCairoDateString } from "../lib/date-utils.js";
 import {
@@ -115,11 +119,7 @@ async function requireAdminAuth(req: Request, res: Response, next: () => void) {
       session.role === "admin" || session.role === "super_admin";
     const isRoomServant = session.role === "room_servant";
     const isRoomServantAllowedRoute =
-      isRoomServant &&
-      req.method === "GET" &&
-      (req.path === "/reservations" ||
-        (/^\/reservations\/[^/]+$/.test(req.path) &&
-          req.path !== "/reservations/handover-sheet"));
+      isRoomServant && isRoomServantAdminRouteAllowed(req.method, req.path);
 
     if (!isFullAdmin && !isRoomServantAllowedRoute) {
       res.status(403).json({
@@ -256,16 +256,18 @@ router.get(
       );
 
       // 7. Missing-access count: approved or ongoing reservations that have not ended
-      //    and do not have a valid door access method configured.
+      //    and do not have a valid door access method configured (opener counts only when admin exists; closer has no effect).
       const accessMissingRes = await db.execute(sql`
         SELECT COUNT(*)::int as count
-        FROM reservations
-        WHERE status IN ('approved', 'ongoing')
-          AND upper(time_range) > NOW()
+        FROM reservations r
+        LEFT JOIN admins oa ON r.door_opener_admin_id = oa.id
+        WHERE r.status IN ('approved', 'ongoing')
+          AND upper(r.time_range) > NOW()
           AND NOT (
-            (door_access_type = 'fingerprint' AND NULLIF(BTRIM(COALESCE(door_access_message, '')), '') IS NOT NULL)
-            OR (door_access_type = 'passcode' AND door_passcode_id IS NOT NULL)
-            OR (door_access_type = 'temp_code' AND NULLIF(BTRIM(COALESCE(door_temp_code, '')), '') IS NOT NULL)
+            (r.door_access_type = 'fingerprint' AND NULLIF(BTRIM(COALESCE(r.door_access_message, '')), '') IS NOT NULL)
+            OR (r.door_access_type = 'passcode' AND r.door_passcode_id IS NOT NULL)
+            OR (r.door_access_type = 'temp_code' AND NULLIF(BTRIM(COALESCE(r.door_temp_code, '')), '') IS NOT NULL)
+            OR (r.door_access_type = 'opener' AND r.door_opener_admin_id IS NOT NULL AND oa.id IS NOT NULL)
           )
       `);
       const accessMissingCount = Number(
@@ -653,6 +655,10 @@ router.get(
         r.door_passcode_id,
         r.door_access_message,
         r.door_temp_code,
+        oa.id as door_opener_id,
+        oa.name as door_opener_name,
+        ca.id as door_closer_id,
+        ca.name as door_closer_name,
         nsa.name as no_show_admin_name,
         COALESCE(i.name, r.requested_type, 'Awaiting assignment') as instrument_name,
         COALESCE(i.type, r.requested_type) as instrument_type,
@@ -698,6 +704,8 @@ router.get(
       LEFT JOIN admins a ON r.admin_id = a.id
       LEFT JOIN users u2 ON r.admin_id = u2.id
       LEFT JOIN admins nsa ON r.no_show_admin_id = nsa.id
+      LEFT JOIN admins oa ON r.door_opener_admin_id = oa.id
+      LEFT JOIN admins ca ON r.door_closer_admin_id = ca.id
       WHERE 1=1
     `;
 
@@ -773,6 +781,7 @@ router.get(
             isFullDay,
           },
           true,
+          { includeDutyPeople: true },
         );
       });
       res.json({ success: true, reservations: mapped });
@@ -1007,14 +1016,46 @@ router.get(
           doorPasscodeId: reservations.doorPasscodeId,
           doorAccessMessage: reservations.doorAccessMessage,
           doorTempCode: reservations.doorTempCode,
+          doorOpenerAdminId: reservations.doorOpenerAdminId,
+          doorCloserAdminId: reservations.doorCloserAdminId,
         })
         .from(reservations)
         .where(eq(reservations.id, id))
         .limit(1);
 
+      const dutyAdminIds = Array.from(
+        new Set(
+          [accessRow?.doorOpenerAdminId, accessRow?.doorCloserAdminId].filter(
+            (v): v is string => typeof v === "string" && v.length > 0,
+          ),
+        ),
+      );
+      const dutyAdminNames = new Map<string, string>();
+      if (dutyAdminIds.length > 0) {
+        const dutyAdmins = await db
+          .select({ id: admins.id, name: admins.name })
+          .from(admins)
+          .where(inArray(admins.id, dutyAdminIds));
+        for (const adm of dutyAdmins) {
+          dutyAdminNames.set(adm.id, adm.name);
+        }
+      }
+
+      const enrichedAccessRow = accessRow
+        ? {
+            ...accessRow,
+            doorOpenerName: accessRow.doorOpenerAdminId
+              ? (dutyAdminNames.get(accessRow.doorOpenerAdminId) ?? null)
+              : null,
+            doorCloserName: accessRow.doorCloserAdminId
+              ? (dutyAdminNames.get(accessRow.doorCloserAdminId) ?? null)
+              : null,
+          }
+        : null;
+
       const sanitizedReservation = sanitizeAdminDetailWithDoorAccess(
         baseReservation,
-        accessRow ?? null,
+        enrichedAccessRow,
         isRoomServant,
       );
 
@@ -5724,8 +5765,11 @@ router.put(
       const validated = validateDoorAccessInput(req.body);
       await ensureCurrentReservationStatuses().catch(() => {});
 
+      const actingAdminId =
+        (req as any).adminSession?.adminId || (req as any).adminUser?.id || null;
+
       const result = await withRetry(
-        () => setReservationDoorAccess(id, validated, db),
+        () => setReservationDoorAccess(id, validated, db, actingAdminId),
         { label: "Update reservation door access" },
       );
 
@@ -5737,6 +5781,7 @@ router.put(
     } catch (err: unknown) {
       if (
         err instanceof DoorAccessValidationError ||
+        err instanceof DoorAccessForbiddenError ||
         err instanceof DoorAccessNotFoundError ||
         err instanceof DoorAccessConflictError
       ) {
@@ -5747,6 +5792,83 @@ router.put(
         return;
       }
       logDoorPasscodeRouteError("[Admin] Door access update error", err);
+      const classified = classifyError(err);
+      res.status(classified.status).json({
+        success: false,
+        error: classified.message,
+      });
+    }
+  },
+);
+
+router.put(
+  "/reservations/:id/door-duty",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { id } = req.params;
+      if (!isValidUuid(id)) {
+        res.status(400).json({
+          success: false,
+          error: "Invalid reservation ID.",
+        });
+        return;
+      }
+
+      const session = (req as any).adminSession;
+      const actorAdminId = session?.adminId || (req as any).adminUser?.id || "";
+      const actorRole = session?.role;
+      if (
+        !actorAdminId ||
+        (actorRole !== "admin" &&
+          actorRole !== "super_admin" &&
+          actorRole !== "room_servant")
+      ) {
+        res.status(403).json({
+          success: false,
+          error: "Access denied. Staff privileges required.",
+        });
+        return;
+      }
+
+      const validated = validateDoorDutyInput(req.body);
+      await ensureCurrentReservationStatuses().catch(() => {});
+
+      const result = await withRetry(
+        () =>
+          updateReservationDoorDuty({
+            reservationId: id,
+            input: validated,
+            actorAdminId,
+            actorRole,
+            executor: db,
+          }),
+        { label: "Update reservation door duty" },
+      );
+
+      res.json({
+        success: true,
+        updatedCount: result.updatedCount,
+        doorAccessType: result.doorAccessType,
+        doorAccessSet: result.doorAccessSet,
+        doorOpenerId: result.doorOpenerId,
+        doorOpenerName: result.doorOpenerName,
+        doorCloserId: result.doorCloserId,
+        doorCloserName: result.doorCloserName,
+      });
+    } catch (err: unknown) {
+      if (
+        err instanceof DoorAccessValidationError ||
+        err instanceof DoorAccessForbiddenError ||
+        err instanceof DoorAccessNotFoundError ||
+        err instanceof DoorAccessConflictError
+      ) {
+        res.status(err.status).json({
+          success: false,
+          error: err.message,
+        });
+        return;
+      }
+      logDoorPasscodeRouteError("[Admin] Door duty update error", err);
       const classified = classifyError(err);
       res.status(classified.status).json({
         success: false,

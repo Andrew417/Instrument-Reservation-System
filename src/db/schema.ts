@@ -232,9 +232,21 @@ export const reservations = pgTable(
     doorPasscodeId: uuid("door_passcode_id").references(() => doorPasscodes.id, {
       onDelete: "set null",
     }),
-    doorAccessType: text("door_access_type"), // 'fingerprint' | 'passcode' | 'temp_code'
+    doorAccessType: text("door_access_type"), // 'fingerprint' | 'passcode' | 'temp_code' | 'opener'
     doorAccessMessage: text("door_access_message"),
     doorTempCode: text("door_temp_code"),
+    doorOpenerAdminId: uuid("door_opener_admin_id").references(
+      () => admins.id,
+      {
+        onDelete: "set null",
+      },
+    ),
+    doorCloserAdminId: uuid("door_closer_admin_id").references(
+      () => admins.id,
+      {
+        onDelete: "set null",
+      },
+    ),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -256,7 +268,7 @@ export const reservations = pgTable(
     ),
     check(
       "reservations_door_access_type_check",
-      sql`${table.doorAccessType} IN ('fingerprint', 'passcode', 'temp_code')`,
+      sql`${table.doorAccessType} IN ('fingerprint', 'passcode', 'temp_code', 'opener')`,
     ),
   ],
 );

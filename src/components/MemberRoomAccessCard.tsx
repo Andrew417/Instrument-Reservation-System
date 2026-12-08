@@ -134,6 +134,39 @@ export const MemberRoomAccessCard: React.FC<MemberRoomAccessCardProps> = ({
     );
   }
 
+  if (access?.type === "opener" && access.openerName?.trim()) {
+    return (
+      <div
+        data-testid="member-door-access-card"
+        className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 sm:p-3.5 space-y-2 text-start"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center justify-center shrink-0">
+            <DoorOpen className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">
+              {t("roomAccess.member.title")}
+            </div>
+            <div className="text-xs sm:text-[13px] font-bold text-stone-900 leading-tight">
+              {t("roomAccess.member.openerTitle")}
+            </div>
+          </div>
+        </div>
+
+        <p
+          dir="auto"
+          data-testid="member-door-access-opener"
+          className="text-xs sm:text-[13px] font-semibold text-stone-800 bg-white/90 border border-emerald-200/80 rounded-xl px-3 py-2 leading-relaxed"
+        >
+          {t("roomAccess.member.openerNotice", {
+            name: access.openerName.trim(),
+          })}
+        </p>
+      </div>
+    );
+  }
+
   const isPreparing =
     reservation.doorAccessState === "preparing" ||
     status === "approved" ||

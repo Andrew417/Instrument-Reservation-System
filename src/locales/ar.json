@@ -2136,13 +2136,13 @@
     "confirmOnLockFirst": "أكّد الكود على القفل أولاً من تبويب أكواد الباب قبل تعيينه.",
     "noPasscodesAvailable": "لا توجد أكواد مسجلة بعد. أنشئ كوداً من تبويب أكواد باب الغرفة أولاً.",
     "deletedPasscodeWarning": "تم حذف الكود السابق من القفل. اختر وسيلة دخول جديدة أدناه.",
-    "fingerprintMessage": "{{name}} لديه بصمة مسجّلة على باب غرفة الآلات الموسيقية.",
+    "fingerprintMessage": "{{name}} سيفتح باب غرفة الآلات الموسيقية.",
     "fingerprintLabel": "الرسالة الظاهرة للعضو",
     "fingerprintHint": "تظهر في الحجز الموافق عليه",
     "tempCodeLabel": "كود مؤقت على القفل",
-    "tempCodePlaceholder": "أرقام فقط (حتى 32 رقماً)",
+    "tempCodePlaceholder": "أرقام فقط (حتى 12 رقماً)",
     "tempCodeApprovedOnly": "الكود المؤقت متاح فقط بعد الموافقة على الحجز.",
-    "tempOnceNote": "كود للاستخدام مرة واحدة يُنشأ من تطبيق القفل (يعمل من 15 دقيقة قبل الموعد حتى 30 دقيقة بعد انتهائه).",
+    "tempOnceNote": "يُستخدم مرة واحدة فقط.",
     "scopeLabel": "تطبيق على",
     "applyToAllSeriesDates": "تطبيق على كل المواعيد في هذه السلسلة",
     "scopeAllDates": "كل المواعيد القادمة ({{count}})",
@@ -2156,26 +2156,59 @@
     "types": {
       "fingerprint": "بصمة",
       "passcode": "كود شخصي",
-      "tempCode": "كود مؤقت"
+      "tempCode": "كود مؤقت",
+      "opener": "سأفتح الغرفة"
     },
     "status": {
       "fingerprint": "بصمة",
       "passcode": "كود شخصي",
       "passcodeSlot": "كود · خانة {{slot}}",
       "tempCode": "كود مؤقت",
+      "opener": "يفتح: {{name}}",
       "unset": "لم يُحدَّد دخول"
     },
     "readOnly": {
       "fingerprintLabel": "الدخول بالبصمة",
       "passcodeLabel": "الكود الشخصي",
       "tempCodeLabel": "الكود المؤقت",
+      "openerLabel": "المسؤول عن الفتح",
+      "closerLabel": "المسؤول عن الغلق",
       "slotPrefix": "خانة {{slot}}"
+    },
+    "duty": {
+      "popoverTitle": "المناوبة",
+      "willOpen": "سأفتح الغرفة",
+      "willClose": "سأغلق الغرفة",
+      "openerHint": "تأكيد أنك ستفتح غرفة الآلات لهذا الحجز (يستبدل أي وسيلة دخول أخرى).",
+      "approvedOnly": "تحديد الفتح والغلق متاح فقط بعد الموافقة على الحجز.",
+      "endedNote": "لا يمكن تغيير مسؤولية الفتح أو الغلق بعد انتهاء الحجز.",
+      "youAreOpening": "أنت مكلّف بفتح الغرفة لهذا الحجز.",
+      "currentlyOpening": "يفتح: {{name}}",
+      "currentlyClosing": "يغلق: {{name}}",
+      "nobodyClosing": "لم يُحدَّد مسؤول للغلق بعد.",
+      "takeOverOpen": "سأفتح أنا بدلاً منه",
+      "takeOverClose": "سأغلق أنا بدلاً منه",
+      "removeOpener": "إزالة مسؤول الفتح",
+      "removeCloser": "إزالة مسؤول الغلق",
+      "confirmUntickOpenTitle": "إزالة مسؤول الفتح؟",
+      "confirmUntickOpenDesc": "هل أنت متأكد من إزالة {{name}} من مسؤولية فتح الباب؟",
+      "confirmUntickOpenSeriesDesc": "هل أنت متأكد من إزالة {{name}} من مسؤولية فتح الباب لكل المواعيد القادمة في هذه السلسلة؟",
+      "confirmUntickCloseTitle": "إزالة مسؤول الغلق؟",
+      "confirmUntickCloseDesc": "هل أنت متأكد من إزالة {{name}} من مسؤولية غلق الباب؟",
+      "confirmUntickCloseSeriesDesc": "هل أنت متأكد من إزالة {{name}} من مسؤولية غلق الباب لكل المواعيد القادمة في هذه السلسلة؟",
+      "confirmReplaceAccessTitle": "التبديل إلى «سأفتح الغرفة»؟",
+      "confirmReplaceAccessDesc": "سيتم استبدال وسيلة الدخول الحالية في هذا الحجز وتعيينك لفتح الباب.",
+      "confirmReplaceOpenerDesc": "سيتم تعيينك لفتح الباب بدلاً من {{name}}.",
+      "confirmReplaceCloserDesc": "سيتم تعيينك لغلق الباب بدلاً من {{name}}.",
+      "confirmUntickBtn": "إزالة",
+      "confirmReplaceBtn": "تأكيد"
     },
     "errors": {
       "fingerprintRequired": "يرجى كتابة رسالة الدخول بالبصمة.",
       "fingerprintTooLong": "يجب ألا تتجاوز الرسالة 300 حرف.",
       "tempCodeInvalid": "أدخل أرقاماً فقط (من رقم إلى 32 رقماً).",
-      "saveFailed": "تعذر حفظ طريقة دخول الغرفة."
+      "saveFailed": "تعذر حفظ طريقة دخول الغرفة.",
+      "dutySaveFailed": "تعذر تحديث مسؤولية الفتح أو الغلق."
     },
     "member": {
       "title": "دخول غرفة الآلات",
@@ -2184,6 +2217,8 @@
       "passcodeWindowNote": "يعمل من 15 دقيقة قبل الموعد وحتى 30 دقيقة بعد انتهائه.",
       "tempCodeTitle": "كود مؤقت للباب",
       "tempCodeOnceNote": "يُستخدم مرة واحدة فقط.",
+      "openerTitle": "سيتم فتح الباب لك",
+      "openerNotice": "سيقوم {{name}} بفتح الباب لك.",
       "preparingTitle": "جارٍ تجهيز بيانات الدخول",
       "preparingDesc": "ستظهر تعليمات الدخول لغرفة الآلات هنا فور تجهيزها من قِبل الإدارة."
     },
@@ -2191,6 +2226,10 @@
       "fingerprint": "الدخول: بصمة",
       "passcode": "الدخول: كود",
       "tempCode": "الدخول: كود مؤقت",
+      "opensOnly": "يفتح: {{name}}",
+      "closesOnly": "يغلق: {{name}}",
+      "opensAndCloses": "يفتح ويغلق: {{name}}",
+      "opensAndClosesDifferent": "يفتح: {{opener}} · يغلق: {{closer}}",
       "unset": "لم يُحدَّد دخول"
     }
   }

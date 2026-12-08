@@ -1938,6 +1938,8 @@ router.get("/", async (req: Request, res: Response): Promise<void> => {
         r.door_passcode_id,
         r.door_access_message,
         r.door_temp_code,
+        r.door_opener_admin_id,
+        oa.name as door_opener_name,
         lower(r.time_range) as start_time,
         upper(r.time_range) as end_time,
         to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') as start_hhmm,
@@ -1967,6 +1969,7 @@ router.get("/", async (req: Request, res: Response): Promise<void> => {
       LEFT JOIN reservation_series s ON r.series_id = s.id
       LEFT JOIN users u ON r.user_id = u.id
       LEFT JOIN admins a ON r.admin_id = a.id
+      LEFT JOIN admins oa ON r.door_opener_admin_id = oa.id
       WHERE 1=1
       ${
         userId
@@ -2131,6 +2134,8 @@ router.get("/:id", async (req: Request, res: Response): Promise<void> => {
         r.door_passcode_id,
         r.door_access_message,
         r.door_temp_code,
+        r.door_opener_admin_id,
+        oa.name as door_opener_name,
         dp.code as door_passcode_code,
         lower(r.time_range) as start_time,
         upper(r.time_range) as end_time,
@@ -2161,6 +2166,7 @@ router.get("/:id", async (req: Request, res: Response): Promise<void> => {
       LEFT JOIN reservation_series s ON r.series_id = s.id
       LEFT JOIN users u ON r.user_id = u.id
       LEFT JOIN admins a ON r.admin_id = a.id
+      LEFT JOIN admins oa ON r.door_opener_admin_id = oa.id
       LEFT JOIN door_passcodes dp ON r.door_passcode_id = dp.id
       WHERE r.id = ${id}
       LIMIT 1

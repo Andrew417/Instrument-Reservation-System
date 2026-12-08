@@ -4,9 +4,11 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   countMissingAccessReservations,
+  getDoorAccessBadgeDescriptor,
   getDoorAccessBadgeLabel,
   getDoorAccessState,
   isAccessSet,
+  isRoomServantAdminRouteAllowed,
   sanitizeListRowWithDoorAccess,
   sanitizeMemberDetailWithDoorAccess,
   stripDoorAccessFields,
@@ -103,6 +105,62 @@ describe("door-access helper", () => {
     );
   });
 
+  it("handles opener completeness and treats deleted opener admin as unset", () => {
+    assert.deepEqual(
+      getDoorAccessState({
+        doorAccessType: "opener",
+        doorOpenerAdminId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        doorOpenerName: "Mamdouh",
+      }),
+      { isSet: true, type: "opener" },
+    );
+    assert.equal(
+      isAccessSet({
+        doorAccessType: "opener",
+        doorOpenerAdminId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        doorOpenerName: "Mamdouh",
+      }),
+      true,
+    );
+    // Deleted admin (FK became null or LEFT JOIN produced empty/null name or doorOpenerExists=false)
+    assert.deepEqual(
+      getDoorAccessState({
+        doorAccessType: "opener",
+        doorOpenerAdminId: null,
+      }),
+      { isSet: false, type: null },
+    );
+    assert.deepEqual(
+      getDoorAccessState({
+        doorAccessType: "opener",
+        doorOpenerAdminId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        doorOpenerExists: false,
+      }),
+      { isSet: false, type: null },
+    );
+    assert.deepEqual(
+      getDoorAccessState({
+        doorAccessType: "opener",
+        doorOpenerAdminId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        doorOpenerName: null,
+      }),
+      { isSet: false, type: null },
+    );
+  });
+
+  it("doorCloserAdminId alone does NOT count as access set", () => {
+    const closerOnly = {
+      doorAccessType: null,
+      doorCloserAdminId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      doorCloserName: "Mina",
+    };
+    assert.deepEqual(getDoorAccessState(closerOnly), {
+      isSet: false,
+      type: null,
+    });
+    assert.equal(isAccessSet(closerOnly), false);
+  });
+
   it("returns unset for unknown types", () => {
     assert.deepEqual(
       getDoorAccessState({
@@ -160,9 +218,133 @@ describe("door-access helper", () => {
           status: nonBadgeStatus,
           doorAccessType: "temp_code",
           doorTempCode: "994411",
+          doorOpenerAdminId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          doorOpenerName: "Mamdouh",
+          doorCloserAdminId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          doorCloserName: "Kirollos",
         }),
         null,
       );
+    }
+  });
+
+  it("getDoorAccessBadgeLabel and descriptor format all opener/closer combinations", () => {
+    // 1. Opener only -> green "Opens: {name}"
+    const openerOnly = getDoorAccessBadgeDescriptor({
+      status: "approved",
+      doorAccessType: "opener",
+      doorOpenerAdminId: "admin-a",
+      doorOpenerName: "Mamdouh",
+    });
+    assert.equal(openerOnly?.tone, "green");
+    assert.equal(openerOnly?.primaryKey, "roomAccess.badge.opensOnly");
+    assert.equal(openerOnly?.text, "Opens: Mamdouh");
+
+    // 2. Closer only -> amber "No access set" + "Closes: {name}"
+    const closerOnly = getDoorAccessBadgeDescriptor({
+      status: "ongoing",
+      doorAccessType: null,
+      doorCloserAdminId: "admin-b",
+      doorCloserName: "Mina",
+    });
+    assert.equal(closerOnly?.tone, "amber");
+    assert.equal(closerOnly?.primaryKey, "roomAccess.badge.unset");
+    assert.equal(closerOnly?.closerKey, "roomAccess.badge.closesOnly");
+    assert.equal(closerOnly?.text, "No access set · Closes: Mina");
+
+    // 3. Same person ticked both -> green "Opens and closes: {name}"
+    const samePerson = getDoorAccessBadgeDescriptor({
+      status: "approved",
+      doorAccessType: "opener",
+      doorOpenerAdminId: "admin-a",
+      doorOpenerName: "Mamdouh",
+      doorCloserAdminId: "admin-a",
+      doorCloserName: "Mamdouh",
+    });
+    assert.equal(samePerson?.tone, "green");
+    assert.equal(samePerson?.primaryKey, "roomAccess.badge.opensAndCloses");
+    assert.equal(samePerson?.closerKey, undefined);
+    assert.equal(samePerson?.text, "Opens and closes: Mamdouh");
+
+    // 4. Different people -> green "Opens: {A} · Closes: {B}"
+    const differentPeople = getDoorAccessBadgeDescriptor({
+      status: "approved",
+      doorAccessType: "opener",
+      doorOpenerAdminId: "admin-a",
+      doorOpenerName: "Mamdouh",
+      doorCloserAdminId: "admin-b",
+      doorCloserName: "Mina",
+    });
+    assert.equal(differentPeople?.tone, "green");
+    assert.equal(
+      differentPeople?.primaryKey,
+      "roomAccess.badge.opensAndClosesDifferent",
+    );
+    assert.equal(differentPeople?.text, "Opens: Mamdouh · Closes: Mina");
+
+    // 5. Fingerprint + closer -> green "Access: Fingerprint" + "Closes: {name}"
+    const fpWithCloser = getDoorAccessBadgeDescriptor({
+      status: "approved",
+      doorAccessType: "fingerprint",
+      doorAccessMessage: "Enrolled",
+      doorCloserAdminId: "admin-b",
+      doorCloserName: "Mina",
+    });
+    assert.equal(fpWithCloser?.tone, "green");
+    assert.equal(fpWithCloser?.primaryKey, "roomAccess.badge.fingerprint");
+    assert.equal(fpWithCloser?.closerKey, "roomAccess.badge.closesOnly");
+    assert.equal(fpWithCloser?.text, "Access: Fingerprint · Closes: Mina");
+
+    // 6. Sanitized list rows (secrets stripped, doorAccessSet summary boolean provided)
+    for (const [sample, expected] of [
+      [
+        {
+          id: "list-fp",
+          status: "approved",
+          door_access_type: "fingerprint",
+          door_access_message: "Secret fp note",
+        },
+        "Access: Fingerprint",
+      ],
+      [
+        {
+          id: "list-pc",
+          status: "approved",
+          door_access_type: "passcode",
+          door_passcode_id: "pc-1",
+          door_closer_admin_id: "admin-b",
+          door_closer_name: "Mina",
+        },
+        "Access: Code · Closes: Mina",
+      ],
+      [
+        {
+          id: "list-tc",
+          status: "ongoing",
+          door_access_type: "temp_code",
+          door_temp_code: "998877",
+        },
+        "Access: Temp code",
+      ],
+      [
+        {
+          id: "list-op",
+          status: "approved",
+          door_access_type: "opener",
+          door_opener_admin_id: "admin-a",
+          door_opener_name: "Mamdouh",
+          door_closer_admin_id: "admin-b",
+          door_closer_name: "Mina",
+        },
+        "Opens: Mamdouh · Closes: Mina",
+      ],
+    ] as const) {
+      const sanitized = sanitizeListRowWithDoorAccess(sample, true, {
+        includeDutyPeople: true,
+      });
+      const desc = getDoorAccessBadgeDescriptor(sanitized);
+      assert.equal(desc?.tone, "green");
+      assert.equal(desc?.text, expected);
     }
   });
 
@@ -190,7 +372,7 @@ describe("door-access helper", () => {
     assert.deepEqual(cleaned, { id: "res-1", status: "approved" });
   });
 
-  it("sanitizeListRowWithDoorAccess never exposes code, temp code, or message on member or room servant lists", () => {
+  it("sanitizeListRowWithDoorAccess strips secrets for staff and strips opener/closer names from member lists", () => {
     const rawRow = {
       id: "res-1",
       status: "approved",
@@ -199,25 +381,40 @@ describe("door-access helper", () => {
       door_access_message: "Secret fingerprint text",
       door_temp_code: "839201",
       door_passcode_code: "482910",
+      door_opener_admin_id: "admin-a",
+      door_opener_name: "Mamdouh",
+      door_closer_admin_id: "admin-b",
+      door_closer_name: "Kirollos",
     };
 
-    const authorizedListRow = sanitizeListRowWithDoorAccess(rawRow, true);
-    assert.equal(authorizedListRow.doorAccessType, "passcode");
-    assert.equal(authorizedListRow.doorAccessSet, true);
-    const serializedAuth = JSON.stringify(authorizedListRow);
-    assert.equal(serializedAuth.includes("482910"), false);
-    assert.equal(serializedAuth.includes("839201"), false);
-    assert.equal(serializedAuth.includes("Secret fingerprint text"), false);
-    assert.equal(serializedAuth.includes("pc-1"), false);
-    assert.equal("doorAccess" in authorizedListRow, false);
+    const staffListRow = sanitizeListRowWithDoorAccess(rawRow, true, {
+      includeDutyPeople: true,
+    });
+    assert.equal(staffListRow.doorAccessType, "passcode");
+    assert.equal(staffListRow.doorAccessSet, true);
+    assert.equal(staffListRow.doorCloserId, "admin-b");
+    assert.equal(staffListRow.doorCloserName, "Kirollos");
+    const serializedStaff = JSON.stringify(staffListRow);
+    assert.equal(serializedStaff.includes("482910"), false);
+    assert.equal(serializedStaff.includes("839201"), false);
+    assert.equal(serializedStaff.includes("Secret fingerprint text"), false);
+    assert.equal(serializedStaff.includes("pc-1"), false);
+    assert.equal("doorAccess" in staffListRow, false);
 
-    const publicListRow = sanitizeListRowWithDoorAccess(rawRow, false);
-    assert.equal("doorAccessType" in publicListRow, false);
-    assert.equal("doorAccessSet" in publicListRow, false);
-    const serializedPublic = JSON.stringify(publicListRow);
-    assert.equal(serializedPublic.includes("482910"), false);
-    assert.equal(serializedPublic.includes("839201"), false);
-    assert.equal(serializedPublic.includes("Secret fingerprint text"), false);
+    // Member list does NOT pass includeDutyPeople -> opener/closer IDs and names stripped
+    const memberListRow = sanitizeListRowWithDoorAccess(rawRow, false);
+    assert.equal("doorAccessType" in memberListRow, false);
+    assert.equal("doorAccessSet" in memberListRow, false);
+    assert.equal("doorOpenerId" in memberListRow, false);
+    assert.equal("doorOpenerName" in memberListRow, false);
+    assert.equal("doorCloserId" in memberListRow, false);
+    assert.equal("doorCloserName" in memberListRow, false);
+    const serializedMember = JSON.stringify(memberListRow);
+    assert.equal(serializedMember.includes("482910"), false);
+    assert.equal(serializedMember.includes("839201"), false);
+    assert.equal(serializedMember.includes("Secret fingerprint text"), false);
+    assert.equal(serializedMember.includes("Mamdouh"), false);
+    assert.equal(serializedMember.includes("Kirollos"), false);
   });
 
   it("sanitizeMemberDetailWithDoorAccess hides secrets from non-owners and enforces owner visibility rules", () => {
@@ -288,6 +485,70 @@ describe("door-access helper", () => {
     assert.equal(preparingView.doorAccessSet, false);
     assert.equal(preparingView.doorAccessType, null);
     assert.equal("doorAccess" in preparingView, false);
+  });
+
+  it("sanitizeMemberDetailWithDoorAccess exposes openerName only to owner, never exposes closerName or ids, and hides opener when cancelled", () => {
+    const openerRow = {
+      id: "res-opener-1",
+      status: "approved",
+      door_access_type: "opener",
+      door_opener_admin_id: "admin-opener-uuid",
+      door_opener_name: "Mamdouh",
+      door_closer_admin_id: "admin-closer-uuid",
+      door_closer_name: "Kirollos",
+    };
+
+    const ownerView = sanitizeMemberDetailWithDoorAccess(openerRow, true);
+    assert.deepEqual(ownerView.doorAccess, {
+      type: "opener",
+      message: null,
+      code: null,
+      tempCode: null,
+      openerName: "Mamdouh",
+    });
+    assert.equal(JSON.stringify(ownerView).includes("Kirollos"), false);
+    assert.equal(JSON.stringify(ownerView).includes("admin-opener-uuid"), false);
+    assert.equal(JSON.stringify(ownerView).includes("admin-closer-uuid"), false);
+    assert.equal("doorCloserName" in ownerView, false);
+    assert.equal("doorOpenerId" in ownerView, false);
+
+    // Owner on pending keeps already set opener visible
+    const pendingOwner = sanitizeMemberDetailWithDoorAccess(
+      { ...openerRow, status: "pending" },
+      true,
+    );
+    assert.equal(pendingOwner.doorAccess?.openerName, "Mamdouh");
+
+    // Non-owner sees nothing (no opener or closer)
+    const otherMemberView = sanitizeMemberDetailWithDoorAccess(openerRow, false);
+    assert.equal("doorAccess" in otherMemberView, false);
+    assert.equal(JSON.stringify(otherMemberView).includes("Mamdouh"), false);
+    assert.equal(JSON.stringify(otherMemberView).includes("Kirollos"), false);
+
+    // Cancelled/rejected/auto_rejected/expired hides opener too
+    const cancelledOwnerView = sanitizeMemberDetailWithDoorAccess(
+      { ...openerRow, status: "cancelled" },
+      true,
+    );
+    assert.equal("doorAccess" in cancelledOwnerView, false);
+    assert.equal(JSON.stringify(cancelledOwnerView).includes("Mamdouh"), false);
+
+    // Closer-only on approved -> owner sees "preparing", never closer name
+    const closerOnlyOwnerView = sanitizeMemberDetailWithDoorAccess(
+      {
+        id: "res-closer-only",
+        status: "approved",
+        door_access_type: null,
+        door_closer_admin_id: "admin-closer-uuid",
+        door_closer_name: "Kirollos",
+      },
+      true,
+    );
+    assert.equal(closerOnlyOwnerView.doorAccessState, "preparing");
+    assert.equal(
+      JSON.stringify(closerOnlyOwnerView).includes("Kirollos"),
+      false,
+    );
   });
 
   it("enforces EN/AR locale parity for all door-access UI and notification keys", () => {
@@ -373,6 +634,27 @@ describe("door-access helper", () => {
         .map((m) => m[1])
         .sort();
       assert.deepEqual(enVars, arVars, `Placeholder mismatch for ${k}`);
+    }
+
+    // Verify Stage 9 opener/closer/badge keys are present in both locales
+    for (const stage9Key of [
+      "roomAccess.types.opener",
+      "roomAccess.status.opener",
+      "roomAccess.duty.willOpen",
+      "roomAccess.duty.willClose",
+      "roomAccess.member.openerNotice",
+      "roomAccess.badge.opensOnly",
+      "roomAccess.badge.closesOnly",
+      "roomAccess.badge.opensAndCloses",
+      "roomAccess.badge.opensAndClosesDifferent",
+    ]) {
+      assert.ok(stage9Key in enFlat, `Missing EN Stage 9 key: ${stage9Key}`);
+      assert.ok(stage9Key in arFlat, `Missing AR Stage 9 key: ${stage9Key}`);
+      assert.match(
+        arFlat[stage9Key],
+        /[\u0600-\u06FF]/,
+        `Expected Arabic text for ${stage9Key}`,
+      );
     }
 
     // Verify fingerprint default template supports {{name}} in both EN and AR
@@ -495,7 +777,7 @@ describe("door-access helper", () => {
     assert.equal(detail.doorAccess?.code, "802461");
   });
 
-  it("countMissingAccessReservations counts approved/ongoing without access and excludes with-access, ended, and pending", () => {
+  it("countMissingAccessReservations counts approved/ongoing without access and excludes with-access, ended, and pending, while ignoring closer", () => {
     const now = new Date("2026-12-06T12:00:00.000Z");
     const count = countMissingAccessReservations(
       [
@@ -505,14 +787,38 @@ describe("door-access helper", () => {
           endTime: "2026-12-06T15:00:00.000Z",
           doorAccessType: null,
         },
-        // Ongoing, future, no access -> COUNTS (2)
+        // Approved, future, ONLY closer -> still missing -> COUNTS (2)
+        {
+          status: "approved",
+          endTime: "2026-12-06T15:00:00.000Z",
+          doorAccessType: null,
+          doorCloserAdminId: "admin-b",
+          doorCloserName: "Mina",
+        },
+        // Approved, future, orphaned opener (deleted admin) -> COUNTS (3)
+        {
+          status: "approved",
+          endTime: "2026-12-06T15:00:00.000Z",
+          doorAccessType: "opener",
+          doorOpenerAdminId: "deleted-admin",
+          doorOpenerExists: false,
+        },
+        // Ongoing, future, no access -> COUNTS (4)
         {
           status: "ongoing",
           endTime: "2026-12-06T13:00:00.000Z",
           doorAccessType: "passcode",
           doorPasscodeId: null,
         },
-        // Approved, future, WITH access -> does NOT count
+        // Approved, future, WITH opener (exists) -> does NOT count
+        {
+          status: "approved",
+          endTime: "2026-12-06T15:00:00.000Z",
+          doorAccessType: "opener",
+          doorOpenerAdminId: "admin-a",
+          doorOpenerName: "Mamdouh",
+        },
+        // Approved, future, WITH fingerprint -> does NOT count
         {
           status: "approved",
           endTime: "2026-12-06T15:00:00.000Z",
@@ -535,7 +841,44 @@ describe("door-access helper", () => {
       now,
     );
 
-    assert.equal(count, 2);
+    assert.equal(count, 4);
+  });
+
+  it("isRoomServantAdminRouteAllowed restricts room servant to GET /reservations, GET /reservations/:id, and PUT /reservations/:id/door-duty only", () => {
+    // Allowed routes
+    assert.equal(isRoomServantAdminRouteAllowed("GET", "/reservations"), true);
+    assert.equal(
+      isRoomServantAdminRouteAllowed(
+        "GET",
+        "/reservations/11111111-1111-4111-8111-111111111111",
+      ),
+      true,
+    );
+    assert.equal(
+      isRoomServantAdminRouteAllowed(
+        "PUT",
+        "/reservations/11111111-1111-4111-8111-111111111111/door-duty",
+      ),
+      true,
+    );
+
+    // Blocked routes for room servant
+    for (const [method, reqPath] of [
+      ["PUT", "/reservations/11111111-1111-4111-8111-111111111111/door-access"],
+      ["GET", "/door-passcodes"],
+      ["POST", "/door-passcodes"],
+      ["PUT", "/door-passcodes/11111111-1111-4111-8111-111111111111"],
+      ["DELETE", "/door-passcodes/11111111-1111-4111-8111-111111111111"],
+      ["GET", "/dashboard-stats"],
+      ["GET", "/reservations/handover-sheet"],
+      ["POST", "/reservations/11111111-1111-4111-8111-111111111111/approve"],
+    ]) {
+      assert.equal(
+        isRoomServantAdminRouteAllowed(method, reqPath),
+        false,
+        `Expected ${method} ${reqPath} to be blocked for room_servant`,
+      );
+    }
   });
 });
 

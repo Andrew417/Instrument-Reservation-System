@@ -2132,13 +2132,13 @@
     "confirmOnLockFirst": "Confirm on lock first in Door passcodes tab before assigning.",
     "noPasscodesAvailable": "No door passcodes exist yet. Generate one in the Door passcodes tab first.",
     "deletedPasscodeWarning": "The previously assigned passcode was deleted from the lock. Choose a new access method below.",
-    "fingerprintMessage": "{{name}} has fingerprint access set up on the instrument room door.",
+    "fingerprintMessage": "{{name}} will open the instrument room door.",
     "fingerprintLabel": "Message shown to member",
     "fingerprintHint": "Shown on approved booking",
     "tempCodeLabel": "Temporary lock code",
-    "tempCodePlaceholder": "Digits only (up to 32)",
+    "tempCodePlaceholder": "Digits only (up to 12)",
     "tempCodeApprovedOnly": "Temporary codes are available after the reservation is approved.",
-    "tempOnceNote": "Single-use code created in the lock's app (works from 15 min before start until 30 min after end).",
+    "tempOnceNote": "Used once",
     "scopeLabel": "Apply to",
     "applyToAllSeriesDates": "Apply to all dates in this series",
     "scopeAllDates": "All upcoming dates ({{count}})",
@@ -2152,26 +2152,59 @@
     "types": {
       "fingerprint": "Fingerprint",
       "passcode": "Passcode",
-      "tempCode": "Temp code"
+      "tempCode": "Temp code",
+      "opener": "I will open"
     },
     "status": {
       "fingerprint": "Fingerprint",
       "passcode": "Passcode",
       "passcodeSlot": "Code · slot {{slot}}",
       "tempCode": "Temp code",
+      "opener": "Opens: {{name}}",
       "unset": "No access set"
     },
     "readOnly": {
       "fingerprintLabel": "Fingerprint access",
       "passcodeLabel": "Personal passcode",
       "tempCodeLabel": "Temporary code",
+      "openerLabel": "Door opener",
+      "closerLabel": "Door closer",
       "slotPrefix": "Slot {{slot}}"
+    },
+    "duty": {
+      "popoverTitle": "Door duty",
+      "willOpen": "I will open",
+      "willClose": "I will close",
+      "openerHint": "Confirm you will unlock the instrument room for this booking (replaces any other door access).",
+      "approvedOnly": "Opening and closing duties are available after the reservation is approved.",
+      "endedNote": "Duties can no longer be changed after the reservation has ended.",
+      "youAreOpening": "You are scheduled to open the room.",
+      "currentlyOpening": "Opening: {{name}}",
+      "currentlyClosing": "Closing: {{name}}",
+      "nobodyClosing": "Nobody is assigned to close yet.",
+      "takeOverOpen": "I will open instead",
+      "takeOverClose": "I will close instead",
+      "removeOpener": "Remove opener",
+      "removeCloser": "Remove closer",
+      "confirmUntickOpenTitle": "Remove door opener?",
+      "confirmUntickOpenDesc": "Are you sure you want to remove {{name}} from opening the door?",
+      "confirmUntickOpenSeriesDesc": "Are you sure you want to remove {{name}} from opening across upcoming dates in this series?",
+      "confirmUntickCloseTitle": "Remove door closer?",
+      "confirmUntickCloseDesc": "Are you sure you want to remove {{name}} from closing the door?",
+      "confirmUntickCloseSeriesDesc": "Are you sure you want to remove {{name}} from closing across upcoming dates in this series?",
+      "confirmReplaceAccessTitle": "Switch to \"I will open\"?",
+      "confirmReplaceAccessDesc": "This will replace the current door access on this booking with you as the opener.",
+      "confirmReplaceOpenerDesc": "This will assign you as the opener instead of {{name}}.",
+      "confirmReplaceCloserDesc": "This will assign you as the closer instead of {{name}}.",
+      "confirmUntickBtn": "Remove",
+      "confirmReplaceBtn": "Confirm"
     },
     "errors": {
       "fingerprintRequired": "Please enter a fingerprint access message.",
       "fingerprintTooLong": "Message must be 300 characters or fewer.",
       "tempCodeInvalid": "Enter digits only (1 to 32 digits).",
-      "saveFailed": "Failed to save room access."
+      "saveFailed": "Failed to save room access.",
+      "dutySaveFailed": "Failed to update door duty."
     },
     "member": {
       "title": "Room access",
@@ -2180,6 +2213,8 @@
       "passcodeWindowNote": "Works from 15 minutes before the start until 30 minutes after the end.",
       "tempCodeTitle": "Temporary door code",
       "tempCodeOnceNote": "Works once only.",
+      "openerTitle": "Door will be opened for you",
+      "openerNotice": "{{name}} will open the door for you.",
       "preparingTitle": "Access is being prepared",
       "preparingDesc": "Entry instructions for the instrument room will appear here once set by the administration."
     },
@@ -2187,6 +2222,10 @@
       "fingerprint": "Access: Fingerprint",
       "passcode": "Access: Code",
       "tempCode": "Access: Temp code",
+      "opensOnly": "Opens: {{name}}",
+      "closesOnly": "Closes: {{name}}",
+      "opensAndCloses": "Opens and closes: {{name}}",
+      "opensAndClosesDifferent": "Opens: {{opener}} · Closes: {{closer}}",
       "unset": "No access set"
     }
   }
