@@ -2,11 +2,11 @@
 
 > This auto-generated index contains the signatures, types, and routes of the application without full function bodies. Feed this to AI assistants along with Doc/ARCHITECTURE.md.
 
-**Total Files Scanned:** 102
+**Total Files Scanned:** 120
 
 ## Components (UI)
 
-### `src/components/AdminPortal.tsx` (607 lines)
+### `src/components/AdminPortal.tsx` (670 lines)
 ```typescript
 export interface AdminPortalProps extends UseAdminPortalDataProps {}
 export const AdminPortal: React.FC<AdminPortalProps> = (props)
@@ -76,6 +76,12 @@ export interface LanguageProfileDropdownProps
 export const LanguageProfileDropdown: React.FC<
 ```
 
+### `src/components/MemberRoomAccessCard.tsx` (198 lines)
+```typescript
+export interface MemberRoomAccessCardProps
+export const MemberRoomAccessCard: React.FC<MemberRoomAccessCardProps> = (
+```
+
 ### `src/components/MusicianMinistryProfileModal.tsx` (496 lines)
 ```typescript
 export interface MusicianMinistryProfileModalProps
@@ -88,7 +94,7 @@ export interface MyReservationsProps
 export const MyReservations: React.FC<MyReservationsProps> = (
 ```
 
-### `src/components/NotificationsModal.tsx` (1550 lines)
+### `src/components/NotificationsModal.tsx` (1488 lines)
 ```typescript
 export interface AppNotification
 export interface NotificationsModalProps
@@ -120,20 +126,15 @@ export interface ReservationChatViewProps
 export const ReservationChatView: React.FC<ReservationChatViewProps> = (
 ```
 
-### `src/components/ReservationDetailModal.tsx` (2675 lines)
+### `src/components/ReservationDetailModal.tsx` (2712 lines)
 ```typescript
 export interface ReservationDetailModalProps
 export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = (
 ```
 
-### `src/components/ReservationFiltersPopover.tsx` (1271 lines)
+### `src/components/ReservationFiltersPopover.tsx` (1220 lines)
 ```typescript
-export type ReservationFilterState =
-export const EMPTY_FILTER_STATE: ReservationFilterState =
 export interface FilterOptions
-export const countActiveFilters = (f: ReservationFilterState): number
-export const hasActiveFilters = (f: ReservationFilterState): boolean
-export const matchesFilters = (
 export interface ActiveFiltersBarProps
 export const ActiveFiltersBar: React.FC<ActiveFiltersBarProps> = (
 export interface ReservationFiltersPopoverProps
@@ -211,6 +212,24 @@ export const CancelReasonModal: React.FC<CancelReasonModalProps> = (
 export const DeleteInstrumentModal: React.FC<DeleteInstrumentModalProps> = (
 ```
 
+### `src/components/admin/DoorPasscodeLabelInput.tsx` (90 lines)
+```typescript
+export interface DoorPasscodeLabelInputProps
+export const DoorPasscodeLabelInput: React.FC<DoorPasscodeLabelInputProps> = (
+```
+
+### `src/components/admin/DoorPasscodeLinkedReservations.tsx` (94 lines)
+```typescript
+export interface DoorPasscodeLinkedReservationsProps
+export const DoorPasscodeLinkedReservations: React.FC<
+```
+
+### `src/components/admin/DoorPasscodeRow.tsx` (109 lines)
+```typescript
+export interface DoorPasscodeRowProps
+export const DoorPasscodeRow: React.FC<DoorPasscodeRowProps> = (
+```
+
 ### `src/components/admin/HardLimitsTab.tsx` (343 lines)
 ```typescript
 export interface HardLimitsFormState
@@ -229,7 +248,7 @@ export interface NewAdminFormState
 export const NewAdminModal: React.FC<NewAdminModalProps> = (
 ```
 
-### `src/components/admin/NotificationSettingsTab.tsx` (341 lines)
+### `src/components/admin/NotificationSettingsTab.tsx` (377 lines)
 ```typescript
 export interface AdminPushPreferences
 export interface NotificationSettingsState
@@ -261,6 +280,14 @@ export interface RetireInstrumentItem
 export const RetireInstrumentModal: React.FC<RetireInstrumentModalProps> = (
 ```
 
+### `src/components/admin/RoomAccessCard.tsx` (1633 lines)
+```typescript
+export interface RoomAccessReservationData
+export interface RoomAccessSeriesOccurrence
+export interface RoomAccessCardProps
+export const RoomAccessCard: React.FC<RoomAccessCardProps> = (
+```
+
 ### `src/components/admin/ServiceUsersModal.tsx` (738 lines)
 ```typescript
 export interface ServiceUser
@@ -280,10 +307,16 @@ export interface ApprovalsTabProps
 export const ApprovalsTab: React.FC<ApprovalsTabProps> = (
 ```
 
-### `src/components/admin/tabs/DashboardTab.tsx` (410 lines)
+### `src/components/admin/tabs/DashboardTab.tsx` (721 lines)
 ```typescript
 export interface DashboardTabProps
 export const DashboardTab: React.FC<DashboardTabProps> = (
+```
+
+### `src/components/admin/tabs/DoorPasscodesTab.tsx` (190 lines)
+```typescript
+export interface DoorPasscodesTabProps
+export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = (
 ```
 
 ### `src/components/admin/tabs/InstrumentsTab.tsx` (668 lines)
@@ -298,7 +331,7 @@ export type MessagingTabProps = Omit<ReservationChatViewProps, "mode">;
 export const MessagingTab: React.FC<MessagingTabProps> = (props)
 ```
 
-### `src/components/admin/tabs/ReviewTab.tsx` (1125 lines)
+### `src/components/admin/tabs/ReviewTab.tsx` (1110 lines)
 ```typescript
 export interface ReviewTabProps
 export const ReviewTab: React.FC<ReviewTabProps> = (
@@ -311,18 +344,23 @@ export interface ServicesTabProps
 export const ServicesTab: React.FC<ServicesTabProps> = (
 ```
 
-### `src/components/admin/tabs/UsersTab.tsx` (399 lines)
+### `src/components/admin/tabs/UsersTab.tsx` (388 lines)
 ```typescript
 export interface UsersTabProps
 export const UsersTab: React.FC<UsersTabProps> = (
 ```
 
-### `src/components/admin/useAdminPortalData.ts` (2331 lines)
+### `src/components/admin/useAdminPortalData.ts` (2392 lines)
 ```typescript
 export type AdminTab =
 export interface UseAdminPortalDataProps
 export const ADMIN_TABS_EVENT = "admin-tabs:update";
 export function useAdminPortalData(
+```
+
+### `src/components/admin/useDoorPasscodes.ts` (200 lines)
+```typescript
+export function useDoorPasscodes()
 ```
 
 ### `src/components/shared/EmptyStateCard.tsx` (37 lines)
@@ -353,6 +391,12 @@ export const ModalShell: React.FC<ModalShellProps> = (
 ```typescript
 export interface ReservationStatusBadgeProps
 export const ReservationStatusBadge: React.FC<ReservationStatusBadgeProps> = (
+```
+
+### `src/components/shared/StalePill.tsx` (19 lines)
+```typescript
+export interface StalePillProps
+export const StalePill: React.FC<StalePillProps> = (
 ```
 
 ## Hooks
@@ -399,7 +443,7 @@ export const START_TIME_SLOTS: string[] = TIME_SLOTS.slice(0, -1);
 
 ## Server Routes (API)
 
-### `src/server/admin.ts` (5230 lines)
+### `src/server/admin.ts` (5882 lines)
 ```typescript
 Route: GET /analytics
 Route: GET /types
@@ -423,10 +467,14 @@ Route: POST /logout
 export function isFlexibleTimeEnabled(): boolean
 ```
 
-### `src/server/error-response.ts` (212 lines)
+### `src/server/error-response.test.ts` (122 lines)
+*No top-level exports or routes detected*
+
+### `src/server/error-response.ts` (284 lines)
 ```typescript
 export interface ClassifiedError
 export function classifyError(error: unknown): ClassifiedError
+export function redactErrorForLog(
 export function sendSafeErrorResponse(
 ```
 
@@ -446,7 +494,7 @@ Route: GET /
 Route: POST /:id/read
 ```
 
-### `src/server/push.ts` (324 lines)
+### `src/server/push.ts` (334 lines)
 ```typescript
 Route: GET /public-key
 Route: POST /subscribe
@@ -456,7 +504,7 @@ Route: GET /preferences
 Route: POST /preferences
 ```
 
-### `src/server/reservations.ts` (2191 lines)
+### `src/server/reservations.ts` (2239 lines)
 ```typescript
 export function isValidUuid(value: string): boolean
 Route: GET /limits
@@ -488,7 +536,45 @@ export function createExpressApp()
 
 ## Services & Business Logic
 
-### `src/services/reservation-logic.ts` (4956 lines)
+### `src/services/door-access-logic.test.ts` (763 lines)
+*No top-level exports or routes detected*
+
+### `src/services/door-access-logic.ts` (874 lines)
+```typescript
+export const EDITABLE_DOOR_ACCESS_STATUSES = new Set([
+export const TEMP_CODE_ALLOWED_STATUSES = new Set(["approved", "ongoing"]);
+export const OPENER_ALLOWED_STATUSES = new Set(["approved", "ongoing"]);
+export const DOOR_DUTY_BLOCKED_STATUSES = new Set([
+export type DoorAccessScope = "single" | "series";
+export type DoorDutyRole = "open" | "close";
+export type DoorDutyAction = "volunteer" | "release";
+export type DoorDutyActorRole = "admin" | "super_admin" | "room_servant";
+export interface SetDoorAccessInput
+export interface ValidatedDoorAccessPayload
+export interface SetDoorAccessResult
+export interface ValidatedDoorDutyPayload
+export interface UpdateDoorDutyResult
+export function validateDoorAccessInput(
+export function validateDoorDutyInput(
+// ... +7 more signatures
+```
+
+### `src/services/door-passcode-logic.test.ts` (304 lines)
+*No top-level exports or routes detected*
+
+### `src/services/door-passcode-logic.ts` (219 lines)
+```typescript
+export interface StaleCheckReservation
+export function validatePasscodeLength(rawLength: unknown): number
+export function generatePasscodeCode(
+export function generateSixDigitCode(): string
+export function isWeakCode(code: string, expectedLength?: number): boolean
+export function getLowestFreeSlot(takenSlots: number[]): number | null
+export function isPasscodeStale(
+export async function createPasscode(
+```
+
+### `src/services/reservation-logic.ts` (5179 lines)
 ```typescript
 export interface TimeSlot
 export interface ReservationSubmissionInput
@@ -520,7 +606,7 @@ export function getAuthSessionToken(explicitToken?: string | null): string | nul
 export async function adminFetch(
 ```
 
-### `src/lib/date-utils.ts` (282 lines)
+### `src/lib/date-utils.ts` (328 lines)
 ```typescript
 export function isConditionCheckWindowOpen(
 export function isNoShowWindowOpen(
@@ -537,7 +623,7 @@ export function formatDisplayDate(dateStr: string, locale?: string): string
 export function formatHhmmTo12Hour(hhmm: string, locale?: string): string
 export function shiftDateToWeekday(dateStr: string, targetWeekday: number): string
 export function isFullDayReservation(
-// ... +2 more signatures
+// ... +3 more signatures
 ```
 
 ### `src/lib/dev-flags.ts` (120 lines)
@@ -546,6 +632,35 @@ export function isFlexibleTimeEnabled(): boolean
 export interface FlexibleTimeValidationResult
 export function validateFlexibleTimeRange(
 export function formatFlexibleDuration(
+```
+
+### `src/lib/door-access.test.ts` (885 lines)
+*No top-level exports or routes detected*
+
+### `src/lib/door-access.ts` (637 lines)
+```typescript
+export type DoorAccessType =
+export type DoorAccessBadgeTone = "green" | "amber";
+export interface DoorAccessBadgeDescriptor
+export interface DoorAccessFields
+export interface DoorAccessState
+export interface DoorAccessDetail
+export interface MemberDoorAccessDetail
+export const BADGE_ELIGIBLE_STATUSES = new Set(["approved", "ongoing"]);
+export const MEMBER_HIDDEN_ACCESS_STATUSES = new Set([
+export function getDoorAccessState(
+export function isAccessSet(
+export function getDoorAccessBadgeDescriptor(
+export function getDoorAccessBadgeLabel(
+export function shouldHideMemberDoorAccess(
+export function stripDoorAccessFields<T>(row: T): T
+// ... +7 more signatures
+```
+
+### `src/lib/door-passcode.ts` (24 lines)
+```typescript
+export interface LinkedReservation
+export interface DoorPasscode
 ```
 
 ### `src/lib/email.ts` (106 lines)
@@ -601,7 +716,7 @@ export function getReservationInstrumentDisplayName(
 export function formatInstrumentOptionLabel(
 ```
 
-### `src/lib/mailer.ts` (1379 lines)
+### `src/lib/mailer.ts` (1403 lines)
 ```typescript
 export async function sendOtpEmail(
 export interface AccountApprovedEmailData
@@ -636,7 +751,7 @@ export async function sendTestNotification(
 export async function resyncPushSubscriptionOnLogin(
 ```
 
-### `src/lib/push-service.ts` (296 lines)
+### `src/lib/push-service.ts` (299 lines)
 ```typescript
 export interface PushNotificationPayload
 export type AdminNotificationCategory =
@@ -658,6 +773,18 @@ export function getVapidPublicKey(): string
 export interface ReservantColorTheme
 export const RESERVANT_COLOR_PALETTES: ReservantColorTheme[] = [
 export function getReservantColorTheme(reservantKey?: string | null): ReservantColorTheme
+```
+
+### `src/lib/reservation-filters.test.ts` (82 lines)
+*No top-level exports or routes detected*
+
+### `src/lib/reservation-filters.ts` (128 lines)
+```typescript
+export type ReservationFilterState =
+export const EMPTY_FILTER_STATE: ReservationFilterState =
+export const countActiveFilters = (f: ReservationFilterState): number
+export const hasActiveFilters = (f: ReservationFilterState): boolean
+export const matchesFilters = (
 ```
 
 ### `src/lib/reservation-owner.ts` (20 lines)
@@ -692,7 +819,7 @@ export const getReservationTypeColor = (type: string)
 ### `src/db/drizzle.config.ts` (27 lines)
 *No top-level exports or routes detected*
 
-### `src/db/index.ts` (261 lines)
+### `src/db/index.ts` (315 lines)
 ```typescript
 export const createPool = ()
 export const pool = createPool();
@@ -702,9 +829,10 @@ export async function withRetry<T>(
 export async function ensureEnhancedColumns(): Promise<void>
 export async function ensurePushTables(): Promise<void>
 export async function ensureServiceVisibilitySchema(): Promise<void>
+export async function ensureDoorAccessSchema(): Promise<void>
 ```
 
-### `src/db/schema.ts` (668 lines)
+### `src/db/schema.ts` (729 lines)
 ```typescript
 export const tstzrange = customType<
 export const users = pgTable(
@@ -715,13 +843,13 @@ export const instruments = pgTable(
 export const instrumentTypeSettings = pgTable("instrument_type_settings",
 export const reservationSeries = pgTable(
 export const reservations = pgTable(
+export const doorPasscodes = pgTable(
 export const messages = pgTable("messages",
 export const notifications = pgTable("notifications",
 export const hardLimits = pgTable("hard_limits",
 export const paymentSettings = pgTable("payment_settings",
 export const notificationSettings = pgTable("notification_settings",
-export const trustedStatusAuditLog = pgTable(
-// ... +20 more signatures
+// ... +22 more signatures
 ```
 
 ### `src/db/seed-super-admin.ts` (145 lines)
@@ -731,7 +859,7 @@ export async function seedSuperAdmin(): Promise<void>
 
 ## Contexts & Core
 
-### `src/App.tsx` (1711 lines)
+### `src/App.tsx` (1729 lines)
 *No top-level exports or routes detected*
 
 ### `src/contexts/AuthContext.tsx` (404 lines)

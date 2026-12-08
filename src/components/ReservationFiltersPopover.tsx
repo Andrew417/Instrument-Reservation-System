@@ -1,37 +1,20 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Filter, X, Search, ChevronDown, Check } from "lucide-react";
+import {
+  EMPTY_FILTER_STATE,
+  countActiveFilters,
+  hasActiveFilters,
+  matchesFilters,
+  type ReservationFilterState,
+} from "../lib/reservation-filters";
 
-export type ReservationFilterState = {
-  users: string[];
-  musician: string;
-  instruments: string[];
-  categories: string[];
-  instrumentStatuses: string[];
-  visibilities: string[];
-  bookingModes: string[];
-  weekdays: string[]; // "Sunday", ... (legacy, kept for compatibility)
-  statuses: string[];
-  dateMode: "any" | "day" | "range" | "weekday";
-  dateSingle: string; // YYYY-MM-DD
-  dateFrom: string; // YYYY-MM-DD
-  dateTo: string; // YYYY-MM-DD
-};
-
-export const EMPTY_FILTER_STATE: ReservationFilterState = {
-  users: [],
-  musician: "",
-  instruments: [],
-  categories: [],
-  instrumentStatuses: [],
-  visibilities: [],
-  bookingModes: [],
-  weekdays: [],
-  statuses: [],
-  dateMode: "any",
-  dateSingle: "",
-  dateFrom: "",
-  dateTo: "",
+export {
+  EMPTY_FILTER_STATE,
+  countActiveFilters,
+  hasActiveFilters,
+  matchesFilters,
+  type ReservationFilterState,
 };
 
 export interface FilterOptions {
@@ -62,92 +45,6 @@ const STATUS_KEYS: Record<string, string> = {
   ongoing: "common.ongoing",
   completed: "common.completed",
   expired: "common.expired",
-};
-
-export const countActiveFilters = (f: ReservationFilterState): number => {
-  let n = 0;
-  if (f.users.length) n++;
-  if (f.musician.trim()) n++;
-  if (f.instruments.length) n++;
-  if (f.categories.length) n++;
-  if (f.statuses.length) n++;
-  if (f.instrumentStatuses?.length) n++;
-  if (f.visibilities?.length) n++;
-  if (f.bookingModes?.length) n++;
-  if (f.dateMode !== "any") n++;
-  if (f.weekdays.length && f.dateMode === "any") n++;
-  return n;
-};
-
-export const hasActiveFilters = (f: ReservationFilterState): boolean =>
-  countActiveFilters(f) > 0;
-
-/** Shared matcher. Works for both Dashboard and Review lists. */
-export const matchesFilters = (
-  row: any,
-  f: ReservationFilterState,
-  getOwnerName: (r: any) => string,
-): boolean => {
-  if (f.users.length) {
-    const owner = getOwnerName(row);
-    if (!f.users.includes(owner)) return false;
-  }
-  if (f.musician.trim()) {
-    const m = String(row.musician_name || row.musicianName || "");
-    if (!m.toLowerCase().includes(f.musician.trim().toLowerCase())) {
-      return false;
-    }
-  }
-  if (f.instruments.length && !f.instruments.includes(row.instrument_name)) {
-    return false;
-  }
-  if (f.categories.length && !f.categories.includes(row.instrument_type)) {
-    return false;
-  }
-  if (f.statuses.length && !f.statuses.includes(row.status)) {
-    return false;
-  }
-
-  const startISO = row.reservation_date
-    ? String(row.reservation_date)
-    : row.start_time
-      ? String(row.start_time)
-      : null;
-
-  const weekdayOf = () => {
-    try {
-      const d = new Date(row.start_time || row.startTime);
-      return new Intl.DateTimeFormat("en-US", {
-        weekday: "long",
-        timeZone: "Africa/Cairo",
-      }).format(d);
-    } catch {
-      return "";
-    }
-  };
-
-  if (f.dateMode === "weekday" && f.weekdays.length) {
-    const wd = weekdayOf();
-    if (!f.weekdays.includes(wd)) return false;
-  }
-
-  if (f.dateMode === "day" && f.dateSingle) {
-    const rowDate = startISO ? startISO.substring(0, 10) : "";
-    if (rowDate !== f.dateSingle) return false;
-  }
-
-  if (f.dateMode === "range" && (f.dateFrom || f.dateTo)) {
-    const rowDate = startISO ? startISO.substring(0, 10) : "";
-    if (f.dateFrom && rowDate < f.dateFrom) return false;
-    if (f.dateTo && rowDate > f.dateTo) return false;
-  }
-
-  if (f.dateMode === "any" && f.weekdays.length) {
-    const wd = weekdayOf();
-    if (!f.weekdays.includes(wd)) return false;
-  }
-
-  return true;
 };
 
 /* ============================================================================
@@ -437,6 +334,22 @@ export const ActiveFiltersBar: React.FC<ActiveFiltersBarProps> = ({
                 </button>
               </span>
             )}
+
+            {filters.accessMissing && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-[10px] font-medium">
+                <span>
+                  {t("admin.dashboard.filters.accessMissing")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onChange({ ...filters, accessMissing: false })}
+                  className="hover:text-amber-950 cursor-pointer shrink-0"
+                  aria-label={t("admin.dashboard.filters.removeAccessMissing")}
+                >
+                  <X className="w-2.5 h-2.5" />
+                </button>
+              </span>
+            )}
           </>
         )}
       </div>
@@ -503,7 +416,9 @@ export const ReservationFiltersPopover: React.FC<
     const updatePopoverPosition = () => {
       const button = buttonRef.current;
       if (button) {
-        setPopoverTop(button.getBoundingClientRect().bottom + 8);
+        const preferredTop = button.getBoundingClientRect().bottom + 8;
+        const maxTop = Math.max(80, window.innerHeight - 420);
+        setPopoverTop(Math.min(preferredTop, maxTop));
       }
     };
 
@@ -804,6 +719,10 @@ export const ReservationFiltersPopover: React.FC<
             className="sm:hidden fixed left-1/2 z-[120] box-border w-[calc(100vw-2rem)] max-w-[360px] -translate-x-1/2 max-h-[70vh] overflow-y-auto overscroll-contain rounded-2xl border border-stone-200 bg-white p-3.5 shadow-2xl"
             style={{
               top: popoverTop ?? 0,
+              maxHeight:
+                popoverTop !== null && typeof window !== "undefined"
+                  ? Math.max(220, window.innerHeight - popoverTop - 84)
+                  : undefined,
               visibility: popoverTop === null ? "hidden" : "visible",
             }}
           >
@@ -1264,6 +1183,36 @@ const PopoverBody = ({
             ))}
           </div>
         )}
+      </div>
+
+      {/* ACCESS MISSING */}
+      <div className="pt-1 border-t border-stone-100">
+        <button
+          type="button"
+          id="filter-access-missing-toggle"
+          onClick={() =>
+            onChange({ ...filters, accessMissing: !filters.accessMissing })
+          }
+          aria-pressed={filters.accessMissing}
+          className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+            filters.accessMissing
+              ? "bg-amber-800 text-white border-amber-900"
+              : "bg-white text-stone-700 border-stone-200 hover:bg-stone-50"
+          }`}
+        >
+          <span>
+            {t("admin.dashboard.filters.accessMissing")}
+          </span>
+          <span
+            className={`w-4 h-4 rounded flex items-center justify-center border ${
+              filters.accessMissing
+                ? "bg-white/20 border-white/40 text-white"
+                : "border-stone-300 bg-stone-50 text-transparent"
+            }`}
+          >
+            <Check className="w-3 h-3" />
+          </span>
+        </button>
       </div>
     </div>
   );

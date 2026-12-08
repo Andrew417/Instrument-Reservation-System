@@ -68,7 +68,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
       instruments: [],
       categories: ["musician", "user"],
       statuses: ["trusted", "not_trusted"],
-      instrumentStatuses: ["active", "deactivated", "pending", "rejected"],
+      instrumentStatuses: ["active", "deactivated", "pending"],
     }),
     [],
   );
@@ -78,14 +78,13 @@ export const UsersTab: React.FC<UsersTabProps> = ({
       usersList.filter((user) => {
         const approvalStatus =
           user.approval_status || user.approvalStatus || "approved";
+        if (approvalStatus === "rejected") return false;
         const accountStatus =
           approvalStatus === "pending"
             ? "pending"
-            : approvalStatus === "rejected"
-              ? "rejected"
-              : user.isActive
-                ? "active"
-                : "deactivated";
+            : user.isActive
+              ? "active"
+              : "deactivated";
         const role = user.isMusician ? "musician" : "user";
         const matchesRole =
           !userFilters.categories.length ||
@@ -230,16 +229,6 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                         >
                           <Clock className="w-2.5 h-2.5" />
                           {t("admin.users.pendingApproval")}
-                        </span>
-                      ) : u.approval_status === "rejected" ||
-                        u.approvalStatus === "rejected" ? (
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusColor(
-                            "rejected",
-                          )}`}
-                        >
-                          <X className="w-2.5 h-2.5" />
-                          {t("admin.users.rejected")}
                         </span>
                       ) : (
                         <span

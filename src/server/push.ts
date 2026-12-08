@@ -248,7 +248,7 @@ router.get("/preferences", async (req: Request, res: Response): Promise<void> =>
     }
 
     const prefRes = await db.execute(sql`
-      SELECT notify_new_registrations, notify_new_requests, notify_member_messages
+      SELECT notify_new_registrations, notify_new_requests, notify_member_messages, notify_auto_approved
       FROM admin_push_preferences
       WHERE admin_id = ${account.adminId}
       LIMIT 1
@@ -257,6 +257,7 @@ router.get("/preferences", async (req: Request, res: Response): Promise<void> =>
       notify_new_registrations: true,
       notify_new_requests: true,
       notify_member_messages: true,
+      notify_auto_approved: true,
     };
 
     res.json({
@@ -265,6 +266,7 @@ router.get("/preferences", async (req: Request, res: Response): Promise<void> =>
         notifyNewRegistrations: Boolean(pref.notify_new_registrations),
         notifyNewRequests: Boolean(pref.notify_new_requests),
         notifyMemberMessages: Boolean(pref.notify_member_messages),
+        notifyAutoApproved: pref.notify_auto_approved !== false,
       },
     });
   } catch (err: any) {
@@ -274,7 +276,7 @@ router.get("/preferences", async (req: Request, res: Response): Promise<void> =>
 
 /**
  * 6. POST /api/push/preferences
- * Updates the 3 toggle preferences for an authenticated admin
+ * Updates the toggle preferences for an authenticated admin
  */
 router.post("/preferences", async (req: Request, res: Response): Promise<void> => {
   try {
@@ -288,22 +290,29 @@ router.post("/preferences", async (req: Request, res: Response): Promise<void> =
       return;
     }
 
-    const { notifyNewRegistrations, notifyNewRequests, notifyMemberMessages } = req.body;
+    const {
+      notifyNewRegistrations,
+      notifyNewRequests,
+      notifyMemberMessages,
+      notifyAutoApproved,
+    } = req.body;
 
     const r = notifyNewRegistrations !== false;
     const q = notifyNewRequests !== false;
     const m = notifyMemberMessages !== false;
+    const a = notifyAutoApproved !== false;
 
     await db.execute(sql`
       INSERT INTO admin_push_preferences (
-        admin_id, notify_new_registrations, notify_new_requests, notify_member_messages, updated_at
+        admin_id, notify_new_registrations, notify_new_requests, notify_member_messages, notify_auto_approved, updated_at
       ) VALUES (
-        ${account.adminId}, ${r}, ${q}, ${m}, NOW()
+        ${account.adminId}, ${r}, ${q}, ${m}, ${a}, NOW()
       )
       ON CONFLICT (admin_id) DO UPDATE SET
         notify_new_registrations = EXCLUDED.notify_new_registrations,
         notify_new_requests = EXCLUDED.notify_new_requests,
         notify_member_messages = EXCLUDED.notify_member_messages,
+        notify_auto_approved = EXCLUDED.notify_auto_approved,
         updated_at = NOW()
     `);
 
@@ -313,6 +322,7 @@ router.post("/preferences", async (req: Request, res: Response): Promise<void> =
         notifyNewRegistrations: r,
         notifyNewRequests: q,
         notifyMemberMessages: m,
+        notifyAutoApproved: a,
       },
     });
   } catch (err: any) {

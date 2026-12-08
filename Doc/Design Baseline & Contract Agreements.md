@@ -365,6 +365,16 @@ className={`... ${String(sg.patternType).toLowerCase() === "weekly" ? "bg-amber-
 
 **Contract:** Pick one source of truth for the count in the receipt pattern line.
 
+### 3.9 Documented Door Access Tokens & Exceptions (`StalePill`, Dashboard Badges, `MemberRoomAccessCard`)
+
+These door-access elements extend the reservation UI family while preserving all existing modal/form/card rules above:
+
+- **Stale pill (`src/components/shared/StalePill.tsx`):** Uses the destructive-soft pill tokens `bg-red-50 text-red-700 border border-red-200 text-[10px] rounded-full px-2 py-0.5 font-bold whitespace-nowrap shrink-0` inside passcode rows and passcode suggestion lists.
+- **Dashboard access badges (`src/components/admin/tabs/DashboardTab.tsx`):** Shown only on `approved` or `ongoing` rows under `Today` and `Upcoming` (`null` on `Past`, `pending`, or finished statuses). Access set (`fingerprint`, `passcode`, `temp_code`, `opener`) uses `bg-emerald-50 text-emerald-800 border-emerald-200` (rendering `Access: ...`, `Opens: {name}`, `Opens and closes: {name}`, or `Opens: {A} · Closes: {B}`); unset uses amber `bg-amber-50 text-amber-800 border-amber-200` (`No access set`). When a closer is assigned alongside a non-opener access state or unset access, a companion `bg-stone-100 text-stone-700 border-stone-200` pill (`Closes: {name}`) renders beside the primary badge.
+- **Dashboard duty quick actions (`src/components/admin/tabs/DashboardTab.tsx`):** Today and Upcoming rows for `approved | ongoing` non-ended reservations include inline `"I will open"` and `"I will close"` checkboxes (`accent-amber-800`) inside a click-isolated wrapper so toggling duty updates via `PUT /api/admin/reservations/:id/door-duty` without opening `ReservationDetailModal`. Disabled states follow role rules (`room_servant` disabled when access is set or another person is closing).
+- **Member room access block (`src/components/MemberRoomAccessCard.tsx`):** Rendered inside `ReservationDetailModal` exclusively for owning members (never for admins or non-owners, hidden on `cancelled`, `rejected`, `auto_rejected`, and `expired`). Uses `rounded-2xl` container tokens consistent with section cards (`border-emerald-200 bg-emerald-50/70` for fingerprint or `"opener"` showing `"{name} will open the door for you."`, `border-amber-200 bg-amber-50/70` with `dir="ltr"` `font-mono` code chip for passcode/temp code, and `border-stone-200 bg-stone-50` for `"preparing"`). Never reveals closer name, phone numbers, or codes to non-owners.
+- **Note on `Portal Header` missing-access chip (`AdminPortal.tsx`):** Placed as an inline clickable `rounded-xl` chip next to the export button rather than a 7th stat card, preserving the 6-card `AdminStatCards` grid.
+
 ---
 
 ## 4. i18n contract
@@ -433,6 +443,7 @@ The following keys **must exist** in both `en.json` and `ar.json` (defaults prov
 | Admin review cards, 6 stat cards, dashboard | `AdminPortal.tsx`, `src/components/admin/AdminStatCards.tsx`, `src/components/admin/tabs/DashboardTab.tsx`, `ReviewTab.tsx` |
 | Recurring series builder & 1-click skip     | `ReservationFormModal.tsx`                                                                                 |
 | Detail view, chat, condition check, payment | `ReservationDetailModal.tsx`                                                                               |
+| Door access (member view, admin card, passcodes) | `MemberRoomAccessCard.tsx`, `src/components/admin/RoomAccessCard.tsx`, `src/components/admin/tabs/DoorPasscodesTab.tsx`, `src/components/shared/StalePill.tsx` |
 | Status colors                               | `src/lib/status-colors.ts`                                                                                 |
 | Date utils                                  | `src/lib/date-utils.ts`                                                                                    |
 | Baseline tokens (source of truth)           | **This document**                                                                                          |

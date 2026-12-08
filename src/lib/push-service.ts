@@ -16,7 +16,8 @@ export interface PushNotificationPayload {
 export type AdminNotificationCategory =
   | "new_registrations"
   | "new_requests"
-  | "member_messages";
+  | "member_messages"
+  | "auto_approved";
 
 /**
  * Registers a background task with Vercel's waitUntil when available,
@@ -119,7 +120,9 @@ export async function sendPushToAdmins(
           ? sql`p.notify_new_registrations`
           : category === "new_requests"
             ? sql`p.notify_new_requests`
-            : sql`p.notify_member_messages`;
+            : category === "auto_approved"
+              ? sql`p.notify_auto_approved`
+              : sql`p.notify_member_messages`;
 
       const adminQuery = sql`
         SELECT s.id, s.endpoint, s.p256dh, s.auth, s.language

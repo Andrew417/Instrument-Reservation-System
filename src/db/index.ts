@@ -258,3 +258,57 @@ export async function ensureServiceVisibilitySchema(): Promise<void> {
     );
   }
 }
+
+/**
+ * Idempotently verifies door access tables and columns exist.
+ * Note: DDL / schema alterations are handled via Drizzle migrations.
+ */
+export async function ensureDoorAccessSchema(): Promise<void> {
+  try {
+    await withRetry(
+      async () => {
+        const [tablesRes, resColsRes, pushColsRes] = await Promise.all([
+          pool.query(`
+            SELECT table_name
+            FROM information_schema.tables
+            WHERE table_schema = 'public'
+              AND table_name = 'door_passcodes';
+          `),
+          pool.query(`
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_schema = 'public'
+              AND table_name = 'reservations'
+              AND column_name IN (
+                'door_access_type',
+                'door_passcode_id',
+                'door_access_message',
+                'door_temp_code',
+                'door_opener_admin_id',
+                'door_closer_admin_id'
+              );
+          `),
+          pool.query(`
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_schema = 'public'
+              AND table_name = 'admin_push_preferences'
+              AND column_name = 'notify_auto_approved';
+          `),
+        ]);
+        const hasTable = tablesRes.rows.length > 0;
+        const foundResCols = resColsRes.rows.length;
+        const hasAutoApprovedCol = pushColsRes.rows.length > 0;
+        console.log(
+          `[DB] Door access schema verified (door_passcodes: ${hasTable ? "present" : "missing"}, reservation cols: ${foundResCols}/6, notify_auto_approved: ${hasAutoApprovedCol ? "present" : "missing"}).`,
+        );
+      },
+      { retries: 5, delayMs: 2000, label: "Door Access Schema Check" },
+    );
+  } catch (err: any) {
+    console.warn(
+      "[DB Warning] Door access schema check notice:",
+      err?.message || err,
+    );
+  }
+}

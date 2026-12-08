@@ -1,0 +1,3 @@
+ALTER TABLE "door_passcodes" DROP CONSTRAINT IF EXISTS "door_passcodes_code_check";--> statement-breakpoint
+ALTER TABLE "admin_push_preferences" ADD COLUMN IF NOT EXISTS "notify_auto_approved" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+DO $$ BEGIN ALTER TABLE "door_passcodes" ADD CONSTRAINT "door_passcodes_code_check" CHECK ("door_passcodes"."code" ~ '^[0-9]{6,12}$'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;

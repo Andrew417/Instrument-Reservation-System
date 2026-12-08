@@ -14,6 +14,7 @@ export interface AdminPushPreferences {
   notifyNewRequests: boolean;
   notifyNewRegistrations: boolean;
   notifyMemberMessages: boolean;
+  notifyAutoApproved: boolean;
 }
 
 export interface NotificationSettingsState {
@@ -34,7 +35,11 @@ interface NotificationSettingsTabProps {
   onSubscribeDevice: () => void;
   onTestPush: () => void;
   onTogglePushPref: (
-    key: "notifyNewRequests" | "notifyNewRegistrations" | "notifyMemberMessages",
+    key:
+      | "notifyNewRequests"
+      | "notifyNewRegistrations"
+      | "notifyMemberMessages"
+      | "notifyAutoApproved",
   ) => void;
   onToggleEmailSetting: (
     key: "muteAccountApprovalEmails" | "muteReservationRequestEmails",
@@ -180,6 +185,37 @@ export const NotificationSettingsTab: React.FC<NotificationSettingsTabProps> = (
               <span
                 className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
                   adminPushPrefs.notifyNewRequests
+                    ? "translate-x-5 rtl:-translate-x-5"
+                    : "translate-x-0.5 rtl:-translate-x-0.5"
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* Auto-Approved Reservations */}
+          <div className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-stone-50/70 transition">
+            <div className="min-w-0 flex-1">
+              <div className="font-semibold text-stone-900 text-xs leading-snug">
+                {t("adminPush.autoApprovedTitle")}
+              </div>
+              <div className="text-[11px] text-stone-500 leading-snug mt-0.5">
+                {t("adminPush.autoApprovedDesc")}
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label={t("adminPush.autoApprovedTitle")}
+              disabled={savingPushPrefs}
+              onClick={() => onTogglePushPref("notifyAutoApproved")}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-50 ${
+                adminPushPrefs.notifyAutoApproved
+                  ? "bg-amber-700"
+                  : "bg-stone-300"
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
+                  adminPushPrefs.notifyAutoApproved
                     ? "translate-x-5 rtl:-translate-x-5"
                     : "translate-x-0.5 rtl:-translate-x-0.5"
                 }`}

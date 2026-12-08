@@ -279,3 +279,49 @@ export function formatReservationTimeRange(
   return `${sTime} – ${eTime}`;
 }
 
+/**
+ * Converts a Date, timestamp, ISO string, or naive Cairo wall-clock datetime
+ * into UTC epoch milliseconds via Africa/Cairo calendar conversion.
+ */
+export function getCairoEpochMs(
+  dateInput: Date | string | number | null | undefined,
+): number | null {
+  if (dateInput === null || dateInput === undefined || dateInput === "") {
+    return null;
+  }
+
+  if (typeof dateInput === "string") {
+    const trimmed = dateInput.trim();
+    if (!trimmed) return null;
+
+    // Naive wall-clock datetime (no Z or numeric offset) is interpreted as Africa/Cairo
+    const naiveMatch = trimmed.match(
+      /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::(\d{2})(?:\.\d+)?)?$/,
+    );
+    if (naiveMatch) {
+      const [, dateStr, timeStr, secStr] = naiveMatch;
+      const base = cairoDateTimeToDate(dateStr, timeStr).getTime();
+      const sec = secStr ? Number(secStr) : 0;
+      return Number.isFinite(base) ? base + sec * 1000 : null;
+    }
+
+    const parsed = new Date(trimmed);
+    if (!Number.isFinite(parsed.getTime())) {
+      return null;
+    }
+    const parts = getCairoParts(parsed);
+    const dateStr = `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
+    const timeStr = `${String(parts.hour).padStart(2, "0")}:${String(parts.minute).padStart(2, "0")}`;
+    return cairoDateTimeToDate(dateStr, timeStr).getTime() + parts.second * 1000;
+  }
+
+  const parsed = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  if (!Number.isFinite(parsed.getTime())) {
+    return null;
+  }
+  const parts = getCairoParts(parsed);
+  const dateStr = `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
+  const timeStr = `${String(parts.hour).padStart(2, "0")}:${String(parts.minute).padStart(2, "0")}`;
+  return cairoDateTimeToDate(dateStr, timeStr).getTime() + parts.second * 1000;
+}
+

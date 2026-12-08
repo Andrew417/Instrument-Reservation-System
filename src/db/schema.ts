@@ -229,6 +229,24 @@ export const reservations = pgTable(
     isTypeRequest: boolean("is_type_request").default(false).notNull(),
     requestedType: text("requested_type"),
     exceededLimits: text("exceeded_limits"),
+    doorPasscodeId: uuid("door_passcode_id").references(() => doorPasscodes.id, {
+      onDelete: "set null",
+    }),
+    doorAccessType: text("door_access_type"), // 'fingerprint' | 'passcode' | 'temp_code' | 'opener'
+    doorAccessMessage: text("door_access_message"),
+    doorTempCode: text("door_temp_code"),
+    doorOpenerAdminId: uuid("door_opener_admin_id").references(
+      () => admins.id,
+      {
+        onDelete: "set null",
+      },
+    ),
+    doorCloserAdminId: uuid("door_closer_admin_id").references(
+      () => admins.id,
+      {
+        onDelete: "set null",
+      },
+    ),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -239,6 +257,7 @@ export const reservations = pgTable(
       table.status,
     ),
     index("reservations_user_status_idx").on(table.userId, table.status),
+    index("reservations_door_passcode_id_idx").on(table.doorPasscodeId),
     check(
       "reservation_type_check",
       sql`${table.reservationType} IN ('in_church', 'outside_church')`,
@@ -246,6 +265,37 @@ export const reservations = pgTable(
     check(
       "status_check",
       sql`${table.status} IN ('pending','approved','rejected','auto_rejected','cancelled','ongoing','completed','expired')`,
+    ),
+    check(
+      "reservations_door_access_type_check",
+      sql`${table.doorAccessType} IN ('fingerprint', 'passcode', 'temp_code', 'opener')`,
+    ),
+  ],
+);
+
+// 6.5 Door Passcodes Table (Smart lock slots 1-10)
+export const doorPasscodes = pgTable(
+  "door_passcodes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slotNumber: integer("slot_number").notNull(),
+    code: text("code").notNull(),
+    label: text("label"),
+    confirmedOnLock: boolean("confirmed_on_lock").default(false).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique("door_passcodes_slot_number_key").on(table.slotNumber),
+    unique("door_passcodes_code_key").on(table.code),
+    check(
+      "door_passcodes_slot_number_check",
+      sql`${table.slotNumber} BETWEEN 1 AND 10`,
+    ),
+    check(
+      "door_passcodes_code_check",
+      sql`${table.code} ~ '^[0-9]{6,12}$'`,
     ),
   ],
 );
@@ -510,6 +560,9 @@ export const adminPushPreferences = pgTable("admin_push_preferences", {
   notifyMemberMessages: boolean("notify_member_messages")
     .default(true)
     .notNull(),
+  notifyAutoApproved: boolean("notify_auto_approved")
+    .default(true)
+    .notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
@@ -587,6 +640,10 @@ export const reservationSeriesRelations = relations(
   }),
 );
 
+export const doorPasscodesRelations = relations(doorPasscodes, ({ many }) => ({
+  reservations: many(reservations),
+}));
+
 export const reservationsRelations = relations(
   reservations,
   ({ one, many }) => ({
@@ -602,6 +659,10 @@ export const reservationsRelations = relations(
     instrument: one(instruments, {
       fields: [reservations.instrumentId],
       references: [instruments.id],
+    }),
+    doorPasscode: one(doorPasscodes, {
+      fields: [reservations.doorPasscodeId],
+      references: [doorPasscodes.id],
     }),
     messages: many(messages),
   }),

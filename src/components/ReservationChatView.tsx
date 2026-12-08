@@ -750,7 +750,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
   const selectedThreadStatus = getThreadClosureStatus(selectedReservation);
 
   return (
-    <div className="bg-white border border-stone-200 sm:rounded-2xl shadow-2xs overflow-hidden flex flex-col h-[calc(100dvh-130px)] sm:h-[calc(100dvh-150px)] min-h-[460px] sm:min-h-[520px] max-h-[920px] transition-all">
+    <div className="bg-white border border-stone-200 sm:rounded-2xl shadow-2xs overflow-hidden flex flex-col h-[calc(100dvh-160px-env(safe-area-inset-bottom,0px))] sm:h-[calc(100dvh-180px-env(safe-area-inset-bottom,0px))] lg:h-[calc(100dvh-150px)] min-h-[400px] sm:min-h-[480px] max-h-[920px] transition-all">
       {/* Top Header Bar */}
       <div className="px-3 sm:px-5 py-2 sm:py-3.5 border-b border-stone-100 bg-stone-50/70 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
