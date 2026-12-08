@@ -2149,11 +2149,19 @@
     "confirmClearSeriesTitle": "Clear access for entire series?",
     "confirmClearSeriesDesc": "This will remove room access details from all upcoming active dates in this series.",
     "confirmClearSeriesBtn": "Clear series access",
+    "accessModeToggle": "Access mode",
+    "openCloseTogether": "Open and close together",
+    "openCloseTogetherHint": "User will use the same access method for both opening and closing.",
+    "openCloseSeparate": "Choose option for each one",
+    "openCloseSeparateHint": "Configure separate access methods for opening and closing so the user knows how they will open and close.",
+    "openingAccess": "Opening access (How user will open)",
+    "closingAccess": "Closing access (How user will close)",
     "types": {
       "fingerprint": "Fingerprint",
       "passcode": "Passcode",
       "tempCode": "Temp code",
-      "opener": "I will open"
+      "opener": "I will open",
+      "closer": "I will close"
     },
     "status": {
       "fingerprint": "Fingerprint",

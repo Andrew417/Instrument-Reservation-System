@@ -2153,11 +2153,19 @@
     "confirmClearSeriesTitle": "مسح بيانات الدخول للسلسلة كلها؟",
     "confirmClearSeriesDesc": "سيتم حذف إعدادات دخول الغرفة من جميع المواعيد النشطة القادمة في هذه السلسلة.",
     "confirmClearSeriesBtn": "مسح دخول السلسلة",
+    "accessModeToggle": "وضع الدخول",
+    "openCloseTogether": "الفتح والغلق معاً",
+    "openCloseTogetherHint": "سيستخدم المستخدم نفس وسيلة الدخول للفتح والغلق.",
+    "openCloseSeparate": "اختر وسيلة لكل منهما",
+    "openCloseSeparateHint": "تحديد وسائل دخول منفصلة للفتح والغلق ليعرف المستخدم كيف سيفتح وكيف سيغلق.",
+    "openingAccess": "طريقة الفتح (كيف سيفتح المستخدم)",
+    "closingAccess": "طريقة الغلق (كيف سيغلق المستخدم)",
     "types": {
       "fingerprint": "بصمة",
       "passcode": "كود شخصي",
       "tempCode": "كود مؤقت",
-      "opener": "سأفتح الغرفة"
+      "opener": "سأفتح الغرفة",
+      "closer": "سأغلق الغرفة"
     },
     "status": {
       "fingerprint": "بصمة",
