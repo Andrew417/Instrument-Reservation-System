@@ -340,7 +340,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
     <div dir={isAr ? "rtl" : "ltr"} className="space-y-3 sm:space-y-3.5">
       {/* Header Card */}
       <div className="bg-white rounded-2xl border border-stone-200 p-3.5 sm:p-4 shadow-2xs space-y-2.5">
-        <div className="flex items-center gap-1.5 border-b border-stone-100 pb-2">
+        <div className="flex items-center gap-1.5 border-b border-stone-100 pb-2 min-w-0">
           <KeyRound className="w-3.5 h-3.5 text-amber-800 shrink-0" />
           <span className="text-[11px] sm:text-xs font-bold text-stone-800 truncate">
             {t("admin.doorPasscodes.title")}
@@ -352,11 +352,11 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
         </p>
 
         {/* Inline Mode Switch + Action Controls */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 pt-0.5">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-2.5 pt-0.5 min-w-0">
           <div
             role="group"
             aria-label={t("admin.doorPasscodes.modeAria")}
-            className="inline-flex items-center bg-stone-100 p-0.5 rounded-xl border border-stone-200 shrink-0"
+            className="grid grid-cols-2 sm:inline-grid w-full sm:w-auto bg-stone-100 p-0.5 rounded-xl border border-stone-200"
           >
             <button
               id="btn-door-mode-generate"
@@ -365,7 +365,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                 setCreationMode("generate");
                 setError(null);
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer min-w-0 ${
                 creationMode === "generate"
                   ? "bg-white text-stone-900 shadow-2xs"
                   : "text-stone-600 hover:text-stone-900"
@@ -381,7 +381,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                 setCreationMode("custom");
                 setError(null);
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer min-w-0 ${
                 creationMode === "custom"
                   ? "bg-white text-stone-900 shadow-2xs"
                   : "text-stone-600 hover:text-stone-900"
@@ -393,7 +393,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
           </div>
 
           {creationMode === "generate" ? (
-            <div className="flex items-center gap-2 sm:gap-2.5 flex-1 sm:flex-initial min-w-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 w-full sm:w-auto min-w-0">
               <div className="relative shrink-0">
                 <select
                   id="door-passcode-length-select"
@@ -417,7 +417,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                 type="button"
                 onClick={handleGenerate}
                 disabled={submitting || allSlotsUsed}
-                className={`inline-flex items-center justify-center gap-1.5 py-2 px-4 sm:px-5 rounded-2xl text-[11px] sm:text-xs font-bold transition shrink-0 ${
+                className={`inline-flex items-center justify-center gap-1.5 py-2 px-4 sm:px-5 rounded-2xl text-[11px] sm:text-xs font-bold transition flex-1 sm:flex-none min-w-0 ${
                   submitting || allSlotsUsed
                     ? "bg-stone-300 cursor-not-allowed text-stone-500 shadow-none"
                     : "bg-amber-800 hover:bg-amber-900 active:bg-amber-950 text-white shadow-sm active:scale-[0.99] cursor-pointer"
@@ -441,7 +441,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                 e.preventDefault();
                 handleAddCustom();
               }}
-              className="flex items-center gap-2 sm:gap-2.5 flex-1 min-w-[210px] sm:max-w-sm"
+              className="flex items-center gap-2 sm:gap-2.5 w-full sm:flex-1 sm:max-w-sm min-w-0"
             >
               <div className="relative flex-1 min-w-0">
                 <input
@@ -484,7 +484,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                 disabled={
                   submitting || allSlotsUsed || customCode.trim().length === 0
                 }
-                className={`inline-flex items-center justify-center gap-1.5 py-2 px-4 sm:px-5 rounded-2xl text-[11px] sm:text-xs font-bold transition shrink-0 ${
+                className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 sm:px-5 rounded-2xl text-[11px] sm:text-xs font-bold transition shrink-0 ${
                   submitting || allSlotsUsed || customCode.trim().length === 0
                     ? "bg-stone-300 cursor-not-allowed text-stone-500 shadow-none"
                     : "bg-amber-800 hover:bg-amber-900 active:bg-amber-950 text-white shadow-sm active:scale-[0.99] cursor-pointer"
@@ -603,9 +603,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                 key={item.id}
                 data-slot={item.slotNumber}
                 className={`px-2.5 sm:px-3.5 py-2.5 sm:py-3 flex items-center gap-2 sm:gap-3 flex-nowrap transition ${
-                  isHighlighted
-                    ? "bg-amber-50/70"
-                    : "hover:bg-stone-50/70"
+                  isHighlighted ? "bg-amber-50/70" : "hover:bg-stone-50/70"
                 }`}
               >
                 {/* 1. Number Only */}
@@ -695,34 +693,32 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                   )}
                 </div>
 
-                {/* 4. Confirmed on lock */}
-                <label
+                {/* 4. Confirmed on lock (tap to toggle) */}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={item.confirmedOnLock}
+                  disabled={isToggling}
+                  onClick={() =>
+                    handleToggleConfirmed(item, !item.confirmedOnLock)
+                  }
+                  aria-label={t("admin.doorPasscodes.confirmedAria", {
+                    slot: item.slotNumber,
+                  })}
                   title={t("admin.doorPasscodes.confirmedOnLock")}
-                  className={`inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-xl border text-[11px] sm:text-xs font-bold cursor-pointer select-none transition shrink-0 ${
-                    isToggling ? "opacity-70" : ""
+                  className={`h-8 w-8 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 sm:gap-2 rounded-lg sm:rounded-xl border inline-flex items-center justify-center transition-colors shrink-0 active:scale-[0.98] disabled:cursor-not-allowed text-[11px] sm:text-xs font-bold select-none ${
+                    isToggling ? "opacity-70" : "cursor-pointer"
                   } ${
                     item.confirmedOnLock
-                      ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                      : "bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100"
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                      : "bg-stone-50 border-stone-200 text-stone-400 hover:bg-stone-100 hover:text-stone-600"
                   }`}
                 >
-                  <input
-                    type="checkbox"
-                    checked={item.confirmedOnLock}
-                    disabled={isToggling}
-                    aria-label={t("admin.doorPasscodes.confirmedAria", {
-                      slot: item.slotNumber,
-                    })}
-                    onChange={(e) =>
-                      handleToggleConfirmed(item, e.target.checked)
-                    }
-                    className="w-4 h-4 rounded accent-emerald-700 cursor-pointer disabled:cursor-not-allowed shrink-0"
-                  />
-                  <Lock className="w-3.5 h-3.5 sm:hidden shrink-0" aria-hidden="true" />
+                  <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span className="hidden sm:inline whitespace-nowrap">
                     {t("admin.doorPasscodes.confirmedOnLock")}
                   </span>
-                </label>
+                </button>
 
                 {/* 5. Delete */}
                 <button
