@@ -586,6 +586,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
           <DoorPasscodesTab
             sessionToken={admin.sessionToken}
             onRequestConfirm={admin.setConfirmModal}
+            onOpenReservationDetail={props.onOpenReservationDetail}
           />
         )}
       </main>

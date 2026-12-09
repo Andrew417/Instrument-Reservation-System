@@ -1031,7 +1031,10 @@
       "unassignButton": "Unassign",
       "unassigning": "Removing...",
       "noAssignedReadOnly": "No door passcode assigned.",
-      "completedLockedNote": "Completed reservation — door access is read-only."
+      "completedLockedNote": "Completed reservation — door access is read-only.",
+      "memberPasscodeLabel": "Passcode",
+      "memberPasscodeNote": "Works from 15 minutes before the start until 30 minutes after the end.",
+      "memberPreparing": "Access is being prepared."
     },
     "openChatReplyMember": "Open Chat & Reply to Member",
     "openChatReplyAdmin": "Open Chat & Reply to Administration",
@@ -1202,7 +1205,11 @@
       "generateError": "Failed to generate door passcode.",
       "createError": "Failed to add door passcode.",
       "updateError": "Failed to update door passcode.",
-      "deleteError": "Failed to delete door passcode."
+      "deleteError": "Failed to delete door passcode.",
+      "linkedReservationsLabel": "Linked reservations",
+      "noLinkedReservations": "No linked reservations",
+      "showMoreLinked": "+{{count}} more",
+      "showLessLinked": "Show less"
     },
     "services": {
       "title": "Services Management",

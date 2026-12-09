@@ -2054,17 +2054,21 @@ router.get("/:id", async (req: Request, res: Response): Promise<void> => {
       : (req.headers["x-session-token"] as string);
 
     let isAdmin = false;
+    let viewerRole: string | null = null;
+    let viewerUserId: string | null = null;
     if (token) {
       try {
         const { valid, session } = await validateSession(token);
-        if (
-          valid &&
-          session &&
-          (session.role === "admin" ||
+        if (valid && session) {
+          viewerRole = session.role ?? null;
+          viewerUserId = session.userId ?? null;
+          if (
+            session.role === "admin" ||
             session.role === "super_admin" ||
-            session.user?.isSuperAdmin)
-        ) {
-          isAdmin = true;
+            session.user?.isSuperAdmin
+          ) {
+            isAdmin = true;
+          }
         }
       } catch {
         // Continue with standard permissions
@@ -2182,6 +2186,20 @@ router.get("/:id", async (req: Request, res: Response): Promise<void> => {
       createdAt: Date | string;
       isStale: boolean;
     } | null = null;
+    let memberDoorPasscode: { code: string } | null = null;
+
+    const HIDDEN_MEMBER_DOOR_STATUSES = new Set([
+      "cancelled",
+      "rejected",
+      "auto_rejected",
+      "expired",
+    ]);
+    const isMemberOwnerEligible =
+      !isAdmin &&
+      viewerRole === "user" &&
+      Boolean(viewerUserId) &&
+      viewerUserId === r.user_id &&
+      !HIDDEN_MEMBER_DOOR_STATUSES.has(String(r.status));
 
     if (isAdmin && r.door_passcode_id) {
       const passcodeRes = await db.execute(sql`
@@ -2218,6 +2236,17 @@ router.get("/:id", async (req: Request, res: Response): Promise<void> => {
           }),
         };
       }
+    } else if (isMemberOwnerEligible && r.door_passcode_id) {
+      const memberCodeRes = await db.execute(sql`
+        SELECT code
+        FROM door_passcodes
+        WHERE id = ${r.door_passcode_id}
+        LIMIT 1
+      `);
+      const dpRow = ((memberCodeRes as any).rows || [])[0];
+      if (dpRow?.code) {
+        memberDoorPasscode = { code: String(dpRow.code) };
+      }
     }
 
     const {
@@ -2234,7 +2263,11 @@ router.get("/:id", async (req: Request, res: Response): Promise<void> => {
             door_access_type: rawDoorAccessType ?? null,
             door_passcode: linkedDoorPasscode,
           }
-        : {}),
+        : isMemberOwnerEligible
+          ? {
+              door_passcode: memberDoorPasscode,
+            }
+          : {}),
       instrument_is_masked: false,
       is_full_day: isFullDay,
       isFullDay,

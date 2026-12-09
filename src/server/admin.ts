@@ -5246,40 +5246,114 @@ interface DoorPasscodeUsageStats {
   latestEndedAt: Date | string | null;
 }
 
-async function getDoorPasscodeUsageStatsMap(
+export interface LinkedDoorPasscodeReservation {
+  id: string;
+  serviceName: string;
+  musicianName: string;
+  ownerName: string | null;
+  instrumentName: string;
+  status: string;
+  reservationDate: string;
+  startHhmm: string;
+  endHhmm: string;
+}
+
+async function getDoorPasscodeRelationsMap(
   passcodeId?: string,
-): Promise<Map<string, DoorPasscodeUsageStats>> {
+): Promise<{
+  statsMap: Map<string, DoorPasscodeUsageStats>;
+  linkedMap: Map<string, LinkedDoorPasscodeReservation[]>;
+}> {
   const result = passcodeId
     ? await db.execute(sql`
         SELECT
-          door_passcode_id,
-          BOOL_OR(status IN ('approved', 'ongoing')) AS has_active_or_upcoming,
-          MAX(upper(time_range)) FILTER (WHERE status = 'completed') AS latest_ended_at
-        FROM reservations
-        WHERE door_passcode_id = ${passcodeId}
-        GROUP BY door_passcode_id
+          r.id,
+          r.door_passcode_id,
+          r.service_name,
+          r.musician_name,
+          r.status,
+          upper(r.time_range) AS end_time,
+          to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS reservation_date,
+          to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') AS start_hhmm,
+          to_char(upper(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') AS end_hhmm,
+          COALESCE(i.name, r.requested_type, 'Instrument') AS instrument_name,
+          COALESCE(u.name, a.name) AS owner_name
+        FROM reservations r
+        LEFT JOIN instruments i ON r.instrument_id = i.id
+        LEFT JOIN users u ON r.user_id = u.id
+        LEFT JOIN admins a ON r.admin_id = a.id
+        WHERE r.door_passcode_id = ${passcodeId}
+        ORDER BY
+          CASE WHEN r.status IN ('ongoing', 'approved') THEN 0 ELSE 1 END ASC,
+          CASE WHEN r.status IN ('ongoing', 'approved') THEN lower(r.time_range) END ASC NULLS LAST,
+          lower(r.time_range) DESC
       `)
     : await db.execute(sql`
         SELECT
-          door_passcode_id,
-          BOOL_OR(status IN ('approved', 'ongoing')) AS has_active_or_upcoming,
-          MAX(upper(time_range)) FILTER (WHERE status = 'completed') AS latest_ended_at
-        FROM reservations
-        WHERE door_passcode_id IS NOT NULL
-        GROUP BY door_passcode_id
+          r.id,
+          r.door_passcode_id,
+          r.service_name,
+          r.musician_name,
+          r.status,
+          upper(r.time_range) AS end_time,
+          to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS reservation_date,
+          to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') AS start_hhmm,
+          to_char(upper(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') AS end_hhmm,
+          COALESCE(i.name, r.requested_type, 'Instrument') AS instrument_name,
+          COALESCE(u.name, a.name) AS owner_name
+        FROM reservations r
+        LEFT JOIN instruments i ON r.instrument_id = i.id
+        LEFT JOIN users u ON r.user_id = u.id
+        LEFT JOIN admins a ON r.admin_id = a.id
+        WHERE r.door_passcode_id IS NOT NULL
+        ORDER BY
+          CASE WHEN r.status IN ('ongoing', 'approved') THEN 0 ELSE 1 END ASC,
+          CASE WHEN r.status IN ('ongoing', 'approved') THEN lower(r.time_range) END ASC NULLS LAST,
+          lower(r.time_range) DESC
       `);
 
   const statsMap = new Map<string, DoorPasscodeUsageStats>();
+  const linkedMap = new Map<string, LinkedDoorPasscodeReservation[]>();
   const rows = (result as any).rows || [];
+
   for (const r of rows) {
-    if (r.door_passcode_id) {
-      statsMap.set(String(r.door_passcode_id), {
-        hasActiveOrUpcoming: Boolean(r.has_active_or_upcoming),
-        latestEndedAt: r.latest_ended_at ?? null,
-      });
+    const dpId = r.door_passcode_id ? String(r.door_passcode_id) : "";
+    if (!dpId) continue;
+
+    const list = linkedMap.get(dpId) ?? [];
+    list.push({
+      id: String(r.id),
+      serviceName: String(r.service_name || ""),
+      musicianName: String(r.musician_name || ""),
+      ownerName: r.owner_name ? String(r.owner_name) : null,
+      instrumentName: String(r.instrument_name || "Instrument"),
+      status: String(r.status || ""),
+      reservationDate: String(r.reservation_date || ""),
+      startHhmm: String(r.start_hhmm || ""),
+      endHhmm: String(r.end_hhmm || ""),
+    });
+    linkedMap.set(dpId, list);
+
+    const prevStats = statsMap.get(dpId) ?? {
+      hasActiveOrUpcoming: false,
+      latestEndedAt: null,
+    };
+    if (r.status === "approved" || r.status === "ongoing") {
+      prevStats.hasActiveOrUpcoming = true;
     }
+    if (r.status === "completed" && r.end_time) {
+      const endMs = new Date(r.end_time).getTime();
+      const prevMs = prevStats.latestEndedAt
+        ? new Date(prevStats.latestEndedAt).getTime()
+        : -Infinity;
+      if (Number.isFinite(endMs) && endMs > prevMs) {
+        prevStats.latestEndedAt = r.end_time;
+      }
+    }
+    statsMap.set(dpId, prevStats);
   }
-  return statsMap;
+
+  return { statsMap, linkedMap };
 }
 
 function formatDoorPasscodeRow(
@@ -5292,6 +5366,7 @@ function formatDoorPasscodeRow(
     createdAt: Date;
   },
   usageStats?: DoorPasscodeUsageStats,
+  linkedReservations: LinkedDoorPasscodeReservation[] = [],
 ) {
   return {
     id: row.id,
@@ -5305,6 +5380,7 @@ function formatDoorPasscodeRow(
       hasActiveOrUpcomingReservation: Boolean(usageStats?.hasActiveOrUpcoming),
       latestReservationEndedAt: usageStats?.latestEndedAt ?? null,
     }),
+    linkedReservations,
   };
 }
 
@@ -5322,7 +5398,7 @@ router.get(
   "/door-passcodes",
   async (_req: Request, res: Response): Promise<void> => {
     try {
-      const [rows, statsMap] = await Promise.all([
+      const [rows, { statsMap, linkedMap }] = await Promise.all([
         db
           .select({
             id: doorPasscodes.id,
@@ -5334,13 +5410,17 @@ router.get(
           })
           .from(doorPasscodes)
           .orderBy(asc(doorPasscodes.slotNumber)),
-        getDoorPasscodeUsageStatsMap(),
+        getDoorPasscodeRelationsMap(),
       ]);
 
       res.json({
         success: true,
         passcodes: rows.map((row) =>
-          formatDoorPasscodeRow(row, statsMap.get(row.id)),
+          formatDoorPasscodeRow(
+            row,
+            statsMap.get(row.id),
+            linkedMap.get(row.id) ?? [],
+          ),
         ),
       });
     } catch (err: any) {
@@ -5522,11 +5602,17 @@ router.put(
         return;
       }
 
-      const statsMap = await getDoorPasscodeUsageStatsMap(updated.id);
+      const { statsMap, linkedMap } = await getDoorPasscodeRelationsMap(
+        updated.id,
+      );
 
       res.json({
         success: true,
-        passcode: formatDoorPasscodeRow(updated, statsMap.get(updated.id)),
+        passcode: formatDoorPasscodeRow(
+          updated,
+          statsMap.get(updated.id),
+          linkedMap.get(updated.id) ?? [],
+        ),
       });
     } catch (err: any) {
       if (err instanceof DoorPasscodeValidationError) {
@@ -5713,7 +5799,9 @@ router.put(
         })
         .where(eq(reservations.id, id));
 
-      const statsMap = await getDoorPasscodeUsageStatsMap(passcode.id);
+      const { statsMap, linkedMap } = await getDoorPasscodeRelationsMap(
+        passcode.id,
+      );
 
       res.json({
         success: true,
@@ -5723,6 +5811,7 @@ router.put(
         doorPasscode: formatDoorPasscodeRow(
           passcode,
           statsMap.get(passcode.id),
+          linkedMap.get(passcode.id) ?? [],
         ),
       });
     } catch (err: any) {

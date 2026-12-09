@@ -1242,6 +1242,13 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
         reservation.admin_id &&
         profile?.id === reservation.admin_id),
   );
+  const isHiddenMemberDoorStatus =
+    reservation.status === "cancelled" ||
+    reservation.status === "rejected" ||
+    reservation.status === "auto_rejected" ||
+    reservation.status === "expired";
+  const showMemberDoorAccessCard =
+    !isAdminViewer && !isRoomServant && isOwner && !isHiddenMemberDoorStatus;
   const canManageReservation = isAdminViewer || isOwner;
   const canCancelNow = !isPast && !isCancelled && !isCompleted;
   const needsAssignment = Boolean(
@@ -2490,6 +2497,50 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                         )}
                       </div>
                     )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Member View Door Access Card (Owner only; hidden for cancelled, rejected, auto_rejected, expired) */}
+            {showMemberDoorAccessCard && (
+              <div
+                id="member-door-access-card"
+                className="bg-white rounded-2xl border border-stone-200 p-3 sm:p-3.5 shadow-2xs space-y-2.5"
+              >
+                <div className="flex items-center gap-1.5 min-w-0 border-b border-stone-100 pb-1.5">
+                  <KeyRound className="w-3.5 h-3.5 text-amber-800 shrink-0" />
+                  <span className="text-[11px] sm:text-xs font-bold text-stone-800 truncate">
+                    {t("reservationDetail.doorAccess.title")}
+                  </span>
+                </div>
+
+                {assignedDoorPasscode?.code ? (
+                  <div className="p-2.5 bg-stone-50 border border-stone-200 rounded-xl space-y-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-[11px] sm:text-xs font-bold text-stone-700">
+                        {t("reservationDetail.doorAccess.memberPasscodeLabel")}
+                      </span>
+                      <span
+                        dir="ltr"
+                        className="font-mono text-sm sm:text-[15px] font-bold tracking-wider text-stone-900 bg-white border border-stone-200 rounded-lg px-2.5 py-1 [unicode-bidi:isolate] select-all shrink-0"
+                      >
+                        {assignedDoorPasscode.code}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-stone-500 leading-relaxed flex items-start gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-amber-800 shrink-0 mt-0.5" />
+                      <span>
+                        {t("reservationDetail.doorAccess.memberPasscodeNote")}
+                      </span>
+                    </p>
+                  </div>
+                ) : (
+                  <div className="p-2.5 bg-stone-50 border border-stone-200 rounded-xl flex items-center gap-2 text-[11px] sm:text-xs text-stone-600 font-medium">
+                    <Clock className="w-3.5 h-3.5 text-amber-800 shrink-0" />
+                    <span>
+                      {t("reservationDetail.doorAccess.memberPreparing")}
+                    </span>
                   </div>
                 )}
               </div>

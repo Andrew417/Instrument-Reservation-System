@@ -6,7 +6,7 @@
 
 ## Components (UI)
 
-### `src/components/AdminPortal.tsx` (615 lines)
+### `src/components/AdminPortal.tsx` (616 lines)
 ```typescript
 export interface AdminPortalProps extends UseAdminPortalDataProps {}
 export const AdminPortal: React.FC<AdminPortalProps> = (props)
@@ -120,7 +120,7 @@ export interface ReservationChatViewProps
 export const ReservationChatView: React.FC<ReservationChatViewProps> = (
 ```
 
-### `src/components/ReservationDetailModal.tsx` (3275 lines)
+### `src/components/ReservationDetailModal.tsx` (3326 lines)
 ```typescript
 export interface ReservationDetailModalProps
 export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = (
@@ -286,8 +286,9 @@ export interface DashboardTabProps
 export const DashboardTab: React.FC<DashboardTabProps> = (
 ```
 
-### `src/components/admin/tabs/DoorPasscodesTab.tsx` (768 lines)
+### `src/components/admin/tabs/DoorPasscodesTab.tsx` (905 lines)
 ```typescript
+export interface DoorPasscodeLinkedReservation
 export interface DoorPasscodeItem
 export interface DoorPasscodesTabProps
 export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = (
@@ -406,7 +407,7 @@ export const START_TIME_SLOTS: string[] = TIME_SLOTS.slice(0, -1);
 
 ## Server Routes (API)
 
-### `src/server/admin.ts` (5742 lines)
+### `src/server/admin.ts` (5831 lines)
 ```typescript
 Route: GET /analytics
 Route: GET /types
@@ -415,6 +416,7 @@ Route: GET /approvals
 Route: GET /services
 Route: POST /services
 Route: GET /types
+export interface LinkedDoorPasscodeReservation
 ```
 
 ### `src/server/auth.ts` (1042 lines)
@@ -463,7 +465,7 @@ Route: GET /preferences
 Route: POST /preferences
 ```
 
-### `src/server/reservations.ts` (2254 lines)
+### `src/server/reservations.ts` (2287 lines)
 ```typescript
 export function isValidUuid(value: string): boolean
 Route: GET /limits

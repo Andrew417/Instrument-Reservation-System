@@ -397,7 +397,10 @@
       "unassignButton": "إلغاء التعيين",
       "unassigning": "جارٍ الإزالة...",
       "noAssignedReadOnly": "لم يتم تعيين كود للباب.",
-      "completedLockedNote": "الحجز مكتمل — دخول الباب للقراءة فقط."
+      "completedLockedNote": "الحجز مكتمل — دخول الباب للقراءة فقط.",
+      "memberPasscodeLabel": "كود الدخول",
+      "memberPasscodeNote": "يعمل من 15 دقيقة قبل البداية وحتى 30 دقيقة بعد النهاية.",
+      "memberPreparing": "جارٍ تجهيز صلاحية الدخول."
     },
     "openChatReplyMember": "فتح المحادثة والرد على العضو",
     "openChatReplyAdmin": "فتح المحادثة والرد على الإدارة",
@@ -1206,7 +1209,11 @@
       "generateError": "تعذر إنشاء كود الباب.",
       "createError": "تعذر إضافة كود الباب.",
       "updateError": "تعذر تحديث كود الباب.",
-      "deleteError": "تعذر حذف كود الباب."
+      "deleteError": "تعذر حذف كود الباب.",
+      "linkedReservationsLabel": "الحجوزات المرتبطة",
+      "noLinkedReservations": "لا توجد حجوزات مرتبطة",
+      "showMoreLinked": "+{{count}} أخرى",
+      "showLessLinked": "عرض أقل"
     },
     "services": {
       "title": "إدارة الخدمات الكنسية",
