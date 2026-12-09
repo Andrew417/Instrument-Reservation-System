@@ -25,6 +25,7 @@ import { sendPushToUser, sendPushToAdmins } from "../lib/push-service.js";
 import { sendSafeErrorResponse } from "./error-response.js";
 import { isFlexibleTimeEnabled } from "./dev-flags.js";
 import { FLEXIBLE_MIN_DURATION_MINUTES } from "../constants/reservationTimes.js";
+import { isDoorPasscodeStale } from "../services/door-passcode-logic.js";
 
 const router = Router();
 
@@ -2117,6 +2118,8 @@ router.get("/:id", async (req: Request, res: Response): Promise<void> => {
         r.is_type_request,
         r.requested_type,
         r.exceeded_limits,
+        r.door_passcode_id,
+        r.door_access_type,
         s.pattern_type as series_pattern_type,
         u.name as user_name,
         u.phone_number as user_phone,
@@ -2170,8 +2173,68 @@ router.get("/:id", async (req: Request, res: Response): Promise<void> => {
       });
     }
 
+    let linkedDoorPasscode: {
+      id: string;
+      slotNumber: number;
+      code: string;
+      label: string | null;
+      confirmedOnLock: boolean;
+      createdAt: Date | string;
+      isStale: boolean;
+    } | null = null;
+
+    if (isAdmin && r.door_passcode_id) {
+      const passcodeRes = await db.execute(sql`
+        SELECT
+          dp.id,
+          dp.slot_number,
+          dp.code,
+          dp.label,
+          dp.confirmed_on_lock,
+          dp.created_at,
+          COALESCE(BOOL_OR(r2.status IN ('approved', 'ongoing')), false) AS has_active_or_upcoming,
+          MAX(upper(r2.time_range)) FILTER (WHERE r2.status = 'completed') AS latest_ended_at
+        FROM door_passcodes dp
+        LEFT JOIN reservations r2 ON r2.door_passcode_id = dp.id
+        WHERE dp.id = ${r.door_passcode_id}
+        GROUP BY dp.id
+        LIMIT 1
+      `);
+      const dpRow = ((passcodeRes as any).rows || [])[0];
+      if (dpRow) {
+        linkedDoorPasscode = {
+          id: dpRow.id,
+          slotNumber: Number(dpRow.slot_number),
+          code: dpRow.code,
+          label: dpRow.label ?? null,
+          confirmedOnLock: Boolean(dpRow.confirmed_on_lock),
+          createdAt: dpRow.created_at,
+          isStale: isDoorPasscodeStale({
+            createdAt: dpRow.created_at,
+            hasActiveOrUpcomingReservation: Boolean(
+              dpRow.has_active_or_upcoming,
+            ),
+            latestReservationEndedAt: dpRow.latest_ended_at ?? null,
+          }),
+        };
+      }
+    }
+
+    const {
+      door_passcode_id: rawDoorPasscodeId,
+      door_access_type: rawDoorAccessType,
+      ...baseReservationRow
+    } = r;
+
     const processedReservation = {
-      ...r,
+      ...baseReservationRow,
+      ...(isAdmin
+        ? {
+            door_passcode_id: rawDoorPasscodeId ?? null,
+            door_access_type: rawDoorAccessType ?? null,
+            door_passcode: linkedDoorPasscode,
+          }
+        : {}),
       instrument_is_masked: false,
       is_full_day: isFullDay,
       isFullDay,

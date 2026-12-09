@@ -10,6 +10,10 @@ import {
   generateDoorPasscode,
   validateCustomDoorPasscode,
   DoorPasscodeValidationError,
+  STALE_PASSCODE_DAYS,
+  isDoorPasscodeStale,
+  doesPasscodeLabelMatchReservation,
+  sortConfirmedPasscodesForReservation,
 } from "../src/services/door-passcode-logic.js";
 
 describe("door-passcode-logic", () => {
@@ -142,4 +146,104 @@ describe("door-passcode-logic", () => {
         err instanceof DoorPasscodeValidationError && err.status === 409,
     );
   });
+
+  it("evaluates passcode staleness based on active reservations and 30-day inactivity", () => {
+    const now = new Date("2026-12-10T12:00:00Z");
+    const msPerDay = 24 * 60 * 60 * 1000;
+    const oldCreated = new Date(now.getTime() - (STALE_PASSCODE_DAYS + 5) * msPerDay);
+    const recentCreated = new Date(now.getTime() - 10 * msPerDay);
+    const recentEnded = new Date(now.getTime() - 5 * msPerDay);
+    const oldEnded = new Date(now.getTime() - (STALE_PASSCODE_DAYS + 2) * msPerDay);
+
+    assert.equal(
+      isDoorPasscodeStale(
+        { createdAt: oldCreated, hasActiveOrUpcomingReservation: true },
+        now,
+      ),
+      false,
+    );
+    assert.equal(
+      isDoorPasscodeStale(
+        { createdAt: recentCreated, hasActiveOrUpcomingReservation: false },
+        now,
+      ),
+      false,
+    );
+    assert.equal(
+      isDoorPasscodeStale(
+        {
+          createdAt: oldCreated,
+          hasActiveOrUpcomingReservation: false,
+          latestReservationEndedAt: recentEnded,
+        },
+        now,
+      ),
+      false,
+    );
+    assert.equal(
+      isDoorPasscodeStale(
+        {
+          createdAt: oldCreated,
+          hasActiveOrUpcomingReservation: false,
+          latestReservationEndedAt: oldEnded,
+        },
+        now,
+      ),
+      true,
+    );
+    assert.equal(
+      isDoorPasscodeStale(
+        { createdAt: oldCreated, hasActiveOrUpcomingReservation: false },
+        now,
+      ),
+      true,
+    );
+  });
+
+  it("matches passcode labels case-insensitively and exactly against owner or musician name", () => {
+    assert.equal(
+      doesPasscodeLabelMatchReservation("  Vero Magdy ", "vero magdy", "John"),
+      true,
+    );
+    assert.equal(
+      doesPasscodeLabelMatchReservation("john smith", "Mina", "John Smith"),
+      true,
+    );
+    assert.equal(
+      doesPasscodeLabelMatchReservation("Vero", "Vero Magdy", "John"),
+      false,
+    );
+    assert.equal(
+      doesPasscodeLabelMatchReservation(null, "Vero Magdy", "John"),
+      false,
+    );
+  });
+
+  it("filters to confirmed codes and sorts exact owner/musician matches first by slotNumber", () => {
+    const sorted = sortConfirmedPasscodesForReservation(
+      [
+        { id: "1", slotNumber: 1, label: "Alice", confirmedOnLock: true },
+        { id: "2", slotNumber: 2, label: "Vero Magdy", confirmedOnLock: false },
+        { id: "3", slotNumber: 4, label: "John Doe", confirmedOnLock: true },
+        { id: "4", slotNumber: 3, label: "vero magdy", confirmedOnLock: true },
+        { id: "5", slotNumber: 2, label: "Bob", confirmedOnLock: true },
+      ],
+      "Vero Magdy",
+      "John Doe",
+    );
+
+    assert.deepEqual(
+      sorted.map((s) => ({
+        slotNumber: s.slotNumber,
+        isNameMatch: s.isNameMatch,
+      })),
+      [
+        { slotNumber: 3, isNameMatch: true },
+        { slotNumber: 4, isNameMatch: true },
+        { slotNumber: 1, isNameMatch: false },
+        { slotNumber: 2, isNameMatch: false },
+      ],
+    );
+  });
 });
+

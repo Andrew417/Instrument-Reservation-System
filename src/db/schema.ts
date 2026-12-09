@@ -229,6 +229,11 @@ export const reservations = pgTable(
     isTypeRequest: boolean("is_type_request").default(false).notNull(),
     requestedType: text("requested_type"),
     exceededLimits: text("exceeded_limits"),
+    doorPasscodeId: uuid("door_passcode_id").references(
+      () => doorPasscodes.id,
+      { onDelete: "set null" },
+    ),
+    doorAccessType: text("door_access_type"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -246,6 +251,10 @@ export const reservations = pgTable(
     check(
       "status_check",
       sql`${table.status} IN ('pending','approved','rejected','auto_rejected','cancelled','ongoing','completed','expired')`,
+    ),
+    check(
+      "reservations_door_access_type_check",
+      sql`${table.doorAccessType} IN ('fingerprint', 'passcode', 'temp_code', 'opener')`,
     ),
   ],
 );
@@ -629,6 +638,10 @@ export const reservationsRelations = relations(
     instrument: one(instruments, {
       fields: [reservations.instrumentId],
       references: [instruments.id],
+    }),
+    doorPasscode: one(doorPasscodes, {
+      fields: [reservations.doorPasscodeId],
+      references: [doorPasscodes.id],
     }),
     messages: many(messages),
   }),

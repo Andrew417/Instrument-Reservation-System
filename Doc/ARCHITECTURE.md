@@ -122,13 +122,15 @@
 │   │   └── session-manager.ts                # Server-side DB sessions with inactivity sliding-window expiry
 │   │
 │   ├── services/
-│   │   ├── door-passcode-logic.ts            # Pure door passcode length, sequence/duplicate validation, crypto generation & slot allocation
+│   │   ├── door-passcode-logic.ts            # Pure door passcode length, sequence/duplicate validation, crypto generation, staleness & slot allocation
 │   │   └── reservation-logic.ts              # Core engine: conflict detection, hard/soft limits, service+instant bypass, status transitions, notifications, no-show & assignment
 │   │
 │   ├── lib/
 │   │   ├── auth-helpers.ts                   # Client session storage, normalization/validation helpers, adminFetch API wrapper
 │   │   ├── date-utils.ts                     # Cairo timezone math: getCairoParts, formatCairoDateTime, slot overlaps, 48h no-show window check
 │   │   ├── dev-flags.ts                      # Client-side dev-only feature flags (disabled when import.meta.env.DEV is false) & flexible-time helpers
+│   │   ├── door-passcode-helpers.ts          # Browser-safe exact owner/musician name matching & confirmed passcode sorting helpers
+│   │   ├── door-passcodes-sync.ts            # CustomEvent bus synchronizing door passcode edits between DoorPasscodesTab & ReservationDetailModal
 │   │   ├── email.ts / mailer.ts              # Gmail SMTP transport: approval, rejection, paid confirmation, chat & OTP email dispatch
 │   │   ├── firebase.ts                       # Optional Firebase client helpers
 │   │   ├── handover-export.ts                # ExcelJS generation & styling for key-holder handover sheets
@@ -195,7 +197,7 @@
 | `service_assignment_audit_log` | Audit history of service assignments/revocations | `id`, `targetUserId`, `serviceId`, `grantedByAdminId`, `action` (`granted`\|`revoked`), `createdAt` |
 | `instruments` | Individual physical musical gear | `id`, `name`, `alias`, `type` (`Piano`, `Drums`, `Percussion`, `Violin`, `Audio Equipment`), `photoUrl`, `description`, `outsideFeePerDay`, `bookingMode` (`manual`\|`instant`), `visibilityLevel` (`public`\|`musician`\|`room_stock`\|`service`), `serviceId` (FK services; required iff `visibilityLevel='service'`), `isOutOfService` (bool), `isRemoved` (bool), `isReservePool` (bool, legacy flag kept `false` in API) |
 | `instrument_type_settings` | Category requests & flat fee config | `type` (PK), `canBeRequested` (bool), `flatFeeOutside` (numeric), `updatedAt` |
-| `reservations` | Individual booked slots & type requests | `id`, `seriesId`, `userId`, `adminId`, `instrumentId` (nullable for unassigned type requests), `isTypeRequest` (bool), `requestedType` (text), `serviceName`, `serviceLocation`, `musicianName`, `timeRange` (`tstzrange`), `reservationType` (`in_church`\|`outside_church`), `feeSnapshot`, `status` (`pending`\|`approved`\|`rejected`\|`auto_rejected`\|`cancelled`\|`ongoing`\|`completed`\|`expired`), `rejectionReason`, `cancellationReason`, `bandPackId` (legacy optional field; Band Pack UI removed), `bookedByAdmin` (bool), `conditionStatus` (`uninspected`\|`pristine`\|`reported_issues`), `conditionNotes`, `conditionPhotoUrl`, `conditionTags`, `conditionCheckedAt`, `conditionCheckedBy`, `paymentScreenshotUrl`, `isNoShow`, `noShowMarkedAt`, `noShowAdminId`, `exceededLimits` |
+| `reservations` | Individual booked slots & type requests | `id`, `seriesId`, `userId`, `adminId`, `instrumentId` (nullable for unassigned type requests), `isTypeRequest` (bool), `requestedType` (text), `serviceName`, `serviceLocation`, `musicianName`, `timeRange` (`tstzrange`), `reservationType` (`in_church`\|`outside_church`), `feeSnapshot`, `status` (`pending`\|`approved`\|`rejected`\|`auto_rejected`\|`cancelled`\|`ongoing`\|`completed`\|`expired`), `rejectionReason`, `cancellationReason`, `bandPackId` (legacy optional field; Band Pack UI removed), `bookedByAdmin` (bool), `conditionStatus` (`uninspected`\|`pristine`\|`reported_issues`), `conditionNotes`, `conditionPhotoUrl`, `conditionTags`, `conditionCheckedAt`, `conditionCheckedBy`, `paymentScreenshotUrl`, `isNoShow`, `noShowMarkedAt`, `noShowAdminId`, `exceededLimits`, `doorPasscodeId` (FK `door_passcodes`, `ON DELETE SET NULL`), `doorAccessType` |
 | `reservation_series` | Recurring series header | `id`, `userId`, `adminId`, `instrumentId`, `isTypeRequest` (bool), `requestedType`, `patternType` (`weekly`\|`custom`), `serviceLocation`, `note`, `exceededLimits` |
 | `messages` | Reservation-scoped chat | `id`, `reservationId`, `userId`, `adminId`, `senderRole` (`user`\|`admin`), `senderName`, `content`, `isRead`, `createdAt` |
 | `notifications` | In-app notification bell | `id`, `userId`, `adminId`, `reservationId`, `type`, `message`, `isRead`, `createdAt` |

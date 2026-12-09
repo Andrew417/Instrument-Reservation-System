@@ -14,6 +14,10 @@ import {
   Copy,
 } from "lucide-react";
 import { adminFetch } from "../../../lib/auth-helpers";
+import {
+  notifyDoorPasscodesChanged,
+  onDoorPasscodesChanged,
+} from "../../../lib/door-passcodes-sync";
 import { LoadingSpinner } from "../../shared/LoadingSpinner";
 import { EmptyStateCard } from "../../shared/EmptyStateCard";
 import type { ConfirmModalState } from "../AdminConfirmModal";
@@ -25,6 +29,7 @@ export interface DoorPasscodeItem {
   label: string | null;
   confirmedOnLock: boolean;
   createdAt: string;
+  isStale?: boolean;
 }
 
 export interface DoorPasscodesTabProps {
@@ -72,29 +77,46 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
     setLabelDrafts(next);
   };
 
-  const fetchPasscodes = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await adminFetch("/door-passcodes", {}, sessionToken);
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || t("admin.doorPasscodes.loadError"));
+  const fetchPasscodes = useCallback(
+    async (silent = false) => {
+      if (!silent) {
+        setLoading(true);
       }
-      const rows: DoorPasscodeItem[] = Array.isArray(data.passcodes)
-        ? data.passcodes
-        : [];
-      setPasscodes(rows);
-      syncDraftsFromRows(rows);
-    } catch (err: any) {
-      setError(err?.message || t("admin.doorPasscodes.loadError"));
-    } finally {
-      setLoading(false);
-    }
-  }, [sessionToken, t]);
+      setError(null);
+      try {
+        const res = await adminFetch("/door-passcodes", {}, sessionToken);
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || t("admin.doorPasscodes.loadError"));
+        }
+        const rows: DoorPasscodeItem[] = Array.isArray(data.passcodes)
+          ? data.passcodes
+          : [];
+        setPasscodes(rows);
+        syncDraftsFromRows(rows);
+      } catch (err: any) {
+        if (!silent) {
+          setError(err?.message || t("admin.doorPasscodes.loadError"));
+        }
+      } finally {
+        if (!silent) {
+          setLoading(false);
+        }
+      }
+    },
+    [sessionToken, t],
+  );
 
   useEffect(() => {
     fetchPasscodes();
+  }, [fetchPasscodes]);
+
+  useEffect(() => {
+    return onDoorPasscodesChanged((source) => {
+      if (source !== "tab") {
+        void fetchPasscodes(true);
+      }
+    });
   }, [fetchPasscodes]);
 
   const allSlotsUsed = passcodes.length >= MAX_SLOTS;
@@ -169,6 +191,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
       } else {
         await fetchPasscodes();
       }
+      notifyDoorPasscodesChanged("tab");
     } catch (err: any) {
       setError(err?.message || t("admin.doorPasscodes.generateError"));
     } finally {
@@ -205,6 +228,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
       } else {
         await fetchPasscodes();
       }
+      notifyDoorPasscodesChanged("tab");
     } catch (err: any) {
       setError(err?.message || t("admin.doorPasscodes.createError"));
     } finally {
@@ -246,6 +270,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
         [updated.id]: updated.label ?? "",
       }));
       setLabelStatus((prev) => ({ ...prev, [item.id]: "saved" }));
+      notifyDoorPasscodesChanged("tab");
       setTimeout(() => {
         setLabelStatus((prev) =>
           prev[item.id] === "saved" ? { ...prev, [item.id]: undefined } : prev,
@@ -286,6 +311,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
       setPasscodes((prev) =>
         prev.map((row) => (row.id === updated.id ? updated : row)),
       );
+      notifyDoorPasscodesChanged("tab");
     } catch (err: any) {
       setPasscodes((prev) =>
         prev.map((row) =>
@@ -322,6 +348,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
             throw new Error(data.error || t("admin.doorPasscodes.deleteError"));
           }
           setPasscodes((prev) => prev.filter((row) => row.id !== item.id));
+          notifyDoorPasscodesChanged("tab");
           onRequestConfirm(null);
         } catch (err: any) {
           onRequestConfirm(null);

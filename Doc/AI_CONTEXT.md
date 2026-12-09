@@ -2,7 +2,7 @@
 
 > This auto-generated index contains the signatures, types, and routes of the application without full function bodies. Feed this to AI assistants along with Doc/ARCHITECTURE.md.
 
-**Total Files Scanned:** 104
+**Total Files Scanned:** 106
 
 ## Components (UI)
 
@@ -120,7 +120,7 @@ export interface ReservationChatViewProps
 export const ReservationChatView: React.FC<ReservationChatViewProps> = (
 ```
 
-### `src/components/ReservationDetailModal.tsx` (2675 lines)
+### `src/components/ReservationDetailModal.tsx` (3275 lines)
 ```typescript
 export interface ReservationDetailModalProps
 export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = (
@@ -286,7 +286,7 @@ export interface DashboardTabProps
 export const DashboardTab: React.FC<DashboardTabProps> = (
 ```
 
-### `src/components/admin/tabs/DoorPasscodesTab.tsx` (617 lines)
+### `src/components/admin/tabs/DoorPasscodesTab.tsx` (768 lines)
 ```typescript
 export interface DoorPasscodeItem
 export interface DoorPasscodesTabProps
@@ -406,7 +406,7 @@ export const START_TIME_SLOTS: string[] = TIME_SLOTS.slice(0, -1);
 
 ## Server Routes (API)
 
-### `src/server/admin.ts` (5535 lines)
+### `src/server/admin.ts` (5742 lines)
 ```typescript
 Route: GET /analytics
 Route: GET /types
@@ -463,7 +463,7 @@ Route: GET /preferences
 Route: POST /preferences
 ```
 
-### `src/server/reservations.ts` (2191 lines)
+### `src/server/reservations.ts` (2254 lines)
 ```typescript
 export function isValidUuid(value: string): boolean
 Route: GET /limits
@@ -495,7 +495,7 @@ export function createExpressApp()
 
 ## Services & Business Logic
 
-### `src/services/door-passcode-logic.ts` (166 lines)
+### `src/services/door-passcode-logic.ts` (206 lines)
 ```typescript
 export function parsePasscodeLength(rawLength: unknown): number
 export function normalizePasscodeLabel(rawLabel: unknown): string | null
@@ -505,6 +505,8 @@ export function isValidDoorPasscodeCandidate(
 export function findLowestAvailableSlot(
 export function validateCustomDoorPasscode(
 export function generateDoorPasscode(
+export interface DoorPasscodeStalenessInput
+export function isDoorPasscodeStale(
 ```
 
 ### `src/services/reservation-logic.ts` (4956 lines)
@@ -565,6 +567,20 @@ export function isFlexibleTimeEnabled(): boolean
 export interface FlexibleTimeValidationResult
 export function validateFlexibleTimeRange(
 export function formatFlexibleDuration(
+```
+
+### `src/lib/door-passcode-helpers.ts` (54 lines)
+```typescript
+export interface SortableDoorPasscode
+export function doesPasscodeLabelMatchReservation(
+```
+
+### `src/lib/door-passcodes-sync.ts` (34 lines)
+```typescript
+export const DOOR_PASSCODES_CHANGED_EVENT = "irs:door-passcodes-changed";
+export type DoorPasscodeSyncSource = "tab" | "modal";
+export function notifyDoorPasscodesChanged(
+export function onDoorPasscodesChanged(
 ```
 
 ### `src/lib/email.ts` (106 lines)
@@ -723,7 +739,7 @@ export async function ensurePushTables(): Promise<void>
 export async function ensureServiceVisibilitySchema(): Promise<void>
 ```
 
-### `src/db/schema.ts` (695 lines)
+### `src/db/schema.ts` (708 lines)
 ```typescript
 export const tstzrange = customType<
 export const users = pgTable(

@@ -163,3 +163,43 @@ export function generateDoorPasscode(
     500,
   );
 }
+
+export const STALE_PASSCODE_DAYS = 30;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export interface DoorPasscodeStalenessInput {
+  createdAt: Date | string;
+  hasActiveOrUpcomingReservation: boolean;
+  latestReservationEndedAt?: Date | string | null;
+}
+
+export function isDoorPasscodeStale(
+  input: DoorPasscodeStalenessInput,
+  now: Date = new Date(),
+): boolean {
+  if (input.hasActiveOrUpcomingReservation) {
+    return false;
+  }
+
+  const createdMs = new Date(input.createdAt).getTime();
+  if (!Number.isFinite(createdMs)) {
+    return false;
+  }
+
+  let lastActivityMs = createdMs;
+  if (input.latestReservationEndedAt) {
+    const endedMs = new Date(input.latestReservationEndedAt).getTime();
+    if (Number.isFinite(endedMs) && endedMs > lastActivityMs) {
+      lastActivityMs = endedMs;
+    }
+  }
+
+  return now.getTime() - lastActivityMs > STALE_PASSCODE_DAYS * MS_PER_DAY;
+}
+
+export {
+  doesPasscodeLabelMatchReservation,
+  sortConfirmedPasscodesForReservation,
+  type SortableDoorPasscode,
+} from "../lib/door-passcode-helpers.js";
+

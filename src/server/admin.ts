@@ -29,6 +29,7 @@ import {
   DoorPasscodeValidationError,
   findLowestAvailableSlot,
   generateDoorPasscode,
+  isDoorPasscodeStale,
   normalizePasscodeLabel,
   parsePasscodeLength,
   validateCustomDoorPasscode,
@@ -5240,14 +5241,58 @@ router.put(
    7. DOOR PASSCODES (Admin & Super Admin; Room Servants forbidden by requireAdminAuth)
    ========================================================================= */
 
-function formatDoorPasscodeRow(row: {
-  id: string;
-  slotNumber: number;
-  code: string;
-  label: string | null;
-  confirmedOnLock: boolean;
-  createdAt: Date;
-}) {
+interface DoorPasscodeUsageStats {
+  hasActiveOrUpcoming: boolean;
+  latestEndedAt: Date | string | null;
+}
+
+async function getDoorPasscodeUsageStatsMap(
+  passcodeId?: string,
+): Promise<Map<string, DoorPasscodeUsageStats>> {
+  const result = passcodeId
+    ? await db.execute(sql`
+        SELECT
+          door_passcode_id,
+          BOOL_OR(status IN ('approved', 'ongoing')) AS has_active_or_upcoming,
+          MAX(upper(time_range)) FILTER (WHERE status = 'completed') AS latest_ended_at
+        FROM reservations
+        WHERE door_passcode_id = ${passcodeId}
+        GROUP BY door_passcode_id
+      `)
+    : await db.execute(sql`
+        SELECT
+          door_passcode_id,
+          BOOL_OR(status IN ('approved', 'ongoing')) AS has_active_or_upcoming,
+          MAX(upper(time_range)) FILTER (WHERE status = 'completed') AS latest_ended_at
+        FROM reservations
+        WHERE door_passcode_id IS NOT NULL
+        GROUP BY door_passcode_id
+      `);
+
+  const statsMap = new Map<string, DoorPasscodeUsageStats>();
+  const rows = (result as any).rows || [];
+  for (const r of rows) {
+    if (r.door_passcode_id) {
+      statsMap.set(String(r.door_passcode_id), {
+        hasActiveOrUpcoming: Boolean(r.has_active_or_upcoming),
+        latestEndedAt: r.latest_ended_at ?? null,
+      });
+    }
+  }
+  return statsMap;
+}
+
+function formatDoorPasscodeRow(
+  row: {
+    id: string;
+    slotNumber: number;
+    code: string;
+    label: string | null;
+    confirmedOnLock: boolean;
+    createdAt: Date;
+  },
+  usageStats?: DoorPasscodeUsageStats,
+) {
   return {
     id: row.id,
     slotNumber: row.slotNumber,
@@ -5255,6 +5300,11 @@ function formatDoorPasscodeRow(row: {
     label: row.label,
     confirmedOnLock: row.confirmedOnLock,
     createdAt: row.createdAt,
+    isStale: isDoorPasscodeStale({
+      createdAt: row.createdAt,
+      hasActiveOrUpcomingReservation: Boolean(usageStats?.hasActiveOrUpcoming),
+      latestReservationEndedAt: usageStats?.latestEndedAt ?? null,
+    }),
   };
 }
 
@@ -5272,21 +5322,26 @@ router.get(
   "/door-passcodes",
   async (_req: Request, res: Response): Promise<void> => {
     try {
-      const rows = await db
-        .select({
-          id: doorPasscodes.id,
-          slotNumber: doorPasscodes.slotNumber,
-          code: doorPasscodes.code,
-          label: doorPasscodes.label,
-          confirmedOnLock: doorPasscodes.confirmedOnLock,
-          createdAt: doorPasscodes.createdAt,
-        })
-        .from(doorPasscodes)
-        .orderBy(asc(doorPasscodes.slotNumber));
+      const [rows, statsMap] = await Promise.all([
+        db
+          .select({
+            id: doorPasscodes.id,
+            slotNumber: doorPasscodes.slotNumber,
+            code: doorPasscodes.code,
+            label: doorPasscodes.label,
+            confirmedOnLock: doorPasscodes.confirmedOnLock,
+            createdAt: doorPasscodes.createdAt,
+          })
+          .from(doorPasscodes)
+          .orderBy(asc(doorPasscodes.slotNumber)),
+        getDoorPasscodeUsageStatsMap(),
+      ]);
 
       res.json({
         success: true,
-        passcodes: rows.map(formatDoorPasscodeRow),
+        passcodes: rows.map((row) =>
+          formatDoorPasscodeRow(row, statsMap.get(row.id)),
+        ),
       });
     } catch (err: any) {
       console.error("[Admin] Door passcodes list error:", err?.code || "unknown");
@@ -5467,9 +5522,11 @@ router.put(
         return;
       }
 
+      const statsMap = await getDoorPasscodeUsageStatsMap(updated.id);
+
       res.json({
         success: true,
-        passcode: formatDoorPasscodeRow(updated),
+        passcode: formatDoorPasscodeRow(updated, statsMap.get(updated.id)),
       });
     } catch (err: any) {
       if (err instanceof DoorPasscodeValidationError) {
@@ -5526,6 +5583,156 @@ router.delete(
       res.status(500).json({
         success: false,
         error: "Failed to delete door passcode.",
+      });
+    }
+  },
+);
+
+router.put(
+  "/reservations/:id/door-access",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { id } = req.params;
+      if (!isValidUuid(id)) {
+        res.status(400).json({
+          success: false,
+          error: "Invalid reservation ID.",
+        });
+        return;
+      }
+
+      const body = req.body ?? {};
+      if (!Object.prototype.hasOwnProperty.call(body, "doorPasscodeId")) {
+        res.status(400).json({
+          success: false,
+          error: "doorPasscodeId is required (UUID or null).",
+        });
+        return;
+      }
+
+      const { doorPasscodeId } = body;
+      if (doorPasscodeId !== null && typeof doorPasscodeId !== "string") {
+        res.status(400).json({
+          success: false,
+          error: "Invalid doorPasscodeId value.",
+        });
+        return;
+      }
+
+      if (typeof doorPasscodeId === "string" && !isValidUuid(doorPasscodeId)) {
+        res.status(400).json({
+          success: false,
+          error: "Invalid door passcode ID.",
+        });
+        return;
+      }
+
+      await ensureCurrentReservationStatuses().catch(() => {});
+
+      const [existing] = await db
+        .select({
+          id: reservations.id,
+          status: reservations.status,
+        })
+        .from(reservations)
+        .where(eq(reservations.id, id))
+        .limit(1);
+
+      if (!existing) {
+        res.status(404).json({
+          success: false,
+          error: "Reservation not found.",
+        });
+        return;
+      }
+
+      if (existing.status !== "approved" && existing.status !== "ongoing") {
+        res.status(400).json({
+          success: false,
+          error:
+            existing.status === "completed"
+              ? "Completed reservations cannot be edited."
+              : "Door access can only be managed on approved or ongoing reservations.",
+        });
+        return;
+      }
+
+      if (doorPasscodeId === null) {
+        await db
+          .update(reservations)
+          .set({
+            doorPasscodeId: null,
+            doorAccessType: null,
+          })
+          .where(eq(reservations.id, id));
+
+        res.json({
+          success: true,
+          reservationId: id,
+          doorPasscodeId: null,
+          doorAccessType: null,
+          doorPasscode: null,
+        });
+        return;
+      }
+
+      const [passcode] = await db
+        .select({
+          id: doorPasscodes.id,
+          slotNumber: doorPasscodes.slotNumber,
+          code: doorPasscodes.code,
+          label: doorPasscodes.label,
+          confirmedOnLock: doorPasscodes.confirmedOnLock,
+          createdAt: doorPasscodes.createdAt,
+        })
+        .from(doorPasscodes)
+        .where(eq(doorPasscodes.id, doorPasscodeId))
+        .limit(1);
+
+      if (!passcode) {
+        res.status(404).json({
+          success: false,
+          error: "Door passcode not found.",
+        });
+        return;
+      }
+
+      if (!passcode.confirmedOnLock) {
+        res.status(400).json({
+          success: false,
+          error: "Only passcodes confirmed on the lock can be assigned.",
+        });
+        return;
+      }
+
+      await db
+        .update(reservations)
+        .set({
+          doorPasscodeId: passcode.id,
+          doorAccessType: "passcode",
+        })
+        .where(eq(reservations.id, id));
+
+      const statsMap = await getDoorPasscodeUsageStatsMap(passcode.id);
+
+      res.json({
+        success: true,
+        reservationId: id,
+        doorPasscodeId: passcode.id,
+        doorAccessType: "passcode",
+        doorPasscode: formatDoorPasscodeRow(
+          passcode,
+          statsMap.get(passcode.id),
+        ),
+      });
+    } catch (err: any) {
+      console.error(
+        "[Admin] Reservation door access update error:",
+        err?.code || "unknown",
+      );
+      res.status(500).json({
+        success: false,
+        error: "Failed to update reservation door access.",
       });
     }
   },
