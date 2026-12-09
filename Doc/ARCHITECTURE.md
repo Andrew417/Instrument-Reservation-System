@@ -107,10 +107,11 @@
 │   │           ├── InstrumentsTab.tsx        # Inventory management list & CRUD triggers
 │   │           ├── ServicesTab.tsx           # Church services/ministries management (create, rename, archive/restore, delete guard, assign users)
 │   │           ├── UsersTab.tsx              # Member directory, search, profile modal, Book on Behalf, role actions
-│   │           └── MessagingTab.tsx          # Legacy/deep-linked admin messaging view (main navigation uses UserChatView)
+│   │           ├── MessagingTab.tsx          # Legacy/deep-linked admin messaging view (main navigation uses UserChatView)
+│   │           └── DoorPasscodesTab.tsx      # Admin/Super Admin door passcode manager (10 slots, generate, label, confirm, delete)
 │   │
 │   ├── server/
-│   │   ├── admin.ts                          # /api/admin: RBAC (requireAdminAuth allows room_servant GET /reservations & /reservations/:id; requireSuperAdminAuth), stats, analytics, approvals, services, instruments, full-day transform, no-show
+│   │   ├── admin.ts                          # /api/admin: RBAC (requireAdminAuth allows room_servant GET /reservations & /reservations/:id; requireSuperAdminAuth), stats, analytics, approvals, services, instruments, full-day transform, no-show, /door-passcodes
 │   │   ├── auth.ts                           # /api/auth: Email+Password login, lock check, Email+Phone+Password register, Email OTP reset, logout, me
 │   │   ├── dev-flags.ts                      # Server-side dev-only feature flags (disabled when NODE_ENV=production)
 │   │   ├── error-response.ts                 # Standardized error classification & JSON response helper
@@ -121,6 +122,7 @@
 │   │   └── session-manager.ts                # Server-side DB sessions with inactivity sliding-window expiry
 │   │
 │   ├── services/
+│   │   ├── door-passcode-logic.ts            # Pure door passcode length, sequence/duplicate validation, crypto generation & slot allocation
 │   │   └── reservation-logic.ts              # Core engine: conflict detection, hard/soft limits, service+instant bypass, status transitions, notifications, no-show & assignment
 │   │
 │   ├── lib/
@@ -208,6 +210,7 @@
 | `trusted_status_audit_log` | Super Admin audit log for trusted status | `id`, `targetUserId`, `grantedByAdminId`, `action` (`granted`\|`revoked`), `createdAt` |
 | `musician_status_audit_log` | Super Admin audit log for musician status | `id`, `targetUserId`, `grantedByAdminId`, `action` (`granted`\|`revoked`), `createdAt` |
 | `role_audit_log` | Super Admin promote/demote/delete role audit | `id`, `actorAdminId`, `actorAdminName`, `targetEmail`, `targetName`, `oldRole`, `newRole`, `action`, `notes`, `createdAt` |
+| `door_passcodes` | Admin-managed door lock passcodes (10 slots) | `id`, `slotNumber` (unique, `1..10`), `code` (unique, `^[0-9]{6,12}$`), `label` (nullable, max 80 chars), `confirmedOnLock` (bool), `createdAt` |
 
 ---
 

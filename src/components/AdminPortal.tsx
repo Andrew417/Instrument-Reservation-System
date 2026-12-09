@@ -21,6 +21,7 @@ import { InstrumentsTab } from "./admin/tabs/InstrumentsTab";
 import { ServicesTab } from "./admin/tabs/ServicesTab";
 import { UsersTab } from "./admin/tabs/UsersTab";
 import { MessagingTab } from "./admin/tabs/MessagingTab";
+import { DoorPasscodesTab } from "./admin/tabs/DoorPasscodesTab";
 
 import { HardLimitsTab } from "./admin/HardLimitsTab";
 import { PaymentSettingsTab } from "./admin/PaymentSettingsTab";
@@ -580,6 +581,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
               onToggleEmailSetting={admin.handleToggleEmailNotificationSetting}
             />
           )}
+
+        {!admin.isRoomServant && admin.activeTab === "door_passcodes" && (
+          <DoorPasscodesTab
+            sessionToken={admin.sessionToken}
+            onRequestConfirm={admin.setConfirmModal}
+          />
+        )}
       </main>
 
       {/* STICKY BOTTOM BAR — Bulk selection (mobile-first) */}

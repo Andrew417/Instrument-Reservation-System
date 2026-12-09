@@ -182,7 +182,7 @@ Celebrates church musicians around Psalm 150:4 with worship hours, attended serv
 
 - **Default Tab:** `Dashboard` (`Today` / `Upcoming` / `Past` day-grouped schedule + `ReservationFiltersPopover`).
 - **6 Stat Cards:** Pending Requests, Account Approvals, Today's Bookings, Upcoming Approved Bookings, Total Instruments, Active Users.
-- **Tabs:** `Dashboard`, `Review` (with `All`/`Today`/`Pending` quick tabs, series grouping, assign/reassign, 48h no-show, mobile bulk bar), `Approvals`, `Instruments`, `Services`, `Users`, `Analytics` (Recharts KPIs, bars, pie, heatmap, daily trend, top users), `Notification Settings`, plus Super Admin tabs (`Admin Accounts`, 3-sub-tab `Trusted / Musician / Service Audit Logs`, `Hard Limits`, `Payment Settings`).
+- **Tabs:** `Dashboard`, `Review` (with `All`/`Today`/`Pending` quick tabs, series grouping, assign/reassign, 48h no-show, mobile bulk bar), `Approvals`, `Instruments`, `Services`, `Users`, `Analytics` (Recharts KPIs, bars, pie, heatmap, daily trend, top users), `Notification Settings`, `Door Passcodes` (Admin/Super Admin only; generates or accepts custom 6–12 digit passcodes across 10 numbered slots via `/api/admin/door-passcodes`, compact inline row with name label, lock confirmation tick, and delete confirmation), plus Super Admin tabs (`Admin Accounts`, 3-sub-tab `Trusted / Musician / Service Audit Logs`, `Hard Limits`, `Payment Settings`).
 - **Handover Sheet Export (`HandoverSheetModal`):** Day/Week approved bookings exported as styled XLSX, CSV, Print/PDF, or Arabic-formatted WhatsApp broadcast.
 
 ---
@@ -209,3 +209,4 @@ Running on PostgreSQL using Drizzle ORM with declarative migrations in `/drizzle
 6. **`reservations`** & **`reservation_series`**: `time_range` (`tstzrange`), `status`, `reservation_type`, `fee_snapshot`, `is_type_request`, `requested_type`, `booked_by_admin`, `band_pack_id` (legacy), `condition_*`, `payment_screenshot_url`, `is_no_show`, `no_show_marked_at`, `no_show_admin_id`, `exceeded_limits`
 7. **Auth & Notifications:** `sessions`, `failed_login_attempts`, `password_reset_otps`, `messages`, `notifications`, `push_subscriptions`, `admin_push_preferences`
 8. **Settings & Audits:** `hard_limits` (includes `show_policy_explainer_to_users`), `payment_settings`, `notification_settings`, `trusted_status_audit_log`, `musician_status_audit_log`, `role_audit_log`
+9. **Door Passcodes:** `door_passcodes` (`id`, `slot_number` 1–10 unique, `code` 6–12 digits unique, `label` max 80 chars, `confirmed_on_lock`, `created_at`)

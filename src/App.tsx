@@ -60,6 +60,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowLeft,
+  KeyRound,
 } from "lucide-react";
 
 interface SelectedSlotInfo {
@@ -112,6 +113,8 @@ const getAdminTabIcon = (
       return Clock;
     case "payment_settings":
       return CreditCard;
+    case "door_passcodes":
+      return KeyRound;
     default:
       return LayoutDashboard;
   }
@@ -216,6 +219,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
     | "users"
     | "analytics"
     | "messaging"
+    | "door_passcodes"
   >("dashboard");
 
   // Modals & Active Selections
@@ -694,7 +698,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
 
       {/* Main Content Area — extra bottom padding on mobile to clear the bottom nav */}
       <main
-        className={`flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-24 lg:pb-8 transition-[padding] duration-200 ${
+        className={`flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 transition-[padding] duration-200 ${
           isAdminOrSuperAdmin && currentView === "admin_portal"
             ? isRTL
               ? isSidebarCollapsed

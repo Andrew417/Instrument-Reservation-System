@@ -20,9 +20,19 @@ import {
   services,
   userServices,
   serviceAssignmentAuditLog,
+  doorPasscodes,
 } from "../db/schema.js";
 import { eq, ne, and, sql, desc, asc, inArray } from "drizzle-orm";
 import { validateSession } from "./session-manager.js";
+import { isValidUuid } from "./reservations.js";
+import {
+  DoorPasscodeValidationError,
+  findLowestAvailableSlot,
+  generateDoorPasscode,
+  normalizePasscodeLabel,
+  parsePasscodeLength,
+  validateCustomDoorPasscode,
+} from "../services/door-passcode-logic.js";
 import { classifyError, sendSafeErrorResponse } from "./error-response.js";
 import { getCairoDateString } from "../lib/date-utils.js";
 import {
@@ -5222,6 +5232,301 @@ router.put(
       });
     } catch (err: any) {
       sendSafeErrorResponse(res, "[Admin] Payment settings update error:", err);
+    }
+  },
+);
+
+/* =========================================================================
+   7. DOOR PASSCODES (Admin & Super Admin; Room Servants forbidden by requireAdminAuth)
+   ========================================================================= */
+
+function formatDoorPasscodeRow(row: {
+  id: string;
+  slotNumber: number;
+  code: string;
+  label: string | null;
+  confirmedOnLock: boolean;
+  createdAt: Date;
+}) {
+  return {
+    id: row.id,
+    slotNumber: row.slotNumber,
+    code: row.code,
+    label: row.label,
+    confirmedOnLock: row.confirmedOnLock,
+    createdAt: row.createdAt,
+  };
+}
+
+function getPgConstraintName(err: unknown): string | undefined {
+  const e = err as any;
+  return e?.constraint || e?.cause?.constraint;
+}
+
+function isPgUniqueViolation(err: unknown): boolean {
+  const e = err as any;
+  return e?.code === "23505" || e?.cause?.code === "23505";
+}
+
+router.get(
+  "/door-passcodes",
+  async (_req: Request, res: Response): Promise<void> => {
+    try {
+      const rows = await db
+        .select({
+          id: doorPasscodes.id,
+          slotNumber: doorPasscodes.slotNumber,
+          code: doorPasscodes.code,
+          label: doorPasscodes.label,
+          confirmedOnLock: doorPasscodes.confirmedOnLock,
+          createdAt: doorPasscodes.createdAt,
+        })
+        .from(doorPasscodes)
+        .orderBy(asc(doorPasscodes.slotNumber));
+
+      res.json({
+        success: true,
+        passcodes: rows.map(formatDoorPasscodeRow),
+      });
+    } catch (err: any) {
+      console.error("[Admin] Door passcodes list error:", err?.code || "unknown");
+      res.status(500).json({
+        success: false,
+        error: "Failed to load door passcodes.",
+      });
+    }
+  },
+);
+
+router.post(
+  "/door-passcodes",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const body = req.body ?? {};
+      const hasCustomCode =
+        Object.prototype.hasOwnProperty.call(body, "code") &&
+        body.code !== undefined &&
+        body.code !== null;
+
+      const validatedCustomFormat = hasCustomCode
+        ? validateCustomDoorPasscode(body.code, new Set())
+        : null;
+      const length = hasCustomCode ? null : parsePasscodeLength(body.length);
+      const maxSlotRaceRetries = 5;
+
+      for (let attempt = 0; attempt < maxSlotRaceRetries; attempt++) {
+        const existingRows = await db
+          .select({
+            slotNumber: doorPasscodes.slotNumber,
+            code: doorPasscodes.code,
+          })
+          .from(doorPasscodes);
+
+        const slotNumber = findLowestAvailableSlot(
+          existingRows.map((r) => r.slotNumber),
+        );
+        if (slotNumber === null) {
+          res.status(409).json({
+            success: false,
+            error: "All 10 slots are used. Delete a code to create a new one.",
+          });
+          return;
+        }
+
+        const existingCodes = new Set(existingRows.map((r) => r.code));
+        const code = hasCustomCode
+          ? validateCustomDoorPasscode(validatedCustomFormat, existingCodes)
+          : generateDoorPasscode(length, existingCodes);
+
+        try {
+          const [created] = await db
+            .insert(doorPasscodes)
+            .values({
+              slotNumber,
+              code,
+            })
+            .returning({
+              id: doorPasscodes.id,
+              slotNumber: doorPasscodes.slotNumber,
+              code: doorPasscodes.code,
+              label: doorPasscodes.label,
+              confirmedOnLock: doorPasscodes.confirmedOnLock,
+              createdAt: doorPasscodes.createdAt,
+            });
+
+          res.status(201).json({
+            success: true,
+            passcode: formatDoorPasscodeRow(created),
+          });
+          return;
+        } catch (insertErr: any) {
+          if (isPgUniqueViolation(insertErr)) {
+            if (
+              hasCustomCode &&
+              getPgConstraintName(insertErr) === "door_passcodes_code_key"
+            ) {
+              res.status(409).json({
+                success: false,
+                error: "This passcode already exists in another slot.",
+              });
+              return;
+            }
+            continue;
+          }
+          throw insertErr;
+        }
+      }
+
+      res.status(409).json({
+        success: false,
+        error: "Could not allocate a door passcode slot due to a concurrent update. Please try again.",
+      });
+    } catch (err: any) {
+      if (err instanceof DoorPasscodeValidationError) {
+        res.status(err.status).json({
+          success: false,
+          error: err.message,
+        });
+        return;
+      }
+      console.error("[Admin] Door passcode create error:", err?.code || "unknown");
+      res.status(500).json({
+        success: false,
+        error: "Failed to create door passcode.",
+      });
+    }
+  },
+);
+
+router.put(
+  "/door-passcodes/:id",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { id } = req.params;
+      if (!isValidUuid(id)) {
+        res.status(400).json({
+          success: false,
+          error: "Invalid passcode ID.",
+        });
+        return;
+      }
+
+      const body = req.body ?? {};
+      const hasLabel = Object.prototype.hasOwnProperty.call(body, "label");
+      const hasConfirmed = Object.prototype.hasOwnProperty.call(
+        body,
+        "confirmedOnLock",
+      );
+
+      if (!hasLabel && !hasConfirmed) {
+        res.status(400).json({
+          success: false,
+          error: "Provide label or confirmedOnLock to update.",
+        });
+        return;
+      }
+
+      const updates: {
+        label?: string | null;
+        confirmedOnLock?: boolean;
+      } = {};
+
+      if (hasLabel) {
+        updates.label = normalizePasscodeLabel(body.label);
+      }
+
+      if (hasConfirmed) {
+        if (typeof body.confirmedOnLock !== "boolean") {
+          res.status(400).json({
+            success: false,
+            error: "confirmedOnLock must be a boolean.",
+          });
+          return;
+        }
+        updates.confirmedOnLock = body.confirmedOnLock;
+      }
+
+      const [updated] = await db
+        .update(doorPasscodes)
+        .set(updates)
+        .where(eq(doorPasscodes.id, id))
+        .returning({
+          id: doorPasscodes.id,
+          slotNumber: doorPasscodes.slotNumber,
+          code: doorPasscodes.code,
+          label: doorPasscodes.label,
+          confirmedOnLock: doorPasscodes.confirmedOnLock,
+          createdAt: doorPasscodes.createdAt,
+        });
+
+      if (!updated) {
+        res.status(404).json({
+          success: false,
+          error: "Door passcode not found.",
+        });
+        return;
+      }
+
+      res.json({
+        success: true,
+        passcode: formatDoorPasscodeRow(updated),
+      });
+    } catch (err: any) {
+      if (err instanceof DoorPasscodeValidationError) {
+        res.status(err.status).json({
+          success: false,
+          error: err.message,
+        });
+        return;
+      }
+      console.error("[Admin] Door passcode update error:", err?.code || "unknown");
+      res.status(500).json({
+        success: false,
+        error: "Failed to update door passcode.",
+      });
+    }
+  },
+);
+
+router.delete(
+  "/door-passcodes/:id",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { id } = req.params;
+      if (!isValidUuid(id)) {
+        res.status(400).json({
+          success: false,
+          error: "Invalid passcode ID.",
+        });
+        return;
+      }
+
+      const [deleted] = await db
+        .delete(doorPasscodes)
+        .where(eq(doorPasscodes.id, id))
+        .returning({
+          id: doorPasscodes.id,
+          slotNumber: doorPasscodes.slotNumber,
+        });
+
+      if (!deleted) {
+        res.status(404).json({
+          success: false,
+          error: "Door passcode not found.",
+        });
+        return;
+      }
+
+      res.json({
+        success: true,
+        deletedId: deleted.id,
+      });
+    } catch (err: any) {
+      console.error("[Admin] Door passcode delete error:", err?.code || "unknown");
+      res.status(500).json({
+        success: false,
+        error: "Failed to delete door passcode.",
+      });
     }
   },
 );

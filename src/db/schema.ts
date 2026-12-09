@@ -515,6 +515,33 @@ export const adminPushPreferences = pgTable("admin_push_preferences", {
     .notNull(),
 });
 
+// 17. Door Passcodes Table (Admin-managed smart door slots 1..10)
+export const doorPasscodes = pgTable(
+  "door_passcodes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slotNumber: integer("slot_number").notNull(),
+    code: text("code").notNull(),
+    label: text("label"),
+    confirmedOnLock: boolean("confirmed_on_lock").default(false).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique("door_passcodes_slot_number_key").on(table.slotNumber),
+    unique("door_passcodes_code_key").on(table.code),
+    check(
+      "door_passcodes_slot_number_check",
+      sql`${table.slotNumber} >= 1 AND ${table.slotNumber} <= 10`,
+    ),
+    check(
+      "door_passcodes_code_check",
+      sql`${table.code} ~ '^[0-9]{6,12}$'`,
+    ),
+  ],
+);
+
 // Drizzle Relations
 export const servicesRelations = relations(services, ({ many }) => ({
   instruments: many(instruments),

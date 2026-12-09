@@ -42,7 +42,8 @@ export type AdminTab =
   | "trusted_status"
   | "hard_limits"
   | "payment_settings"
-  | "notification_settings";
+  | "notification_settings"
+  | "door_passcodes";
 
 export interface UseAdminPortalDataProps {
   onBackToMemberView?: () => void;
@@ -2044,6 +2045,11 @@ export function useAdminPortalData({
             {
               id: "notification_settings" as const,
               label: t("admin.tabNotificationSettings"),
+              count: 0,
+            },
+            {
+              id: "door_passcodes" as const,
+              label: t("admin.tabDoorPasscodes"),
               count: 0,
             },
           ],

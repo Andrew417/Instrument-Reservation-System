@@ -2,11 +2,11 @@
 
 > This auto-generated index contains the signatures, types, and routes of the application without full function bodies. Feed this to AI assistants along with Doc/ARCHITECTURE.md.
 
-**Total Files Scanned:** 102
+**Total Files Scanned:** 104
 
 ## Components (UI)
 
-### `src/components/AdminPortal.tsx` (607 lines)
+### `src/components/AdminPortal.tsx` (615 lines)
 ```typescript
 export interface AdminPortalProps extends UseAdminPortalDataProps {}
 export const AdminPortal: React.FC<AdminPortalProps> = (props)
@@ -140,7 +140,7 @@ export interface ReservationFiltersPopoverProps
 export const ReservationFiltersPopover: React.FC<
 ```
 
-### `src/components/ReservationFormModal.tsx` (3191 lines)
+### `src/components/ReservationFormModal.tsx` (3205 lines)
 ```typescript
 export interface ReservationFormProps
 export const ReservationFormModal: React.FC<ReservationFormProps> = (
@@ -286,6 +286,13 @@ export interface DashboardTabProps
 export const DashboardTab: React.FC<DashboardTabProps> = (
 ```
 
+### `src/components/admin/tabs/DoorPasscodesTab.tsx` (617 lines)
+```typescript
+export interface DoorPasscodeItem
+export interface DoorPasscodesTabProps
+export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = (
+```
+
 ### `src/components/admin/tabs/InstrumentsTab.tsx` (668 lines)
 ```typescript
 export interface InstrumentsTabProps
@@ -317,7 +324,7 @@ export interface UsersTabProps
 export const UsersTab: React.FC<UsersTabProps> = (
 ```
 
-### `src/components/admin/useAdminPortalData.ts` (2331 lines)
+### `src/components/admin/useAdminPortalData.ts` (2337 lines)
 ```typescript
 export type AdminTab =
 export interface UseAdminPortalDataProps
@@ -399,7 +406,7 @@ export const START_TIME_SLOTS: string[] = TIME_SLOTS.slice(0, -1);
 
 ## Server Routes (API)
 
-### `src/server/admin.ts` (5230 lines)
+### `src/server/admin.ts` (5535 lines)
 ```typescript
 Route: GET /analytics
 Route: GET /types
@@ -487,6 +494,18 @@ export function createExpressApp()
 ```
 
 ## Services & Business Logic
+
+### `src/services/door-passcode-logic.ts` (166 lines)
+```typescript
+export function parsePasscodeLength(rawLength: unknown): number
+export function normalizePasscodeLabel(rawLabel: unknown): string | null
+export function isAllSameDigit(code: string): boolean
+export function isStrictlySequential(code: string): boolean
+export function isValidDoorPasscodeCandidate(
+export function findLowestAvailableSlot(
+export function validateCustomDoorPasscode(
+export function generateDoorPasscode(
+```
 
 ### `src/services/reservation-logic.ts` (4956 lines)
 ```typescript
@@ -704,7 +723,7 @@ export async function ensurePushTables(): Promise<void>
 export async function ensureServiceVisibilitySchema(): Promise<void>
 ```
 
-### `src/db/schema.ts` (668 lines)
+### `src/db/schema.ts` (695 lines)
 ```typescript
 export const tstzrange = customType<
 export const users = pgTable(
@@ -721,7 +740,7 @@ export const hardLimits = pgTable("hard_limits",
 export const paymentSettings = pgTable("payment_settings",
 export const notificationSettings = pgTable("notification_settings",
 export const trustedStatusAuditLog = pgTable(
-// ... +20 more signatures
+// ... +21 more signatures
 ```
 
 ### `src/db/seed-super-admin.ts` (145 lines)
@@ -731,7 +750,7 @@ export async function seedSuperAdmin(): Promise<void>
 
 ## Contexts & Core
 
-### `src/App.tsx` (1711 lines)
+### `src/App.tsx` (1715 lines)
 *No top-level exports or routes detected*
 
 ### `src/contexts/AuthContext.tsx` (404 lines)
