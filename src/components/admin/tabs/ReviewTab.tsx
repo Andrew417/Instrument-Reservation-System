@@ -20,7 +20,6 @@ import {
   ChevronDown,
   Sparkles,
   FileText,
-  MessageSquare,
 } from "lucide-react";
 import {
   getStatusColor,
@@ -311,7 +310,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
 
   const renderTypeBadge = (r: any) => (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold ${getReservationTypeColor(
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold whitespace-nowrap ${getReservationTypeColor(
         r.reservation_type || "in_church",
       )}`}
     >
@@ -348,39 +347,21 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
       </>
     );
 
-  const renderDetailsAndChatButtons = (
-    id: string,
-    detailsTitle: string,
-    chatTitle: string,
-  ) =>
+  const renderDetailsButton = (id: string, title: string) =>
     !isSelectionMode &&
     onOpenReservationDetail && (
-      <>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpenReservationDetail(id, "details");
-          }}
-          className="flex-1 sm:flex-initial sm:ms-auto min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white transition-all duration-150 cursor-pointer text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 shadow-xs hover:shadow touch-manipulation active:scale-[0.98] whitespace-nowrap"
-          title={detailsTitle}
-        >
-          <FileText className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">{t("admin.review.detailsBtn")}</span>
-        </button>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpenReservationDetail(id, "chat");
-          }}
-          className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 active:bg-amber-200 text-amber-950 border border-amber-300 transition-all duration-150 cursor-pointer text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 shadow-2xs hover:shadow-xs touch-manipulation active:scale-[0.98] whitespace-nowrap"
-          title={chatTitle}
-        >
-          <MessageSquare className="w-3.5 h-3.5 text-amber-800 shrink-0" />
-          <span className="truncate">{t("admin.review.chatBtn")}</span>
-        </button>
-      </>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onOpenReservationDetail(id, "details");
+        }}
+        className="flex-1 sm:flex-initial sm:ms-auto min-w-0 min-h-[36px] sm:min-h-[34px] px-2.5 sm:px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white transition-all duration-150 cursor-pointer text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs hover:shadow touch-manipulation active:scale-[0.98] whitespace-nowrap"
+        title={title}
+      >
+        <FileText className="w-3.5 h-3.5 shrink-0" />
+        <span className="truncate">{t("admin.review.detailsChatBtn")}</span>
+      </button>
     );
 
   const renderSeriesCard = (item: Extract<ReviewItem, { type: "series" }>) => {
@@ -488,9 +469,9 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                 )}
               </div>
 
-              <div className="shrink-0 flex flex-col items-end gap-1">
+              <div className="shrink-0 flex items-center gap-1.5 flex-wrap justify-end">
                 <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap shadow-2xs ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap shadow-2xs ${
                     hasPending
                       ? "bg-amber-100 text-amber-900 border border-amber-300"
                       : getStatusColor(
@@ -589,10 +570,9 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                     </button>
                   </>
                 )}
-                {renderDetailsAndChatButtons(
+                {renderDetailsButton(
                   primary.id,
-                  "View details for this series",
-                  "Open conversation for this series",
+                  "View details and conversation for this series",
                 )}
               </div>
             )}
@@ -783,9 +763,9 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                 {renderOwner(r, () => handleToggleSelectReservation(r.id))}
               </div>
 
-              <div className="shrink-0 flex flex-col items-end gap-1">
+              <div className="shrink-0 flex items-center gap-1.5 flex-wrap justify-end">
                 <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap shadow-2xs ${getStatusColor(
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap shadow-2xs ${getStatusColor(
                     r.status,
                   )}`}
                 >
@@ -957,10 +937,9 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                     )
                   ))}
 
-                {renderDetailsAndChatButtons(
+                {renderDetailsButton(
                   r.id,
-                  "View reservation details",
-                  "Open conversation",
+                  "View details and conversation",
                 )}
               </div>
             )}
