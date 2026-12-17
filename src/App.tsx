@@ -718,7 +718,11 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
             onSelectSlot={handleSelectSlot}
             onSelectInstrument={handleSelectInstrument}
             refreshTrigger={refreshTrigger}
-            onLoadedInstruments={(insts) => setAllInstruments(insts)}
+            onLoadedInstruments={(insts) => {
+              if (!isRoomServant) {
+                setAllInstruments(insts);
+              }
+            }}
             onReservationSuccess={handleReservationSuccess}
             onOpenReservationDetail={
               canViewCalendarDetails
@@ -823,8 +827,9 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
             onOpenReservationDetail={
               isRoomServant
                 ? undefined
-                : (id) => {
+                : (id, initialTab) => {
                     setSelectedReservationDetailId(id);
+                    setReservationDetailInitialTab(initialTab || "details");
                     setReservationDetailFromNotifications(false);
                     setReservationDetailFromUserProfile(false);
                     setModalStackOrder("reservation_over_user");

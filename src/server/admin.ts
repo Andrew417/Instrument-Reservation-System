@@ -56,6 +56,7 @@ import {
   createReservation,
   createReservationSeries,
   editReservationSeries,
+  notifyRoomServantsOfNewApprovedReservation,
   getHardLimits,
   cancelReservation,
   ensureCurrentReservationStatuses,
@@ -3169,6 +3170,18 @@ router.post(
           }
           throw err;
         }
+
+        notifyRoomServantsOfNewApprovedReservation({
+          reservationId: result.reservation.id,
+          instrumentId,
+          serviceName: serviceName.trim(),
+          musicianName: musicianName.trim(),
+          userId,
+          adminId,
+          reservationType:
+            reservationType === "outside_church" ? "outside_church" : "in_church",
+          excludeAdminId: adminId,
+        });
       }
 
       // Notify user of administrative reservation

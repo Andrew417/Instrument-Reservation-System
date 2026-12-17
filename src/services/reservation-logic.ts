@@ -4,6 +4,7 @@ import {
   sendReservationApprovedEmail,
   sendReservationRejectedEmail,
   sendInstantReservationAdminEmail,
+  sendRoomServantApprovedReservationEmail,
 } from "../lib/mailer.js";
 import {
   users,
@@ -28,7 +29,12 @@ import {
   getCairoTimeString,
   shiftDateToWeekday,
 } from "../lib/date-utils.js";
-import { sendPushToUser, sendPushToAdmins } from "../lib/push-service.js";
+import {
+  sendPushToUser,
+  sendPushToAdmins,
+  sendPushToRoomServants,
+  safeWaitUntil,
+} from "../lib/push-service.js";
 import { classifyError } from "../server/error-response.js";
 import { isFlexibleTimeEnabled } from "../server/dev-flags.js";
 import { FLEXIBLE_MIN_DURATION_MINUTES } from "../constants/reservationTimes.js";
@@ -884,6 +890,204 @@ export async function autoRejectOverlappingPending(
   return autoRejectedRows;
 }
 
+export interface NotifyRoomServantsApprovedParams {
+  reservationId: string;
+  instrumentId?: string | null;
+  instrumentName?: string | null;
+  serviceName: string;
+  musicianName: string;
+  userId?: string | null;
+  adminId?: string | null;
+  reservedByName?: string | null;
+  reservedByPhone?: string | null;
+  reservationType?: string | null;
+  startTime?: Date | string | null;
+  endTime?: Date | string | null;
+  isSeries?: boolean;
+  seriesOccurrencesCount?: number;
+  excludeAdminId?: string | null;
+}
+
+/**
+ * Notifies all approved room servants (in-app, Web Push, and email) when a new
+ * approved reservation or series is added to their Room Schedule dashboard.
+ * Runs non-blockingly under safeWaitUntil so booking responses are never delayed.
+ */
+export function notifyRoomServantsOfNewApprovedReservation(
+  params: NotifyRoomServantsApprovedParams,
+): void {
+  const task = (async () => {
+    try {
+      const cleanExcludeAdminId = toNullableString(params.excludeAdminId);
+      const roomServants = await db
+        .select({ id: admins.id })
+        .from(admins)
+        .where(
+          cleanExcludeAdminId
+            ? and(
+                eq(admins.approvalStatus, "approved"),
+                eq(admins.role, "room_servant"),
+                ne(admins.id, cleanExcludeAdminId),
+              )
+            : and(
+                eq(admins.approvalStatus, "approved"),
+                eq(admins.role, "room_servant"),
+              ),
+        );
+
+      if (roomServants.length === 0) {
+        return;
+      }
+
+      let instrumentName = (params.instrumentName || "").trim();
+      if (!instrumentName && params.instrumentId) {
+        const [instInfo] = await db
+          .select({ name: instruments.name })
+          .from(instruments)
+          .where(eq(instruments.id, params.instrumentId))
+          .limit(1);
+        instrumentName = instInfo?.name || "";
+      }
+      if (!instrumentName) {
+        instrumentName = "Instrument";
+      }
+
+      let reservedByName = (params.reservedByName || "").trim();
+      let reservedByPhone =
+        params.reservedByPhone !== undefined ? params.reservedByPhone : undefined;
+      if (!reservedByName || reservedByPhone === undefined) {
+        const cleanUserId = toNullableString(params.userId);
+        const cleanResAdminId = toNullableString(params.adminId);
+        if (cleanUserId) {
+          const [usr] = await db
+            .select({ name: users.name, phoneNumber: users.phoneNumber })
+            .from(users)
+            .where(eq(users.id, cleanUserId))
+            .limit(1);
+          if (!reservedByName) reservedByName = usr?.name || "";
+          if (reservedByPhone === undefined) {
+            reservedByPhone = usr?.phoneNumber || null;
+          }
+        } else if (cleanResAdminId) {
+          const [adm] = await db
+            .select({ name: admins.name, phoneNumber: admins.phoneNumber })
+            .from(admins)
+            .where(eq(admins.id, cleanResAdminId))
+            .limit(1);
+          if (!reservedByName) reservedByName = adm?.name || "";
+          if (reservedByPhone === undefined) {
+            reservedByPhone = adm?.phoneNumber || null;
+          }
+        }
+      }
+      const cleanMusicianName = (params.musicianName || "").trim() || "Member";
+      const cleanServiceName =
+        (params.serviceName || "").trim() || "Not specified";
+      if (!reservedByName) {
+        reservedByName = cleanMusicianName;
+      }
+
+      let start: Date | null = params.startTime
+        ? new Date(params.startTime)
+        : null;
+      let end: Date | null = params.endTime ? new Date(params.endTime) : null;
+      if (!start || !end || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+        const boundsRes: any = await db.execute(
+          sql`SELECT lower(time_range) as start_time, upper(time_range) as end_time FROM reservations WHERE id = ${params.reservationId}`,
+        );
+        const row = boundsRes.rows?.[0];
+        if (row?.start_time) start = new Date(row.start_time);
+        if (row?.end_time) end = new Date(row.end_time);
+      }
+
+      const dateStr = start ? getCairoDateString(start) : "";
+      const startStr = start ? getCairoTimeString(start) : "";
+      const endStr = end ? getCairoTimeString(end) : "";
+      const seriesCount = Math.max(1, Number(params.seriesOccurrencesCount || 1));
+      const isMultiSeries = Boolean(params.isSeries && seriesCount > 1);
+
+      const notifMessage = JSON.stringify({
+        key: isMultiSeries
+          ? "notifications.msgRoomServantApprovedSeries"
+          : "notifications.msgRoomServantApprovedReservation",
+        params: {
+          ...(isMultiSeries ? { count: seriesCount } : {}),
+          instrument: instrumentName,
+          service: cleanServiceName,
+          musician: cleanMusicianName,
+          date: dateStr,
+          startTime: startStr,
+          endTime: endStr,
+        },
+      });
+
+      const slotLabel =
+        dateStr && startStr && endStr
+          ? `${dateStr} (${startStr} - ${endStr})`
+          : dateStr;
+
+      const pushPayload = isMultiSeries
+        ? {
+            titleAr: "تمت إضافة سلسلة حجوزات معتمدة جديدة",
+            titleEn: "New Approved Series Added to Dashboard",
+            bodyAr: `${instrumentName} - ${cleanServiceName} (${cleanMusicianName}) | ${seriesCount} مواعيد${slotLabel ? ` تبدأ ${slotLabel}` : ""}`,
+            bodyEn: `${instrumentName} - ${cleanServiceName} (${cleanMusicianName}) | ${seriesCount} sessions${slotLabel ? ` starting ${slotLabel}` : ""}`,
+            tag: `room-servant-approved-${params.reservationId}`,
+            url: `/?reservationId=${params.reservationId}`,
+            data: {
+              reservationId: params.reservationId,
+              type: "room_servant_new_approved",
+            },
+          }
+        : {
+            titleAr: "تمت إضافة حجز معتمد جديد",
+            titleEn: "New Approved Reservation Added",
+            bodyAr: `${instrumentName} - ${cleanServiceName} (${cleanMusicianName})${slotLabel ? ` | ${slotLabel}` : ""}`,
+            bodyEn: `${instrumentName} - ${cleanServiceName} (${cleanMusicianName})${slotLabel ? ` | ${slotLabel}` : ""}`,
+            tag: `room-servant-approved-${params.reservationId}`,
+            url: `/?reservationId=${params.reservationId}`,
+            data: {
+              reservationId: params.reservationId,
+              type: "room_servant_new_approved",
+            },
+          };
+
+      await Promise.allSettled([
+        db.insert(notifications).values(
+          roomServants.map((rs) => ({
+            adminId: rs.id,
+            reservationId: params.reservationId,
+            type: "reservation_approved",
+            message: notifMessage,
+          })),
+        ),
+        sendPushToRoomServants(pushPayload, cleanExcludeAdminId),
+        sendRoomServantApprovedReservationEmail({
+          reservationId: params.reservationId,
+          instrumentName,
+          serviceName: cleanServiceName,
+          musicianName: cleanMusicianName,
+          reservedByName,
+          reservedByPhone,
+          reservationType: params.reservationType || undefined,
+          startTime: start,
+          endTime: end,
+          isSeries: isMultiSeries,
+          seriesOccurrencesCount: isMultiSeries ? seriesCount : undefined,
+          excludeAdminId: cleanExcludeAdminId,
+        }),
+      ]);
+    } catch (err) {
+      console.error(
+        "Non-fatal: failed to notify room servants of approved reservation:",
+        err,
+      );
+    }
+  })();
+
+  safeWaitUntil(task);
+}
+
 /**
  * Creates a single reservation end-to-end
  */
@@ -993,6 +1197,19 @@ export async function createReservation(input: ReservationSubmissionInput) {
       evalResult.endTimeUtc,
       newReservation.id,
     );
+
+    notifyRoomServantsOfNewApprovedReservation({
+      reservationId: newReservation.id,
+      instrumentId: input.instrumentId,
+      serviceName: cleanServiceName,
+      musicianName: cleanMusicianName,
+      userId: cleanUserId,
+      adminId: cleanAdminId,
+      reservationType: input.reservationType,
+      startTime: evalResult.startTimeUtc,
+      endTime: evalResult.endTimeUtc,
+      excludeAdminId: cleanAdminId,
+    });
 
     // 8. Notification for approved requester
     if (cleanUserId || (!isAdmin && cleanAdminId)) {
@@ -1686,6 +1903,28 @@ export async function createReservationSeries(input: SeriesSubmissionInput) {
     }
   }
 
+  const approvedSeriesOccurrences = createdOccurrences.filter(
+    (occ) => occ.reservation?.status === "approved",
+  );
+  if (approvedSeriesOccurrences.length > 0) {
+    const firstApproved = approvedSeriesOccurrences[0];
+    notifyRoomServantsOfNewApprovedReservation({
+      reservationId: firstApproved.reservation.id,
+      instrumentId: firstApproved.reservation.instrumentId || instrumentId,
+      serviceName: firstApproved.reservation.serviceName || input.serviceName,
+      musicianName: firstApproved.reservation.musicianName || input.musicianName,
+      userId: cleanUserId,
+      adminId: cleanAdminId,
+      reservationType,
+      startTime: firstApproved.evaluation?.startTimeUtc,
+      endTime: firstApproved.evaluation?.endTimeUtc,
+      isSeries:
+        approvedSeriesOccurrences.length > 1 || createdOccurrences.length > 1,
+      seriesOccurrencesCount: approvedSeriesOccurrences.length,
+      excludeAdminId: cleanAdminId,
+    });
+  }
+
   // User notification for series creation
   if (isBookedByAdminOnBehalf) {
     // Admin booked on behalf of user: Send ONE summary bell notification to target user
@@ -2354,6 +2593,21 @@ export async function editReservation(
       end,
       reservationId,
     );
+
+    if (existing.status !== "approved") {
+      notifyRoomServantsOfNewApprovedReservation({
+        reservationId: updated.id,
+        instrumentId: finalInstrumentId,
+        serviceName: cleanServiceName,
+        musicianName: cleanMusicianName,
+        userId: existing.userId,
+        adminId: existing.adminId,
+        reservationType: resType,
+        startTime: start,
+        endTime: end,
+        excludeAdminId: cleanCallerAdminId,
+      });
+    }
   }
 
   // If an approved type request was modified and returned to pending, notify user and admins
@@ -2819,6 +3073,27 @@ export async function editReservationSeries(
     }
   }
 
+  const newlyApprovedSeriesOccs = evaluatedOccurrences.filter(
+    (occ) => occ.currentStatus !== "approved" && occ.newStatus === "approved",
+  );
+  if (newlyApprovedSeriesOccs.length > 0) {
+    const firstNewlyApproved = newlyApprovedSeriesOccs[0];
+    notifyRoomServantsOfNewApprovedReservation({
+      reservationId: firstNewlyApproved.id,
+      instrumentId: firstNewlyApproved.newInstrumentId,
+      serviceName: firstNewlyApproved.newServiceName,
+      musicianName: firstNewlyApproved.newMusicianName,
+      userId: series.userId,
+      adminId: series.adminId,
+      reservationType: firstNewlyApproved.newReservationType,
+      startTime: firstNewlyApproved.start,
+      endTime: firstNewlyApproved.end,
+      isSeries: newlyApprovedSeriesOccs.length > 1,
+      seriesOccurrencesCount: newlyApprovedSeriesOccs.length,
+      excludeAdminId: cleanCallerAdminId,
+    });
+  }
+
   // Step 7: Notifications
   if (isAdmin && series.userId) {
     // Notify owner user of admin edit
@@ -3183,6 +3458,22 @@ export async function adminApproveReservation(
     }
   }
 
+  if (res.status !== "approved" && !options?.skipEmail) {
+    notifyRoomServantsOfNewApprovedReservation({
+      reservationId: approved.id,
+      instrumentId: targetInstrumentId,
+      instrumentName: userVisibleInstName,
+      serviceName: res.serviceName,
+      musicianName: res.musicianName,
+      userId: res.userId,
+      adminId: res.adminId,
+      reservationType: res.reservationType,
+      startTime: start,
+      endTime: end,
+      excludeAdminId: cleanAdminId,
+    });
+  }
+
   return approved;
 }
 
@@ -3356,6 +3647,21 @@ export async function adminTransformToFullDay(
         }
       })().catch(() => {});
     }
+  }
+
+  if (res.status !== "approved") {
+    notifyRoomServantsOfNewApprovedReservation({
+      reservationId: transformed.id,
+      instrumentId: res.instrumentId,
+      serviceName: `${res.serviceName} (Full Day Booking)`,
+      musicianName: res.musicianName,
+      userId: res.userId,
+      adminId: res.adminId,
+      reservationType: res.reservationType,
+      startTime: fullDayStart,
+      endTime: fullDayEnd,
+      excludeAdminId: cleanAdminId,
+    });
   }
 
   return transformed;
@@ -3575,6 +3881,22 @@ export async function adminApproveSeries(
         console.error("Error sending series approval email:", mailErr);
       }
     })();
+  }
+
+  if (approvedList.length > 0) {
+    const firstApproved = approvedList[0];
+    notifyRoomServantsOfNewApprovedReservation({
+      reservationId: firstApproved.id,
+      instrumentId: firstApproved.instrumentId,
+      serviceName: firstApproved.serviceName,
+      musicianName: firstApproved.musicianName,
+      userId: firstApproved.userId,
+      adminId: firstApproved.adminId,
+      reservationType: firstApproved.reservationType,
+      isSeries: approvedList.length > 1,
+      seriesOccurrencesCount: approvedList.length,
+      excludeAdminId: cleanAdminId,
+    });
   }
 
   return {
@@ -4658,6 +4980,22 @@ export async function adminAssignTypeRequest(
     })();
   }
 
+  if (res.status !== "approved") {
+    notifyRoomServantsOfNewApprovedReservation({
+      reservationId: approved.id,
+      instrumentId,
+      instrumentName: instrument.name,
+      serviceName: res.serviceName,
+      musicianName: res.musicianName,
+      userId: res.userId,
+      adminId: res.adminId,
+      reservationType: res.reservationType,
+      startTime: start,
+      endTime: end,
+      excludeAdminId: cleanAdminId,
+    });
+  }
+
   return approved;
 }
 
@@ -4798,6 +5136,23 @@ export async function adminAssignSeriesTypeRequest(
       url: `/?reservationId=${approvedList[0]?.id}`,
       data: { seriesId, status: "approved" },
     }).catch(() => {});
+  }
+
+  if (approvedList.length > 0) {
+    const firstApproved = approvedList[0];
+    notifyRoomServantsOfNewApprovedReservation({
+      reservationId: firstApproved.id,
+      instrumentId,
+      instrumentName: instrument.name,
+      serviceName: firstApproved.serviceName,
+      musicianName: firstApproved.musicianName,
+      userId: firstApproved.userId || series.userId,
+      adminId: firstApproved.adminId || series.adminId,
+      reservationType: firstApproved.reservationType,
+      isSeries: approvedList.length > 1,
+      seriesOccurrencesCount: approvedList.length,
+      excludeAdminId: cleanAdminId,
+    });
   }
 
   return {

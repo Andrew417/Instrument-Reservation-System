@@ -660,7 +660,9 @@
     "msgInstantReservationAdmin": "{{requester}} booked {{instrument}} ({{service}}) on {{date}} from {{startTime}} to {{endTime}}.",
     "msgInstantSeriesAdmin": "{{requester}} booked a recurring series ({{count}} sessions) on {{instrument}} ({{service}}) starting {{date}} ({{startTime}} - {{endTime}}).",
     "msgReservationCreatedAutoApproved": "Your reservation for {{instrument}} on {{date}} ({{startTime}} - {{endTime}}) has been created and automatically approved.",
-    "msgSeriesCreatedAutoApproved": "Your recurring series ({{count}} sessions) for {{instrument}} starting {{date}} ({{startTime}} - {{endTime}}) has been created and automatically approved."
+    "msgSeriesCreatedAutoApproved": "Your recurring series ({{count}} sessions) for {{instrument}} starting {{date}} ({{startTime}} - {{endTime}}) has been created and automatically approved.",
+    "msgRoomServantApprovedReservation": "New approved reservation added to your dashboard: {{instrument}} for {{service}} ({{musician}}) on {{date}} ({{startTime}} - {{endTime}}).",
+    "msgRoomServantApprovedSeries": "New approved recurring series ({{count}} sessions) added to your dashboard: {{instrument}} for {{service}} ({{musician}}) starting {{date}} ({{startTime}} - {{endTime}})."
   },
   "detailModal": {
     "title": "Reservation Details",
@@ -885,6 +887,8 @@
     "chatTab": "Chat & Notes",
     "reservationPurpose": "Reservation Purpose",
     "musicianName": "Musician Name",
+    "reservedName": "Reserved Name",
+    "phoneNumber": "Phone Number",
     "approved": "Approved",
     "pending": "Pending",
     "pendingReview": "Pending Review",
@@ -1345,7 +1349,8 @@
       "assignNotePlaceholder": "e.g. Please collect the Roland GW-8 from the 2nd floor gear locker...",
       "assignConfirmBtn": "Confirm & Allocate Gear",
       "detailsChatBtn": "Details & Chat",
-      "detailsBtn": "Detail",
+      "detailsBtn": "Details",
+      "chatBtn": "Chat",
       "approveSelected": "Approve Selected",
       "rejectSelected": "Reject Selected",
       "transformFullDayBtn": "Full Day",

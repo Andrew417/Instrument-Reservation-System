@@ -1539,120 +1539,736 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
               </div>
             )}
 
-            {/* Summary card */}
-            {(isAdminViewer ||
-              isRoomServant ||
-              reservation.user_name ||
-              reservation.admin_name) && (
-              <div className="p-3.5 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
-                <div className="min-w-0">
-                  <span className="text-[10px] text-stone-500 font-semibold uppercase tracking-wider block">
+            {/* 1. First Card: Reservation Purpose, Musician Name, Reserved Name & Phone Number (2-column layout) */}
+            <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3 sm:p-3.5 space-y-2.5">
+              <div className="grid grid-cols-2 gap-x-3 sm:gap-x-5 gap-y-2.5">
+                {/* Col 1, Row 1: Reservation Purpose */}
+                <div className="min-w-0 space-y-0.5">
+                  <div className="text-[11px] font-medium text-stone-500 leading-tight">
                     {t("reservationDetail.reservationPurpose")}
-                  </span>
-                  <span className="text-[15px] sm:text-base font-bold text-stone-900 truncate block">
+                  </div>
+                  <div className="text-xs sm:text-[13px] font-bold text-stone-900 break-words leading-snug">
                     {reservation.service_name ||
                       reservation.serviceName ||
                       t("reservationDetail.churchService")}
-                  </span>
-                  {(reservation.service_location ||
-                    reservation.serviceLocation) && (
-                    <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-amber-900 font-semibold my-1 bg-amber-50/90 border border-amber-200 px-2 py-0.5 rounded-lg w-fit">
-                      <Church className="w-3.5 h-3.5 text-amber-800 shrink-0" />
-                      <span className="truncate">
-                        {reservation.service_location ||
-                          reservation.serviceLocation}
-                      </span>
+                  </div>
+                  {((reservation.service_location ||
+                    reservation.serviceLocation) ||
+                    isAdminBooked) && (
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-0.5">
+                      {(reservation.service_location ||
+                        reservation.serviceLocation) && (
+                        <span className="inline-flex items-center gap-1 text-[11px] text-amber-800 font-medium">
+                          <Church className="w-3 h-3 shrink-0" />
+                          <span className="truncate">
+                            {reservation.service_location ||
+                              reservation.serviceLocation}
+                          </span>
+                        </span>
+                      )}
+                      {isAdminBooked && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800">
+                          <Shield className="w-3 h-3 shrink-0" />
+                          <span>{t("common.adminBooked")}</span>
+                        </span>
+                      )}
                     </div>
                   )}
-                  {isAdminBooked && (
-                    <div className="mt-1">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-800">
-                        <Shield className="w-3 h-3 shrink-0" />
-                        <span>{t("common.adminBooked")}</span>
-                      </span>
-                    </div>
-                  )}
-                  <span className="text-[11px] sm:text-xs text-stone-600 block">
-                    {t("reservationDetail.musicianName")}:{" "}
-                    {reservation.musician_name || reservation.musicianName}
-                  </span>
                 </div>
 
+                {/* Col 2, Row 1: Musician Name */}
+                <div className="min-w-0 space-y-0.5">
+                  <div className="text-[11px] font-medium text-stone-500 leading-tight">
+                    {t("reservationDetail.musicianName")}
+                  </div>
+                  <div className="text-xs sm:text-[13px] font-bold text-stone-900 break-words leading-snug">
+                    {reservation.musician_name ||
+                      reservation.musicianName ||
+                      "—"}
+                  </div>
+                </div>
+
+                {/* Col 1, Row 2: Reserved Name */}
+                <div className="min-w-0 space-y-0.5">
+                  <div className="text-[11px] font-medium text-stone-500 leading-tight">
+                    {t("reservationDetail.reservedName")}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                    {isAdminViewer &&
+                    reservation.user_id &&
+                    onOpenUserProfile ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenUserProfile(reservation.user_id)}
+                        className="text-xs sm:text-[13px] font-semibold text-stone-900 hover:text-amber-800 cursor-pointer inline-flex items-center gap-1 text-start break-words leading-snug"
+                      >
+                        <span>
+                          {reservation.user_name ||
+                            reservation.admin_name ||
+                            t("reservationDetail.churchMember")}
+                        </span>
+                        <ExternalLink className="w-3 h-3 text-stone-400 shrink-0" />
+                      </button>
+                    ) : (
+                      <span className="text-xs sm:text-[13px] font-semibold text-stone-900 break-words leading-snug">
+                        {reservation.user_name ||
+                          reservation.admin_name ||
+                          t("reservationDetail.churchMember")}
+                      </span>
+                    )}
+                    {reservation.user_is_trusted && (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 shrink-0">
+                        <Shield className="w-2.5 h-2.5" />
+                        {t("reservationDetail.trusted")}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Col 2, Row 2: Phone Number */}
+                <div className="min-w-0 space-y-0.5">
+                  <div className="text-[11px] font-medium text-stone-500 leading-tight">
+                    {t("reservationDetail.phoneNumber")}
+                  </div>
+                  {reservation.user_phone || reservation.admin_phone ? (
+                    <a
+                      href={`https://wa.me/${String(
+                        reservation.user_phone || reservation.admin_phone,
+                      )
+                        .replace(/[^\d]/g, "")
+                        .replace(/^0/, "20")}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      dir="ltr"
+                      className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-800 text-xs sm:text-[13px] font-mono font-semibold [unicode-bidi:isolate] leading-snug"
+                    >
+                      <Phone className="w-3 h-3 shrink-0" />
+                      <span>
+                        {reservation.user_phone || reservation.admin_phone}
+                      </span>
+                    </a>
+                  ) : (
+                    <div className="text-xs sm:text-[13px] text-stone-400 leading-snug">
+                      —
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-stone-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-500">
+                <span>
+                  {t("reservationDetail.requestSubmitted")}:{" "}
+                  <span className="font-mono text-stone-700">
+                    {new Date(
+                      reservation.created_at || Date.now(),
+                    ).toLocaleDateString(isRTL ? "ar-EG" : "en-US", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </span>
+                </span>
                 {isPending && (
                   <button
                     type="button"
                     onClick={() => setShowPolicyExplainer(true)}
-                    className="inline-flex items-center gap-1.5 text-[11px] text-amber-800 font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] text-amber-800 font-semibold cursor-pointer"
                   >
-                    <Info className="w-3.5 h-3.5" />
+                    <Info className="w-3 h-3" />
                     {t("reservationDetail.learnMore")}
                   </button>
                 )}
+              </div>
+            </div>
 
-                <div className="border-t border-stone-200 pt-2.5 flex flex-wrap items-start justify-between gap-3 text-[11px] sm:text-xs">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 mb-1">
-                      {isAdminViewer &&
-                      reservation.user_id &&
-                      onOpenUserProfile ? (
-                        <button
-                          type="button"
-                          onClick={() => onOpenUserProfile(reservation.user_id)}
-                          className="font-bold text-stone-900 text-[13px] hover:text-amber-800 cursor-pointer flex items-center gap-1"
-                        >
-                          {reservation.user_name ||
-                            t("reservationDetail.churchMember")}
-                          <ExternalLink className="w-3.5 h-3.5 text-stone-400" />
-                        </button>
+            {/* 2. Second Card: Date, Time Slot & Instrument */}
+            <div className="bg-stone-50 border border-stone-200 rounded-2xl overflow-hidden">
+              <div className="p-3 sm:px-3.5">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-stone-700">
+                    <Calendar className="w-3.5 h-3.5 text-amber-800 shrink-0" />
+                    <span>{t("reservationDetail.dateTimeSlot")}</span>
+                  </div>
+
+                  {/* Top-right slot: Full Day badge takes priority, else Transform button */}
+                  {isFullDay ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px] whitespace-nowrap">
+                      <Sun className="w-3 h-3" />
+                      {t("common.fullDay")}
+                    </span>
+                  ) : (
+                    isAdminViewer &&
+                    !isPast &&
+                    !isCancelled &&
+                    !isCompleted && (
+                      <button
+                        type="button"
+                        onClick={() => setFullDayConfirmOpen(true)}
+                        title={t("reservationDetail.transformToFullDay")}
+                        className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-md px-2 py-0.5 transition cursor-pointer whitespace-nowrap"
+                      >
+                        <Sun className="w-3 h-3" />
+                        <span className="hidden sm:inline">
+                          {t("reservationDetail.transformToFullDay")}
+                        </span>
+                      </button>
+                    )
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <span className="font-bold text-stone-900 text-[13px] sm:text-sm">
+                    {dateStr}
+                  </span>
+                  <span className="text-stone-400">·</span>
+                  <span className="text-xs sm:text-[13px] text-stone-700 font-medium">
+                    {timeStr}
+                  </span>
+                  <span className="text-stone-400">·</span>
+                  <span className="text-stone-500 text-[11px] font-medium">
+                    {isFlexibleTimeEnabled()
+                      ? formatFlexibleDuration(
+                          (endUtc.getTime() - startUtc.getTime()) /
+                            (3600 * 1000),
+                          i18n.language === "ar",
+                        )
+                      : `${durationHours} ${t("reservationDetail.hour")}${Number(durationHours) > 1 ? "s" : ""}`}
+                  </span>
+                </div>
+              </div>
+
+              {fullDayConfirmOpen && (
+                <div className="bg-amber-50 border-t border-amber-200 p-3 space-y-2 animate-in fade-in duration-150">
+                  <div className="flex items-start gap-2">
+                    <Sun className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                    <p className="text-[11px] sm:text-xs text-amber-900 leading-relaxed">
+                      {t("reservationDetail.transformToFullDayDesc")}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setFullDayConfirmOpen(false)}
+                      disabled={isTransformingFullDay}
+                      className="flex-1 h-8 bg-white border border-stone-300 text-stone-700 text-xs font-bold rounded-xl cursor-pointer disabled:opacity-50"
+                    >
+                      {t("common.cancel")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleAdminTransformFullDay}
+                      disabled={isTransformingFullDay}
+                      className="flex-1 h-8 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      {isTransformingFullDay ? (
+                        <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                       ) : (
-                        <div className="font-bold text-stone-900 text-[13px]">
-                          {reservation.user_name ||
-                            reservation.admin_name ||
-                            t("reservationDetail.churchMember")}
-                        </div>
+                        <Sun className="w-3.5 h-3.5" />
                       )}
-                      {reservation.user_is_trusted && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                          <Shield className="w-3 h-3" />
-                          {t("reservationDetail.trusted")}
+                      {t("reservationDetail.transformToFullDay")}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Instrument row inside the same Date & Time card */}
+              <div className="border-t border-stone-200">
+                <button
+                  type="button"
+                  onClick={() => setShowInstrumentDetails(!showInstrumentDetails)}
+                  className="w-full px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-stone-100/60 transition"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-amber-100/70 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0 overflow-hidden">
+                      {reservation.instrument_photo_url ||
+                      reservation.photoUrl ? (
+                        <img
+                          src={
+                            reservation.instrument_photo_url ||
+                            reservation.photoUrl
+                          }
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Music2 className="w-4 h-4" />
+                      )}
+                    </div>
+                    <div className="min-w-0 text-start">
+                      <div className="text-[10px] uppercase font-bold text-stone-500 leading-tight">
+                        {reservation.is_type_request && !reservation.instrument_id
+                          ? t("reservationDetail.requestedCategory", {
+                              defaultValue: "Requested Category",
+                            })
+                          : t("reservationDetail.instrument")}
+                      </div>
+                      <div className="font-bold text-stone-900 text-[13px] flex items-center gap-1.5 flex-wrap leading-tight">
+                        <span className="truncate">
+                          {reservation.is_type_request &&
+                          !reservation.instrument_id
+                            ? `${reservation.requested_type || reservation.instrument_type} (${t("reservations.awaitingAssignment", { defaultValue: "Awaiting assignment" })})`
+                            : getReservationInstrumentDisplayName(
+                                reservation,
+                                isAdminViewer,
+                              ) || t("reservationDetail.instrument")}
+                        </span>
+                        {isAdminViewer &&
+                          (reservation.instrument_alias ||
+                            reservation.instrumentAlias) && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-violet-50 text-violet-800 border border-violet-200 shrink-0">
+                              {reservation.instrument_alias ||
+                                reservation.instrumentAlias}
+                            </span>
+                          )}
+                      </div>
+                    </div>
+                  </div>
+                  <ChevronRight
+                    className={`w-4 h-4 text-stone-400 shrink-0 transition-transform ${
+                      showInstrumentDetails ? "rotate-90" : ""
+                    }`}
+                  />
+                </button>
+
+                {showInstrumentDetails && (
+                  <div className="px-3 sm:px-3.5 pb-2.5 space-y-1 text-[11px] sm:text-xs border-t border-stone-200/80 pt-2">
+                    {reservation.instrument_alias && (
+                      <div className="flex justify-between items-center">
+                        <span className="text-stone-500">
+                          {t("admin.modals.instrumentForm.aliasLabel", {
+                            defaultValue: "Alias",
+                          })}
+                        </span>
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-violet-50 text-violet-800 border border-violet-200">
+                          {reservation.instrument_alias}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span className="text-stone-500">
+                        {t("reservationDetail.type")}
+                      </span>
+                      <span className="font-semibold text-stone-800">
+                        {reservation.instrument_type || "General"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-stone-500">
+                        {t("reservationDetail.bookingMode")}
+                      </span>
+                      <span className="font-semibold text-stone-800 capitalize">
+                        {reservation.booking_mode || "Manual"}
+                      </span>
+                    </div>
+                    {reservation.instrument_description && (
+                      <p className="text-stone-600 italic pt-0.5 leading-relaxed">
+                        {reservation.instrument_description}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* 3. Third Card: Door Access (Admin/Super Admin or eligible Member Owner) */}
+            {showDoorAccessCard && (
+              <div
+                id="reservation-door-access-card"
+                className="bg-stone-50 rounded-2xl border border-stone-200 p-3 sm:p-3.5 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-stone-200/80">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <KeyRound className="w-3.5 h-3.5 text-amber-800 shrink-0" />
+                    <span className="text-xs font-bold text-stone-800 truncate">
+                      {t("reservationDetail.doorAccess.title")}
+                    </span>
+                  </div>
+                  {isDoorAccessReadOnly && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-stone-500 shrink-0">
+                      <Lock className="w-3 h-3 shrink-0" />
+                      {t("reservationDetail.doorAccess.readOnlyBadge")}
+                    </span>
+                  )}
+                </div>
+
+                {doorAccessError && (
+                  <div className="p-2 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 flex items-center gap-2">
+                    <AlertCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                    <span className="break-words">{doorAccessError}</span>
+                  </div>
+                )}
+
+                {isDoorAccessReadOnly ? (
+                  assignedDoorPasscode ? (
+                    <div className="px-3 py-2 bg-white border border-stone-200/90 rounded-xl flex flex-wrap items-center gap-2">
+                      <span
+                        aria-label={t("admin.doorPasscodes.numberAria", {
+                          slot: assignedDoorPasscode.slotNumber,
+                        })}
+                        className="w-6 h-6 rounded-md bg-stone-50 border border-stone-200 text-stone-700 font-bold text-[11px] flex items-center justify-center shrink-0"
+                      >
+                        {assignedDoorPasscode.slotNumber}
+                      </span>
+                      <span
+                        dir="ltr"
+                        className="font-mono text-[13px] sm:text-sm font-bold tracking-wider text-stone-900 bg-amber-50/90 border border-amber-200 rounded-lg px-2.5 py-0.5 [unicode-bidi:isolate] select-all shrink-0"
+                      >
+                        {assignedDoorPasscode.code}
+                      </span>
+                      {assignedDoorPasscode.label && (
+                        <span className="text-xs font-medium text-stone-700 truncate max-w-[180px]">
+                          {assignedDoorPasscode.label}
+                        </span>
+                      )}
+                      {assignedDoorPasscode.isStale && (
+                        <span className="text-[11px] font-semibold text-amber-800 whitespace-nowrap shrink-0">
+                          · {t("reservationDetail.doorAccess.staleBadge")}
+                        </span>
+                      )}
+                      {!assignedDoorPasscode.confirmedOnLock && (
+                        <span className="text-[11px] font-semibold text-red-700 whitespace-nowrap shrink-0">
+                          · {t("reservationDetail.doorAccess.unconfirmedBadge")}
                         </span>
                       )}
                     </div>
-                    {(reservation.user_phone || reservation.admin_phone) && (
-                      <a
-                        href={`https://wa.me/${String(
-                          reservation.user_phone || reservation.admin_phone,
-                        )
-                          .replace(/[^\d]/g, "")
-                          .replace(/^0/, "20")}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-emerald-700 text-[11px] font-mono"
+                  ) : (
+                    <p className="text-xs text-stone-500 font-medium">
+                      {t("reservationDetail.doorAccess.noAssignedReadOnly")}
+                    </p>
+                  )
+                ) : (
+                  <div className="space-y-2">
+                    {assignedDoorPasscode ? (
+                      <div className="px-3 py-2 bg-white border border-stone-200/90 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                          <span
+                            aria-label={t("admin.doorPasscodes.numberAria", {
+                              slot: assignedDoorPasscode.slotNumber,
+                            })}
+                            className="w-6 h-6 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-[11px] flex items-center justify-center shrink-0"
+                          >
+                            {assignedDoorPasscode.slotNumber}
+                          </span>
+                          <span
+                            dir="ltr"
+                            className="font-mono text-[13px] sm:text-sm font-bold tracking-wider text-stone-900 bg-amber-50/90 border border-amber-200 rounded-lg px-2.5 py-0.5 [unicode-bidi:isolate] select-all shrink-0"
+                          >
+                            {assignedDoorPasscode.code}
+                          </span>
+                          {assignedDoorPasscode.label && (
+                            <span className="text-xs font-medium text-stone-700 truncate max-w-[160px]">
+                              {assignedDoorPasscode.label}
+                            </span>
+                          )}
+                          {assignedDoorPasscode.isStale && (
+                            <span className="text-[11px] font-semibold text-amber-800 whitespace-nowrap shrink-0">
+                              · {t("reservationDetail.doorAccess.staleBadge")}
+                            </span>
+                          )}
+                          {!assignedDoorPasscode.confirmedOnLock && (
+                            <span className="text-[11px] font-semibold text-red-700 whitespace-nowrap shrink-0">
+                              ·{" "}
+                              {t(
+                                "reservationDetail.doorAccess.unconfirmedBadge",
+                              )}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            id="btn-door-access-change"
+                            type="button"
+                            disabled={
+                              unassigningDoorAccess ||
+                              Boolean(assigningPasscodeId)
+                            }
+                            onClick={() => {
+                              const next = !doorPickerExpanded;
+                              setDoorPickerExpanded(next);
+                              if (next) {
+                                void fetchDoorPasscodes();
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] sm:text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                          >
+                            {doorPickerExpanded
+                              ? t(
+                                  "reservationDetail.doorAccess.cancelChangeButton",
+                                )
+                              : t("reservationDetail.doorAccess.changeButton")}
+                          </button>
+                          <button
+                            id="btn-door-access-unassign"
+                            type="button"
+                            disabled={
+                              unassigningDoorAccess ||
+                              Boolean(assigningPasscodeId)
+                            }
+                            onClick={handleUnassignDoorPasscode}
+                            className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] sm:text-xs font-semibold transition cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
+                          >
+                            {unassigningDoorAccess && (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            )}
+                            <span>
+                              {unassigningDoorAccess
+                                ? t(
+                                    "reservationDetail.doorAccess.unassigning",
+                                  )
+                                : t(
+                                    "reservationDetail.doorAccess.unassignButton",
+                                  )}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        id="btn-door-access-passcode-option"
+                        type="button"
+                        onClick={() => {
+                          const next = !doorPickerExpanded;
+                          setDoorPickerExpanded(next);
+                          if (next) {
+                            void fetchDoorPasscodes();
+                          }
+                        }}
+                        aria-expanded={doorPickerExpanded}
+                        className={`w-full px-3 py-2 rounded-xl border text-start transition flex items-center justify-between gap-2 cursor-pointer ${
+                          doorPickerExpanded
+                            ? "bg-amber-50/70 border-amber-300"
+                            : "bg-white border-stone-200 hover:bg-stone-50"
+                        }`}
                       >
-                        <Phone className="w-3.5 h-3.5" />
-                        {reservation.user_phone || reservation.admin_phone}
-                      </a>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-7 h-7 rounded-lg bg-amber-100/70 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0">
+                            <Lock className="w-3.5 h-3.5" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-stone-900">
+                              {t("reservationDetail.doorAccess.optionPasscode")}
+                            </div>
+                            <div className="text-[11px] text-stone-500 truncate">
+                              {t(
+                                "reservationDetail.doorAccess.optionPasscodeDesc",
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        <ChevronRight
+                          className={`w-4 h-4 text-stone-500 shrink-0 transition-transform ${
+                            doorPickerExpanded
+                              ? isRTL
+                                ? "-rotate-90"
+                                : "rotate-90"
+                              : isRTL
+                                ? "rotate-180"
+                                : ""
+                          }`}
+                        />
+                      </button>
+                    )}
+
+                    {doorPickerExpanded && (
+                      <div className="space-y-1.5 pt-0.5 animate-in fade-in duration-150">
+                        {doorPasscodesLoading ? (
+                          <div className="flex items-center gap-2 py-2 px-3 rounded-xl bg-white border border-stone-200 text-xs text-stone-600">
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-800 shrink-0" />
+                            <span>
+                              {t(
+                                "reservationDetail.doorAccess.loadingPasscodes",
+                              )}
+                            </span>
+                          </div>
+                        ) : confirmedDoorPasscodes.length === 0 ? (
+                          <div className="py-2 px-3 rounded-xl bg-white border border-stone-200 text-xs text-stone-500">
+                            {t(
+                              "reservationDetail.doorAccess.noConfirmedPasscodes",
+                            )}
+                          </div>
+                        ) : (
+                          <div className="space-y-1.5">
+                            {confirmedDoorPasscodes.map((item) => {
+                              const status = doorLabelStatus[item.id];
+                              const isAssigningThis =
+                                assigningPasscodeId === item.id;
+                              return (
+                                <div
+                                  key={item.id}
+                                  data-door-passcode-row={item.slotNumber}
+                                  data-name-match={
+                                    item.isNameMatch ? "true" : "false"
+                                  }
+                                  className={`rounded-xl border p-2 transition flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0 ${
+                                    item.isNameMatch
+                                      ? "bg-amber-50/80 border-amber-300"
+                                      : "bg-white border-stone-200"
+                                  }`}
+                                >
+                                  <span
+                                    aria-label={t(
+                                      "admin.doorPasscodes.numberAria",
+                                      { slot: item.slotNumber },
+                                    )}
+                                    className={`w-6 h-6 rounded-md border font-bold text-[11px] flex items-center justify-center shrink-0 ${
+                                      item.isNameMatch
+                                        ? "bg-amber-100 border-amber-300 text-amber-900"
+                                        : "bg-stone-50 border-stone-200 text-stone-700"
+                                    }`}
+                                  >
+                                    {item.slotNumber}
+                                  </span>
+
+                                  <span
+                                    dir="ltr"
+                                    className="font-mono text-xs font-bold text-stone-900 bg-stone-50 border border-stone-200 rounded-md px-2 py-0.5 [unicode-bidi:isolate] select-all shrink-0"
+                                  >
+                                    {item.code}
+                                  </span>
+
+                                  <div className="relative flex-1 min-w-[120px]">
+                                    <input
+                                      type="text"
+                                      maxLength={80}
+                                      value={doorLabelDrafts[item.id] ?? ""}
+                                      aria-label={t(
+                                        "reservationDetail.doorAccess.labelAria",
+                                        { slot: item.slotNumber },
+                                      )}
+                                      placeholder={t(
+                                        "reservationDetail.doorAccess.labelPlaceholder",
+                                      )}
+                                      onChange={(e) =>
+                                        setDoorLabelDrafts((prev) => ({
+                                          ...prev,
+                                          [item.id]: e.target.value,
+                                        }))
+                                      }
+                                      onBlur={() => handleSaveDoorLabel(item)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                          e.preventDefault();
+                                          e.currentTarget.blur();
+                                        }
+                                      }}
+                                      className="w-full min-w-0 px-2.5 py-1 pr-7 rtl:pr-2.5 rtl:pl-7 text-xs font-medium bg-white border border-stone-300 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition"
+                                    />
+                                    {status && (
+                                      <span
+                                        aria-live="polite"
+                                        title={
+                                          status === "saving"
+                                            ? t(
+                                                "reservationDetail.doorAccess.savingLabel",
+                                              )
+                                            : t(
+                                                "reservationDetail.doorAccess.savedLabel",
+                                              )
+                                        }
+                                        className="absolute top-1/2 -translate-y-1/2 right-2 rtl:right-auto rtl:left-2 pointer-events-none flex items-center"
+                                      >
+                                        {status === "saving" ? (
+                                          <Loader2 className="w-3.5 h-3.5 animate-spin text-stone-400" />
+                                        ) : (
+                                          <Check className="w-3.5 h-3.5 text-emerald-700" />
+                                        )}
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  {item.isStale && (
+                                    <span className="text-[11px] font-semibold text-amber-800 whitespace-nowrap shrink-0">
+                                      ·{" "}
+                                      {t(
+                                        "reservationDetail.doorAccess.staleBadge",
+                                      )}
+                                    </span>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    disabled={
+                                      Boolean(assigningPasscodeId) ||
+                                      unassigningDoorAccess
+                                    }
+                                    onClick={() =>
+                                      handleAssignDoorPasscode(item.id)
+                                    }
+                                    className="px-2.5 py-1 rounded-lg bg-amber-800 hover:bg-amber-900 active:bg-amber-950 disabled:bg-stone-300 disabled:text-stone-500 disabled:cursor-not-allowed text-white text-[11px] font-semibold transition cursor-pointer shrink-0 inline-flex items-center gap-1 whitespace-nowrap"
+                                  >
+                                    {isAssigningThis && (
+                                      <Loader2 className="w-3 h-3 animate-spin" />
+                                    )}
+                                    <span>
+                                      {isAssigningThis
+                                        ? t(
+                                            "reservationDetail.doorAccess.assigning",
+                                          )
+                                        : t(
+                                            "reservationDetail.doorAccess.assignButton",
+                                          )}
+                                    </span>
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
                     )}
                   </div>
-                  <div className="text-right text-[10px] sm:text-[11px] text-stone-500 shrink-0">
-                    <div>{t("reservationDetail.requestSubmitted")}</div>
-                    <div className="font-mono text-stone-700">
-                      {new Date(
-                        reservation.created_at || Date.now(),
-                      ).toLocaleDateString(isRTL ? "ar-EG" : "en-US", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
-                    </div>
-                  </div>
+                )}
+              </div>
+            )}
+
+            {showMemberDoorAccessCard && (
+              <div
+                id="member-door-access-card"
+                className="bg-stone-50 rounded-2xl border border-stone-200 p-3 sm:p-3.5 space-y-2"
+              >
+                <div className="flex items-center gap-1.5 min-w-0 pb-1.5 border-b border-stone-200/80">
+                  <KeyRound className="w-3.5 h-3.5 text-amber-800 shrink-0" />
+                  <span className="text-xs font-bold text-stone-800">
+                    {t("reservationDetail.doorAccess.title")}
+                  </span>
                 </div>
+
+                {assignedDoorPasscode?.code ? (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-3 bg-white border border-stone-200/90 rounded-xl px-3 py-2">
+                      <span className="text-xs font-semibold text-stone-700">
+                        {t("reservationDetail.doorAccess.memberPasscodeLabel")}
+                      </span>
+                      <span
+                        dir="ltr"
+                        className="font-mono text-sm sm:text-[15px] font-bold tracking-wider text-stone-900 bg-amber-50/90 border border-amber-200 rounded-lg px-2.5 py-0.5 [unicode-bidi:isolate] select-all shrink-0"
+                      >
+                        {assignedDoorPasscode.code}
+                      </span>
+                    </div>
+                    <p className="text-[11px] sm:text-xs font-medium text-stone-600 leading-relaxed flex items-start gap-1.5 px-0.5">
+                      <Clock className="w-3.5 h-3.5 text-amber-700/80 shrink-0 mt-0.5" />
+                      <span>
+                        {t("reservationDetail.doorAccess.memberPasscodeNote")}
+                      </span>
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-stone-600 py-0.5">
+                    <Clock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                    <span>
+                      {t("reservationDetail.doorAccess.memberPreparing")}
+                    </span>
+                  </div>
+                )}
               </div>
             )}
 
             {reservation.note && (
-              <div className="bg-stone-50/80 border border-stone-200 rounded-2xl p-3 flex items-start gap-2.5">
-                <FileText className="w-4 h-4 text-stone-500 shrink-0 mt-0.5" />
+              <div className="bg-stone-50/80 border border-stone-200 rounded-2xl p-2.5 flex items-start gap-2">
+                <FileText className="w-3.5 h-3.5 text-stone-500 shrink-0 mt-0.5" />
                 <p className="text-[11px] sm:text-xs text-stone-700 leading-relaxed whitespace-pre-wrap break-words">
                   {reservation.note}
                 </p>
@@ -1719,187 +2335,6 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                 </div>
               </div>
             )}
-
-            {/* Date & time */}
-            <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-stone-800">
-                  <Calendar className="w-4 h-4 text-amber-800" />
-                  {t("reservationDetail.dateTimeSlot")}
-                </div>
-
-                {/* Top-right slot: Full Day badge takes priority, else Transform button */}
-                {isFullDay ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px] whitespace-nowrap">
-                    <Sun className="w-3 h-3" />
-                    {t("common.fullDay")}
-                  </span>
-                ) : (
-                  isAdminViewer &&
-                  !isPast &&
-                  !isCancelled &&
-                  !isCompleted && (
-                    <button
-                      type="button"
-                      onClick={() => setFullDayConfirmOpen(true)}
-                      title={t("reservationDetail.transformToFullDay")}
-                      className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-md px-2 py-0.5 transition cursor-pointer whitespace-nowrap"
-                    >
-                      <Sun className="w-3 h-3" />
-                      <span className="hidden sm:inline">
-                        {t("reservationDetail.transformToFullDay")}
-                      </span>
-                    </button>
-                  )
-                )}
-              </div>
-
-              <div className="font-bold text-stone-900 text-[15px] sm:text-base">
-                {dateStr}
-              </div>
-              <div className="text-[13px] sm:text-sm text-stone-700 font-medium flex items-center gap-2 flex-wrap mt-1">
-                <span>{timeStr}</span>
-                <span className="text-stone-400">•</span>
-                <span className="text-stone-500 text-[11px]">
-                  {isFlexibleTimeEnabled()
-                    ? formatFlexibleDuration(
-                        (endUtc.getTime() - startUtc.getTime()) / (3600 * 1000),
-                        i18n.language === "ar",
-                      )
-                    : `${durationHours} ${t("reservationDetail.hour")}${Number(durationHours) > 1 ? "s" : ""}`}
-                </span>
-              </div>
-            </div>
-
-            {/* Full-day transform confirm */}
-            {fullDayConfirmOpen && (
-              <div className="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 space-y-2.5 animate-in fade-in slide-in-from-top-2 duration-150">
-                <div className="flex items-start gap-2">
-                  <Sun className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-                  <p className="text-[11px] sm:text-xs text-amber-900 leading-relaxed">
-                    {t("reservationDetail.transformToFullDayDesc")}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFullDayConfirmOpen(false)}
-                    disabled={isTransformingFullDay}
-                    className="flex-1 h-9 bg-white border border-stone-300 text-stone-700 text-[13px] font-bold rounded-xl cursor-pointer disabled:opacity-50"
-                  >
-                    {t("common.cancel")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleAdminTransformFullDay}
-                    disabled={isTransformingFullDay}
-                    className="flex-1 h-9 bg-amber-600 hover:bg-amber-700 text-white text-[13px] font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-                  >
-                    {isTransformingFullDay ? (
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    ) : (
-                      <Sun className="w-4 h-4" />
-                    )}
-                    {t("reservationDetail.transformToFullDay")}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Instrument (collapsible) */}
-            <div className="bg-stone-50 border border-stone-200 rounded-2xl overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setShowInstrumentDetails(!showInstrumentDetails)}
-                className="w-full p-3 flex items-center justify-between gap-2 cursor-pointer"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-amber-100/70 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0 overflow-hidden">
-                    {reservation.instrument_photo_url ||
-                    reservation.photoUrl ? (
-                      <img
-                        src={
-                          reservation.instrument_photo_url ||
-                          reservation.photoUrl
-                        }
-                        alt=""
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <Music2 className="w-4 h-4" />
-                    )}
-                  </div>
-                  <div className="min-w-0 text-left">
-                    <div className="text-[10px] uppercase font-bold text-stone-500">
-                      {reservation.is_type_request && !reservation.instrument_id
-                        ? t("reservationDetail.requestedCategory", {
-                            defaultValue: "Requested Category",
-                          })
-                        : t("reservationDetail.instrument")}
-                    </div>
-                    <div className="font-bold text-stone-900 text-[13px] flex items-center gap-1.5 flex-wrap">
-                      <span className="truncate">
-                        {reservation.is_type_request && !reservation.instrument_id
-                          ? `${reservation.requested_type || reservation.instrument_type} (${t("reservations.awaitingAssignment", { defaultValue: "Awaiting assignment" })})`
-                          : getReservationInstrumentDisplayName(
-                              reservation,
-                              isAdminViewer,
-                            ) || t("reservationDetail.instrument")}
-                      </span>
-                      {isAdminViewer && (reservation.instrument_alias || reservation.instrumentAlias) && (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-violet-50 text-violet-800 border border-violet-200 shrink-0">
-                          {reservation.instrument_alias || reservation.instrumentAlias}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <ChevronRight
-                  className={`w-4 h-4 text-stone-400 shrink-0 transition-transform ${
-                    showInstrumentDetails ? "rotate-90" : ""
-                  }`}
-                />
-              </button>
-
-              {showInstrumentDetails && (
-                <div className="px-3 pb-3 space-y-1.5 text-[11px] sm:text-xs border-t border-stone-200 pt-2.5">
-                  {reservation.instrument_alias && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-stone-500">
-                        {t("admin.modals.instrumentForm.aliasLabel", {
-                          defaultValue: "Alias",
-                        })}
-                      </span>
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-violet-50 text-violet-800 border border-violet-200">
-                        {reservation.instrument_alias}
-                      </span>
-                    </div>
-                  )}
-                  <div className="flex justify-between">
-                    <span className="text-stone-500">
-                      {t("reservationDetail.type")}
-                    </span>
-                    <span className="font-semibold text-stone-800">
-                      {reservation.instrument_type || "General"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-stone-500">
-                      {t("reservationDetail.bookingMode")}
-                    </span>
-                    <span className="font-semibold text-stone-800 capitalize">
-                      {reservation.booking_mode || "Manual"}
-                    </span>
-                  </div>
-                  {reservation.instrument_description && (
-                    <p className="text-stone-600 italic pt-1 leading-relaxed">
-                      {reservation.instrument_description}
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
 
             {/* Payment */}
             <div
@@ -2149,402 +2584,6 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                 if (fileInputRef.current) fileInputRef.current.value = "";
               }}
             />
-
-            {/* Inline Door Access Card (Admin & Super Admin only; approved, ongoing, completed read-only) */}
-            {showDoorAccessCard && (
-              <div
-                id="reservation-door-access-card"
-                className="bg-white rounded-2xl border border-stone-200 p-3 sm:p-3.5 shadow-2xs space-y-2.5"
-              >
-                <div className="flex items-center justify-between gap-2 border-b border-stone-100 pb-1.5">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <KeyRound className="w-3.5 h-3.5 text-amber-800 shrink-0" />
-                    <span className="text-[11px] sm:text-xs font-bold text-stone-800 truncate">
-                      {t("reservationDetail.doorAccess.title")}
-                    </span>
-                  </div>
-                  {isDoorAccessReadOnly && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600 border border-stone-200 shrink-0">
-                      <Lock className="w-3 h-3 shrink-0" />
-                      {t("reservationDetail.doorAccess.readOnlyBadge")}
-                    </span>
-                  )}
-                </div>
-
-                {doorAccessError && (
-                  <div className="p-2 rounded-xl bg-red-50 border border-red-200 text-[11px] text-red-900 flex items-center gap-2">
-                    <AlertCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />
-                    <span className="break-words">{doorAccessError}</span>
-                  </div>
-                )}
-
-                {isDoorAccessReadOnly ? (
-                  assignedDoorPasscode ? (
-                    <div className="p-2.5 bg-stone-50 border border-stone-200 rounded-xl flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                        <span
-                          aria-label={t("admin.doorPasscodes.numberAria", {
-                            slot: assignedDoorPasscode.slotNumber,
-                          })}
-                          className="w-7 h-7 rounded-lg bg-white border border-stone-200 text-stone-800 font-bold text-xs flex items-center justify-center shrink-0"
-                        >
-                          {assignedDoorPasscode.slotNumber}
-                        </span>
-                        <span
-                          dir="ltr"
-                          className="font-mono text-xs sm:text-[13px] font-bold text-stone-900 bg-white border border-stone-200 rounded-lg px-2 py-1 [unicode-bidi:isolate] select-all shrink-0"
-                        >
-                          {assignedDoorPasscode.code}
-                        </span>
-                        {assignedDoorPasscode.label && (
-                          <span className="text-xs font-semibold text-stone-800 truncate max-w-[180px]">
-                            {assignedDoorPasscode.label}
-                          </span>
-                        )}
-                        {assignedDoorPasscode.isStale && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap shrink-0">
-                            {t("reservationDetail.doorAccess.staleBadge")}
-                          </span>
-                        )}
-                        {!assignedDoorPasscode.confirmedOnLock && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-800 border border-red-200 whitespace-nowrap shrink-0">
-                            {t("reservationDetail.doorAccess.unconfirmedBadge")}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-[11px] sm:text-xs text-stone-500">
-                      {t("reservationDetail.doorAccess.noAssignedReadOnly")}
-                    </p>
-                  )
-                ) : (
-                  <div className="space-y-2.5">
-                    {assignedDoorPasscode ? (
-                      <div className="p-2.5 bg-stone-50 border border-stone-200 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-                        <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                          <span
-                            aria-label={t("admin.doorPasscodes.numberAria", {
-                              slot: assignedDoorPasscode.slotNumber,
-                            })}
-                            className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0"
-                          >
-                            {assignedDoorPasscode.slotNumber}
-                          </span>
-                          <span
-                            dir="ltr"
-                            className="font-mono text-xs sm:text-[13px] font-bold text-stone-900 bg-white border border-stone-200 rounded-lg px-2 py-1 [unicode-bidi:isolate] select-all shrink-0"
-                          >
-                            {assignedDoorPasscode.code}
-                          </span>
-                          {assignedDoorPasscode.label && (
-                            <span className="text-xs font-semibold text-stone-800 truncate max-w-[180px]">
-                              {assignedDoorPasscode.label}
-                            </span>
-                          )}
-                          {assignedDoorPasscode.isStale && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap shrink-0">
-                              {t("reservationDetail.doorAccess.staleBadge")}
-                            </span>
-                          )}
-                          {!assignedDoorPasscode.confirmedOnLock && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-800 border border-red-200 whitespace-nowrap shrink-0">
-                              {t(
-                                "reservationDetail.doorAccess.unconfirmedBadge",
-                              )}
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            id="btn-door-access-change"
-                            type="button"
-                            disabled={
-                              unassigningDoorAccess ||
-                              Boolean(assigningPasscodeId)
-                            }
-                            onClick={() => {
-                              const next = !doorPickerExpanded;
-                              setDoorPickerExpanded(next);
-                              if (next) {
-                                void fetchDoorPasscodes();
-                              }
-                            }}
-                            className="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] sm:text-xs font-bold transition cursor-pointer disabled:opacity-50"
-                          >
-                            {doorPickerExpanded
-                              ? t(
-                                  "reservationDetail.doorAccess.cancelChangeButton",
-                                )
-                              : t("reservationDetail.doorAccess.changeButton")}
-                          </button>
-                          <button
-                            id="btn-door-access-unassign"
-                            type="button"
-                            disabled={
-                              unassigningDoorAccess ||
-                              Boolean(assigningPasscodeId)
-                            }
-                            onClick={handleUnassignDoorPasscode}
-                            className="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] sm:text-xs font-bold transition cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
-                          >
-                            {unassigningDoorAccess && (
-                              <Loader2 className="w-3 h-3 animate-spin" />
-                            )}
-                            <span>
-                              {unassigningDoorAccess
-                                ? t(
-                                    "reservationDetail.doorAccess.unassigning",
-                                  )
-                                : t(
-                                    "reservationDetail.doorAccess.unassignButton",
-                                  )}
-                            </span>
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button
-                        id="btn-door-access-passcode-option"
-                        type="button"
-                        onClick={() => {
-                          const next = !doorPickerExpanded;
-                          setDoorPickerExpanded(next);
-                          if (next) {
-                            void fetchDoorPasscodes();
-                          }
-                        }}
-                        aria-expanded={doorPickerExpanded}
-                        className={`w-full p-2.5 rounded-xl border text-start transition flex items-center justify-between gap-2 cursor-pointer ${
-                          doorPickerExpanded
-                            ? "bg-amber-50/70 border-amber-300"
-                            : "bg-stone-50 border-stone-200 hover:bg-stone-100"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-7 h-7 rounded-lg bg-amber-100/80 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0">
-                            <Lock className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="text-[11px] sm:text-xs font-bold text-stone-900">
-                              {t("reservationDetail.doorAccess.optionPasscode")}
-                            </div>
-                            <div className="text-[10px] text-stone-500 truncate">
-                              {t(
-                                "reservationDetail.doorAccess.optionPasscodeDesc",
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                        <ChevronRight
-                          className={`w-3.5 h-3.5 text-stone-500 shrink-0 transition-transform ${
-                            doorPickerExpanded
-                              ? isRTL
-                                ? "-rotate-90"
-                                : "rotate-90"
-                              : isRTL
-                                ? "rotate-180"
-                                : ""
-                          }`}
-                        />
-                      </button>
-                    )}
-
-                    {doorPickerExpanded && (
-                      <div className="space-y-2 pt-0.5 animate-in fade-in duration-150">
-                        {doorPasscodesLoading ? (
-                          <div className="flex items-center gap-2 py-2.5 px-3 rounded-xl bg-stone-50 border border-stone-200 text-[11px] sm:text-xs text-stone-600">
-                            <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-800 shrink-0" />
-                            <span>
-                              {t(
-                                "reservationDetail.doorAccess.loadingPasscodes",
-                              )}
-                            </span>
-                          </div>
-                        ) : confirmedDoorPasscodes.length === 0 ? (
-                          <div className="py-2.5 px-3 rounded-xl bg-stone-50 border border-stone-200 text-[11px] sm:text-xs text-stone-500">
-                            {t(
-                              "reservationDetail.doorAccess.noConfirmedPasscodes",
-                            )}
-                          </div>
-                        ) : (
-                          <div className="space-y-1.5">
-                            {confirmedDoorPasscodes.map((item) => {
-                              const status = doorLabelStatus[item.id];
-                              const isAssigningThis =
-                                assigningPasscodeId === item.id;
-                              return (
-                                <div
-                                  key={item.id}
-                                  data-door-passcode-row={item.slotNumber}
-                                  data-name-match={
-                                    item.isNameMatch ? "true" : "false"
-                                  }
-                                  className={`rounded-xl border p-2 transition flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0 ${
-                                    item.isNameMatch
-                                      ? "bg-amber-50/90 border-amber-300"
-                                      : "bg-stone-50/60 border-stone-200"
-                                  }`}
-                                >
-                                  <span
-                                    aria-label={t(
-                                      "admin.doorPasscodes.numberAria",
-                                      { slot: item.slotNumber },
-                                    )}
-                                    className={`w-7 h-7 rounded-lg border font-bold text-xs flex items-center justify-center shrink-0 ${
-                                      item.isNameMatch
-                                        ? "bg-amber-100 border-amber-300 text-amber-900"
-                                        : "bg-white border-stone-200 text-stone-800"
-                                    }`}
-                                  >
-                                    {item.slotNumber}
-                                  </span>
-
-                                  <span
-                                    dir="ltr"
-                                    className="font-mono text-xs sm:text-[13px] font-bold text-stone-900 bg-white border border-stone-200 rounded-lg px-2 py-1 [unicode-bidi:isolate] select-all shrink-0"
-                                  >
-                                    {item.code}
-                                  </span>
-
-                                  <div className="relative flex-1 min-w-[120px]">
-                                    <input
-                                      type="text"
-                                      maxLength={80}
-                                      value={doorLabelDrafts[item.id] ?? ""}
-                                      aria-label={t(
-                                        "reservationDetail.doorAccess.labelAria",
-                                        { slot: item.slotNumber },
-                                      )}
-                                      placeholder={t(
-                                        "reservationDetail.doorAccess.labelPlaceholder",
-                                      )}
-                                      onChange={(e) =>
-                                        setDoorLabelDrafts((prev) => ({
-                                          ...prev,
-                                          [item.id]: e.target.value,
-                                        }))
-                                      }
-                                      onBlur={() => handleSaveDoorLabel(item)}
-                                      onKeyDown={(e) => {
-                                        if (e.key === "Enter") {
-                                          e.preventDefault();
-                                          e.currentTarget.blur();
-                                        }
-                                      }}
-                                      className="w-full min-w-0 px-2.5 py-1.5 pr-7 rtl:pr-2.5 rtl:pl-7 text-xs sm:text-[13px] font-medium bg-white border border-stone-300 rounded-xl text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition"
-                                    />
-                                    {status && (
-                                      <span
-                                        aria-live="polite"
-                                        title={
-                                          status === "saving"
-                                            ? t(
-                                                "reservationDetail.doorAccess.savingLabel",
-                                              )
-                                            : t(
-                                                "reservationDetail.doorAccess.savedLabel",
-                                              )
-                                        }
-                                        className="absolute top-1/2 -translate-y-1/2 right-2 rtl:right-auto rtl:left-2 pointer-events-none flex items-center"
-                                      >
-                                        {status === "saving" ? (
-                                          <Loader2 className="w-3.5 h-3.5 animate-spin text-stone-400" />
-                                        ) : (
-                                          <Check className="w-3.5 h-3.5 text-emerald-700" />
-                                        )}
-                                      </span>
-                                    )}
-                                  </div>
-
-                                  {item.isStale && (
-                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap shrink-0">
-                                      {t(
-                                        "reservationDetail.doorAccess.staleBadge",
-                                      )}
-                                    </span>
-                                  )}
-
-                                  <button
-                                    type="button"
-                                    disabled={
-                                      Boolean(assigningPasscodeId) ||
-                                      unassigningDoorAccess
-                                    }
-                                    onClick={() =>
-                                      handleAssignDoorPasscode(item.id)
-                                    }
-                                    className="px-3 py-1.5 rounded-xl bg-amber-800 hover:bg-amber-900 active:bg-amber-950 disabled:bg-stone-300 disabled:text-stone-500 disabled:cursor-not-allowed text-white text-[11px] sm:text-xs font-bold transition cursor-pointer shrink-0 inline-flex items-center gap-1 whitespace-nowrap"
-                                  >
-                                    {isAssigningThis && (
-                                      <Loader2 className="w-3 h-3 animate-spin" />
-                                    )}
-                                    <span>
-                                      {isAssigningThis
-                                        ? t(
-                                            "reservationDetail.doorAccess.assigning",
-                                          )
-                                        : t(
-                                            "reservationDetail.doorAccess.assignButton",
-                                          )}
-                                    </span>
-                                  </button>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Member View Door Access Card (Owner only; hidden for cancelled, rejected, auto_rejected, expired) */}
-            {showMemberDoorAccessCard && (
-              <div
-                id="member-door-access-card"
-                className="bg-white rounded-2xl border border-stone-200 p-3 sm:p-3.5 shadow-2xs space-y-2.5"
-              >
-                <div className="flex items-center gap-1.5 min-w-0 border-b border-stone-100 pb-1.5">
-                  <KeyRound className="w-3.5 h-3.5 text-amber-800 shrink-0" />
-                  <span className="text-[11px] sm:text-xs font-bold text-stone-800 truncate">
-                    {t("reservationDetail.doorAccess.title")}
-                  </span>
-                </div>
-
-                {assignedDoorPasscode?.code ? (
-                  <div className="p-2.5 bg-stone-50 border border-stone-200 rounded-xl space-y-2">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-[11px] sm:text-xs font-bold text-stone-700">
-                        {t("reservationDetail.doorAccess.memberPasscodeLabel")}
-                      </span>
-                      <span
-                        dir="ltr"
-                        className="font-mono text-sm sm:text-[15px] font-bold tracking-wider text-stone-900 bg-white border border-stone-200 rounded-lg px-2.5 py-1 [unicode-bidi:isolate] select-all shrink-0"
-                      >
-                        {assignedDoorPasscode.code}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-stone-500 leading-relaxed flex items-start gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-amber-800 shrink-0 mt-0.5" />
-                      <span>
-                        {t("reservationDetail.doorAccess.memberPasscodeNote")}
-                      </span>
-                    </p>
-                  </div>
-                ) : (
-                  <div className="p-2.5 bg-stone-50 border border-stone-200 rounded-xl flex items-center gap-2 text-[11px] sm:text-xs text-stone-600 font-medium">
-                    <Clock className="w-3.5 h-3.5 text-amber-800 shrink-0" />
-                    <span>
-                      {t("reservationDetail.doorAccess.memberPreparing")}
-                    </span>
-                  </div>
-                )}
-              </div>
-            )}
 
             {/* Handover Condition & Damage Check Card */}
             <div className="p-3.5 bg-white border border-stone-200 rounded-2xl space-y-2.5 shadow-2xs">

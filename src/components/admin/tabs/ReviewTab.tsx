@@ -19,6 +19,8 @@ import {
   UserX,
   ChevronDown,
   Sparkles,
+  FileText,
+  MessageSquare,
 } from "lucide-react";
 import {
   getStatusColor,
@@ -57,7 +59,10 @@ export interface ReviewTabProps {
   isSuperAdmin: boolean;
   translateStatus: (status: string) => string;
   openUserProfile: (id: string) => void;
-  onOpenReservationDetail?: (id: string) => void;
+  onOpenReservationDetail?: (
+    id: string,
+    initialTab?: "details" | "chat",
+  ) => void;
   handleApprove: (id: string) => void;
   handleApproveSeries: (seriesId: string) => void;
   openRejectModal: (r: any, isSeries?: boolean, count?: number) => void;
@@ -343,20 +348,39 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
       </>
     );
 
-  const renderDetailsButton = (id: string, title: string) =>
+  const renderDetailsAndChatButtons = (
+    id: string,
+    detailsTitle: string,
+    chatTitle: string,
+  ) =>
     !isSelectionMode &&
     onOpenReservationDetail && (
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onOpenReservationDetail(id);
-        }}
-        className="shrink-0 min-h-[32px] px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white transition-all duration-150 cursor-pointer text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs hover:shadow touch-manipulation active:scale-[0.98] whitespace-nowrap"
-        title={title}
-      >
-        <span>{t("admin.review.detailsChatBtn")}</span>
-      </button>
+      <>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenReservationDetail(id, "details");
+          }}
+          className="flex-1 sm:flex-initial sm:ms-auto min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white transition-all duration-150 cursor-pointer text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 shadow-xs hover:shadow touch-manipulation active:scale-[0.98] whitespace-nowrap"
+          title={detailsTitle}
+        >
+          <FileText className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">{t("admin.review.detailsBtn")}</span>
+        </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenReservationDetail(id, "chat");
+          }}
+          className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 active:bg-amber-200 text-amber-950 border border-amber-300 transition-all duration-150 cursor-pointer text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 shadow-2xs hover:shadow-xs touch-manipulation active:scale-[0.98] whitespace-nowrap"
+          title={chatTitle}
+        >
+          <MessageSquare className="w-3.5 h-3.5 text-amber-800 shrink-0" />
+          <span className="truncate">{t("admin.review.chatBtn")}</span>
+        </button>
+      </>
     );
 
   const renderSeriesCard = (item: Extract<ReviewItem, { type: "series" }>) => {
@@ -506,17 +530,17 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
               {renderLocationBadge(primary)}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              {/* Left Side: Badges + Actions */}
-              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                {primary.series_pattern_type && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-100 text-stone-700 border border-stone-200 text-[10px] font-bold capitalize">
-                    {primary.series_pattern_type}
-                  </span>
-                )}
+            {primary.series_pattern_type && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-100 text-stone-700 border border-stone-200 text-[10px] font-bold capitalize">
+                  {primary.series_pattern_type}
+                </span>
+              </div>
+            )}
 
-                {/* Inline action buttons — same row as Details, left aligned */}
-                {!isSelectionMode && hasPending && (
+            {!isSelectionMode && (
+              <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 pt-0.5 w-full">
+                {hasPending && (
                   <>
                     {primary.is_type_request && !primary.instrument_id ? (
                       <button
@@ -525,23 +549,23 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                           openAssignModal &&
                           openAssignModal(primary, true, false)
                         }
-                        className="min-h-[32px] px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 active:bg-purple-900 text-white text-xs font-bold transition-all duration-150 cursor-pointer shadow-xs hover:shadow flex items-center justify-center gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
+                        className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 active:bg-purple-900 text-white text-[11px] sm:text-xs font-bold transition-all duration-150 cursor-pointer shadow-xs hover:shadow flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
                         title="Assign instrument to this recurring series"
                       >
-                        <Sparkles className="w-4 h-4 shrink-0 stroke-[2.5]" />
-                        <span>
-                          {isAr ? "تخصيص آلة للسلسلة" : "Assign Series"}
+                        <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.2]" />
+                        <span className="truncate">
+                          {isAr ? "تخصيص آلة" : "Assign Gear"}
                         </span>
                       </button>
                     ) : (
                       <button
                         type="button"
                         onClick={() => handleApproveSeries(seriesId)}
-                        className="min-h-[32px] px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-xs font-bold transition-all duration-150 cursor-pointer shadow-xs hover:shadow flex items-center justify-center gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
+                        className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-[11px] sm:text-xs font-bold transition-all duration-150 cursor-pointer shadow-xs hover:shadow flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
                         title="Approve all future pending occurrences in this recurring series"
                       >
-                        <Check className="w-4 h-4 shrink-0 stroke-[2.5]" />
-                        <span>
+                        <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.5]" />
+                        <span className="truncate">
                           {t("admin.review.approveSeriesBtn", {
                             defaultValue: "Approve All",
                           })}
@@ -553,11 +577,11 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                       onClick={() =>
                         openRejectModal(primary, true, occurrences.length)
                       }
-                      className="min-h-[32px] px-3 py-1.5 rounded-xl bg-white hover:bg-red-50 active:bg-red-100 text-red-700 border border-stone-300 hover:border-red-300 text-xs font-bold transition-all duration-150 cursor-pointer shadow-2xs hover:shadow-sm flex items-center justify-center gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
+                      className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-white hover:bg-red-50 active:bg-red-100 text-red-700 border border-stone-300 hover:border-red-300 text-[11px] sm:text-xs font-bold transition-all duration-150 cursor-pointer shadow-2xs hover:shadow-sm flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
                       title="Reject all occurrences in this recurring series"
                     >
-                      <X className="w-4 h-4 shrink-0 stroke-[2.5]" />
-                      <span>
+                      <X className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.5]" />
+                      <span className="truncate">
                         {t("admin.review.rejectSeriesBtn", {
                           defaultValue: "Reject All",
                         })}
@@ -565,15 +589,13 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                     </button>
                   </>
                 )}
-              </div>{" "}
-              {/* End Left Side */}
-              <div className="shrink-0 ml-auto">
-                {renderDetailsButton(
+                {renderDetailsAndChatButtons(
                   primary.id,
-                  "View details and conversation for this series",
+                  "View details for this series",
+                  "Open conversation for this series",
                 )}
               </div>
-            </div>
+            )}
           </div>
         </div>
 
@@ -757,21 +779,6 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                       <span>{isAr ? "طلب حسب النوع" : "Type request"}</span>
                     </span>
                   )}
-                  {r.free_instruments_count !== undefined && isPending && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
-                      <span>
-                        {t("admin.review.freeCount", {
-                          count: r.free_instruments_count,
-                        })}
-                      </span>
-                    </span>
-                  )}
-                  {isPending && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 animate-pulse">
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
-                      <span>{t("admin.review.actionNeeded")}</span>
-                    </span>
-                  )}
                 </div>
                 {renderOwner(r, () => handleToggleSelectReservation(r.id))}
               </div>
@@ -817,138 +824,146 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
               {renderLocationBadge(r)}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              {/* Left Side: Badges + Actions */}
-              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                {(r.is_full_day ||
-                  (r.start_hhmm === "09:00" && r.end_hhmm === "22:00")) && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold">
-                    <Sun className="w-3 h-3 text-amber-700 shrink-0" />
-                    <span>{t("common.fullDay")}</span>
-                  </span>
-                )}
-                {(() => {
-                  let limits: string[] = [];
-                  try {
-                    limits = Array.isArray(r.exceeded_limits)
-                      ? r.exceeded_limits
-                      : typeof r.exceeded_limits === "string"
-                        ? JSON.parse(r.exceeded_limits)
-                        : [];
-                  } catch {
-                    // ignore
-                  }
-                  if (limits && limits.length > 0) {
-                    return (
-                      <span
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300"
-                        title={limits.join(", ")}
-                      >
-                        <AlertTriangle className="w-3 h-3 text-amber-700 shrink-0" />
-                        <span>
-                          {isAr
-                            ? `تجاوز ${limits.length} حدود`
-                            : `${limits.length} limits exceeded`}
-                        </span>
+            {(() => {
+              const isFullDayRow =
+                r.is_full_day ||
+                (r.start_hhmm === "09:00" && r.end_hhmm === "22:00");
+              let limits: string[] = [];
+              try {
+                limits = Array.isArray(r.exceeded_limits)
+                  ? r.exceeded_limits
+                  : typeof r.exceeded_limits === "string"
+                    ? JSON.parse(r.exceeded_limits)
+                    : [];
+              } catch {
+                // ignore
+              }
+              if (!isFullDayRow && (!limits || limits.length === 0) && !r.is_no_show) {
+                return null;
+              }
+              return (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {isFullDayRow && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold">
+                      <Sun className="w-3 h-3 text-amber-700 shrink-0" />
+                      <span>{t("common.fullDay")}</span>
+                    </span>
+                  )}
+                  {limits && limits.length > 0 && (
+                    <span
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300"
+                      title={limits.join(", ")}
+                    >
+                      <AlertTriangle className="w-3 h-3 text-amber-700 shrink-0" />
+                      <span>
+                        {isAr
+                          ? `تجاوز ${limits.length} حدود`
+                          : `${limits.length} limits exceeded`}
                       </span>
-                    );
-                  }
-                  return null;
-                })()}
-                {r.is_no_show && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
-                    <AlertTriangle className="w-3 h-3 text-rose-600 shrink-0" />
-                    <span>{t("common.noShow")}</span>
-                  </span>
-                )}
+                    </span>
+                  )}
+                  {r.is_no_show && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                      <AlertTriangle className="w-3 h-3 text-rose-600 shrink-0" />
+                      <span>{t("common.noShow")}</span>
+                    </span>
+                  )}
+                </div>
+              );
+            })()}
 
-                {/* Inline action buttons — same row as Details, left aligned */}
-                {!isSelectionMode && (
+            {!isSelectionMode && (
+              <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 pt-0.5 w-full">
+                {isPending && (
                   <>
-                    {isPending && (
-                      <>
-                        {r.is_type_request && !r.instrument_id ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              openAssignModal &&
-                              openAssignModal(r, false, false)
-                            }
-                            className="min-h-[32px] px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 active:bg-purple-900 text-white text-xs font-bold transition-all duration-150 cursor-pointer shadow-xs hover:shadow flex items-center justify-center gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
-                            title="Allocate instrument & approve"
-                          >
-                            <Sparkles className="w-4 h-4 shrink-0 stroke-[2.5]" />
-                            <span>
-                              {isAr ? "تخصيص آلة واعتماد" : "Assign Instrument"}
-                            </span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => handleApprove(r.id)}
-                            className="min-h-[32px] px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-xs font-bold transition-all duration-150 cursor-pointer shadow-xs hover:shadow flex items-center justify-center gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
-                            title="Approve request"
-                          >
-                            <Check className="w-4 h-4 shrink-0 stroke-[2.5]" />
-                            <span>{t("admin.review.approveBtn")}</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => openRejectModal(r)}
-                          className="min-h-[32px] px-3 py-1.5 rounded-xl bg-white hover:bg-red-50 active:bg-red-100 text-red-700 border border-stone-300 hover:border-red-300 text-xs font-bold transition-all duration-150 cursor-pointer shadow-2xs hover:shadow-xs flex items-center justify-center gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
-                          title="Reject request"
-                        >
-                          <X className="w-4 h-4 shrink-0 stroke-[2.5]" />
-                          <span>{t("admin.review.rejectBtn")}</span>
-                        </button>
-                      </>
-                    )}
-
-                    {r.status === "approved" && openAssignModal && (
+                    {r.is_type_request && !r.instrument_id ? (
                       <button
                         type="button"
-                        onClick={() => openAssignModal(r, false, true)}
-                        className="min-h-[32px] px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-stone-700 text-xs font-bold transition-all duration-150 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
-                        title="Move approved booking to a different instrument"
+                        onClick={() =>
+                          openAssignModal &&
+                          openAssignModal(r, false, false)
+                        }
+                        className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 active:bg-purple-900 text-white text-[11px] sm:text-xs font-bold transition-all duration-150 cursor-pointer shadow-xs hover:shadow flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
+                        title="Allocate instrument & approve"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                        <span>{isAr ? "تغيير الآلة" : "Reassign"}</span>
+                        <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.2]" />
+                        <span className="truncate">
+                          {isAr ? "تخصيص آلة" : "Assign Gear"}
+                        </span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleApprove(r.id)}
+                        className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-[11px] sm:text-xs font-bold transition-all duration-150 cursor-pointer shadow-xs hover:shadow flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
+                        title="Approve request"
+                      >
+                        <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.5]" />
+                        <span className="truncate">
+                          {t("admin.review.approveBtn")}
+                        </span>
                       </button>
                     )}
-
-                    {r.status === "completed" &&
-                      (r.is_no_show ? (
-                        <button
-                          type="button"
-                          onClick={() => handleUnmarkNoShow(r.id)}
-                          className="min-h-[32px] px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 active:bg-stone-200 text-stone-700 border border-stone-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs hover:shadow-xs touch-manipulation whitespace-nowrap"
-                          title={t("common.unmarkNoShow")}
-                        >
-                          <UserCheck className="w-4 h-4 text-stone-600 shrink-0" />
-                          <span>{t("common.unmarkNoShow")}</span>
-                        </button>
-                      ) : (
-                        showNoShowActions && (
-                          <button
-                            type="button"
-                            onClick={() => handleMarkNoShow(r.id)}
-                            className="min-h-[32px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-800 border border-rose-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs hover:shadow-xs touch-manipulation whitespace-nowrap"
-                            title={t("common.markNoShow")}
-                          >
-                            <UserX className="w-4 h-4 text-rose-700 shrink-0" />
-                            <span>{t("common.markNoShow")}</span>
-                          </button>
-                        )
-                      ))}
+                    <button
+                      type="button"
+                      onClick={() => openRejectModal(r)}
+                      className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-white hover:bg-red-50 active:bg-red-100 text-red-700 border border-stone-300 hover:border-red-300 text-[11px] sm:text-xs font-bold transition-all duration-150 cursor-pointer shadow-2xs hover:shadow-xs flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
+                      title="Reject request"
+                    >
+                      <X className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.5]" />
+                      <span className="truncate">
+                        {t("admin.review.rejectBtn")}
+                      </span>
+                    </button>
                   </>
                 )}
-              </div>{" "}
-              {/* End Left Side */}
-              <div className="shrink-0 ml-auto">
-                {renderDetailsButton(r.id, "View details and conversation")}
+
+                {r.status === "approved" && openAssignModal && (
+                  <button
+                    type="button"
+                    onClick={() => openAssignModal(r, false, true)}
+                    className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-stone-700 text-[11px] sm:text-xs font-bold transition-all duration-150 cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap"
+                    title="Move approved booking to a different instrument"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                    <span className="truncate">
+                      {isAr ? "تغيير الآلة" : "Reassign"}
+                    </span>
+                  </button>
+                )}
+
+                {r.status === "completed" &&
+                  (r.is_no_show ? (
+                    <button
+                      type="button"
+                      onClick={() => handleUnmarkNoShow(r.id)}
+                      className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 active:bg-stone-200 text-stone-700 border border-stone-300 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer shadow-2xs hover:shadow-xs touch-manipulation whitespace-nowrap"
+                      title={t("common.unmarkNoShow")}
+                    >
+                      <UserCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-stone-600 shrink-0" />
+                      <span className="truncate">{t("common.unmarkNoShow")}</span>
+                    </button>
+                  ) : (
+                    showNoShowActions && (
+                      <button
+                        type="button"
+                        onClick={() => handleMarkNoShow(r.id)}
+                        className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-800 border border-rose-300 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer shadow-2xs hover:shadow-xs touch-manipulation whitespace-nowrap"
+                        title={t("common.markNoShow")}
+                      >
+                        <UserX className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-700 shrink-0" />
+                        <span className="truncate">{t("common.markNoShow")}</span>
+                      </button>
+                    )
+                  ))}
+
+                {renderDetailsAndChatButtons(
+                  r.id,
+                  "View reservation details",
+                  "Open conversation",
+                )}
               </div>
-            </div>
+            )}
           </div>
         </div>
       </div>

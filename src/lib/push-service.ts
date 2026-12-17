@@ -147,6 +147,47 @@ export async function sendPushToAdmins(
 }
 
 /**
+ * Sends a push notification to all approved room servants.
+ * Optionally excludes the actor if they initiated the action.
+ * Automatically wraps execution in safeWaitUntil so serverless execution isn't frozen.
+ */
+export async function sendPushToRoomServants(
+  payload: PushNotificationPayload,
+  excludeAdminId?: string | null,
+): Promise<{ sent: number; failed: number }> {
+  const task = (async () => {
+    try {
+      if (!isPushConfigured()) {
+        return { sent: 0, failed: 0 };
+      }
+
+      const roomServantQuery = sql`
+        SELECT s.id, s.endpoint, s.p256dh, s.auth, s.language
+        FROM push_subscriptions s
+        JOIN admins a ON s.admin_id = a.id
+        WHERE a.approval_status = 'approved'
+          AND a.role = 'room_servant'
+          ${excludeAdminId ? sql`AND a.id != ${excludeAdminId}` : sql``}
+      `;
+
+      const subsRes = await db.execute(roomServantQuery);
+      const subscriptions = (subsRes as any).rows || [];
+
+      return await dispatchToSubscriptions(subscriptions, payload);
+    } catch (err: any) {
+      console.warn(
+        "[Push Service Error] sendPushToRoomServants failed non-fatally:",
+        err?.message || err,
+      );
+      return { sent: 0, failed: 0 };
+    }
+  })();
+
+  safeWaitUntil(task);
+  return await task;
+}
+
+/**
  * Sends a test push notification to a specific single subscription
  */
 export async function sendTestPushToSubscription(

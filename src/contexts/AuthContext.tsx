@@ -273,9 +273,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        const errorMsg = data.error || "Failed to register account.";
-        setError(errorMsg);
-        throw new Error(errorMsg);
+        setError(data.error || "Failed to register account.");
+        return;
       }
 
       if (data.pendingApproval) {
@@ -302,10 +301,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
       }
     } catch (err: any) {
       console.error("Registration error:", err);
-      if (!error) {
-        setError(err.message || "Failed to register account.");
-      }
-      throw err;
+      setError(err?.message || "Failed to register account.");
     }
   };
 

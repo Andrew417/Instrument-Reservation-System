@@ -1585,19 +1585,56 @@ router.get(
               AND r.user_id IS NULL
             )`;
 
-      // 1. Resolve display name (user or admin)
+      // 1. Resolve display name & booking permissions (user or admin)
       let userName = "Musician";
+      let isCallerAdmin = false;
+      let isCallerMusician = false;
       if (actorKind === "user") {
         const userRes = await db.execute(sql`
-          SELECT name FROM users WHERE id = ${actorId} LIMIT 1
+          SELECT name, is_musician FROM users WHERE id = ${actorId} LIMIT 1
         `);
-        userName = (userRes as any).rows?.[0]?.name || "Musician";
+        const uRow = (userRes as any).rows?.[0];
+        userName = uRow?.name || "Musician";
+        isCallerMusician = Boolean(uRow?.is_musician);
       } else {
         const adminRes = await db.execute(sql`
-          SELECT name FROM admins WHERE id = ${actorId} LIMIT 1
+          SELECT name, role, is_super_admin FROM admins WHERE id = ${actorId} LIMIT 1
         `);
-        userName = (adminRes as any).rows?.[0]?.name || "Administrator";
+        const aRow = (adminRes as any).rows?.[0];
+        userName = aRow?.name || "Administrator";
+        isCallerAdmin = Boolean(
+          aRow?.is_super_admin || (aRow?.role && aRow.role !== "room_servant"),
+        );
       }
+
+      const instrumentVisibilitySql = isCallerAdmin
+        ? sql`(
+            i.visibility_level IN ('public', 'musician', 'room_stock')
+            OR (
+              i.visibility_level = 'service'
+              AND EXISTS (
+                SELECT 1 FROM services s
+                WHERE s.id = i.service_id AND s.is_archived = false
+              )
+            )
+          )`
+        : actorKind === "user"
+          ? sql`(
+              i.visibility_level = 'public'
+              OR (${isCallerMusician} AND i.visibility_level = 'musician')
+              OR (
+                i.visibility_level = 'service'
+                AND EXISTS (
+                  SELECT 1
+                  FROM user_services us
+                  JOIN services s ON us.service_id = s.id
+                  WHERE us.user_id = ${actorId}::uuid
+                    AND us.service_id = i.service_id
+                    AND s.is_archived = false
+                )
+              )
+            )`
+          : sql`i.visibility_level = 'public'`;
 
       // 2. Fetch the actor's latest 25 own bookings. The predicate above
       //    selects admin self-bookings (user_id IS NULL) and member
@@ -1624,6 +1661,8 @@ router.get(
         WHERE ${ownPredicate}
           AND r.status IN ('approved', 'pending', 'completed')
           AND i.is_removed = false
+          AND i.is_out_of_service = false
+          AND ${instrumentVisibilitySql}
         ORDER BY lower(r.time_range) DESC
         LIMIT 25
       `);

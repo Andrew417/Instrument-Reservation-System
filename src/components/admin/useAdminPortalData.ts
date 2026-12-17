@@ -47,7 +47,10 @@ export type AdminTab =
 
 export interface UseAdminPortalDataProps {
   onBackToMemberView?: () => void;
-  onOpenReservationDetail?: (reservationId: string) => void;
+  onOpenReservationDetail?: (
+    reservationId: string,
+    initialTab?: "details" | "chat",
+  ) => void;
   onEditReservation?: (res: any) => void;
   onInstrumentsChanged?: () => void;
   onOpenUserProfile?: (userId: string) => void;

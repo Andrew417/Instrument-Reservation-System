@@ -1376,3 +1376,216 @@ export async function sendInstantReservationAdminEmail(
   }
 }
 
+// ---------------------------------------------------------------------------
+// 9. New Approved Reservation -> Email to All Approved Room Servants
+// ---------------------------------------------------------------------------
+
+export interface RoomServantApprovedReservationEmailData {
+  reservationId: string;
+  instrumentName: string;
+  serviceName?: string;
+  musicianName?: string;
+  reservedByName: string;
+  reservedByPhone?: string | null;
+  reservationType?: string;
+  startTime?: Date | string | null;
+  endTime?: Date | string | null;
+  isSeries?: boolean;
+  seriesOccurrencesCount?: number;
+  excludeAdminId?: string | null;
+}
+
+function buildRoomServantApprovedReservationHtml(
+  data: RoomServantApprovedReservationEmailData,
+): string {
+  const portalUrl = getPortalUrl();
+  const formattedSlot = formatSlotDateTime(data.startTime, data.endTime);
+  const isOutside = data.reservationType === "outside_church";
+  const safeInstrument = escapeEmailHtml(data.instrumentName);
+  const safeService = escapeEmailHtml(data.serviceName);
+  const safeMusician = escapeEmailHtml(data.musicianName);
+  const safeReservedBy = escapeEmailHtml(data.reservedByName);
+  const safePhone = escapeEmailHtml(data.reservedByPhone);
+  const safeReservationId = escapeEmailHtml(
+    String(data.reservationId).substring(0, 8),
+  );
+
+  return `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f4f1eb; margin: 0; padding: 24px; color: #2d2a24; }
+          .card { max-width: 560px; margin: 0 auto; background: #ffffff; border: 1px solid #e0dccf; border-radius: 16px; padding: 32px; box-shadow: 0 4px 14px rgba(0,0,0,0.05); }
+          .header { text-align: center; margin-bottom: 20px; }
+          .logo { font-size: 32px; line-height: 1; margin-bottom: 8px; }
+          .brand { font-size: 15px; font-weight: 700; color: #4a3b2a; }
+          .badge-room { display: inline-block; background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px; margin-top: 8px; }
+          .title { font-size: 20px; font-weight: 700; color: #2d2a24; margin: 16px 0 8px; text-align: center; }
+          .body-text { font-size: 14px; line-height: 1.6; color: #4a4438; margin: 12px 0; }
+          .details-card { background: #fbf6ec; border: 1px solid #e0dccf; border-radius: 12px; padding: 16px; margin: 20px 0; }
+          .cta-btn { display: inline-block; background-color: #7a5c2e; color: #ffffff !important; font-weight: 700; font-size: 14px; padding: 12px 24px; border-radius: 10px; text-decoration: none; margin: 16px 0; text-align: center; }
+          .footer { margin-top: 24px; padding-top: 16px; border-top: 1px solid #efeae0; font-size: 12px; color: #a39a87; text-align: center; line-height: 1.5; }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <div class="header">
+            <div class="logo">🎵⛪</div>
+            <div class="brand">St. Mark Church • Room Schedule</div>
+            <div class="badge-room">✓ Added to Room Dashboard</div>
+          </div>
+
+          <h2 class="title">${data.isSeries ? "New Approved Recurring Series" : "New Approved Reservation"}</h2>
+
+          <p class="body-text">
+            A new approved ${
+              data.isSeries
+                ? `recurring series (<strong>${data.seriesOccurrencesCount || "multiple"} sessions</strong>)`
+                : "reservation"
+            } has been added to your Room Schedule dashboard:
+          </p>
+
+          <div class="details-card">
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Instrument:</td>
+                <td style="color: #2d2a24; font-weight: 700; text-align: right; padding: 6px 0;">${safeInstrument}</td>
+              </tr>
+              <tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">${data.isSeries ? "First Slot:" : "Date & Time:"}</td>
+                <td style="color: #2d2a24; font-weight: 700; text-align: right; padding: 6px 0;">${formattedSlot}</td>
+              </tr>
+              ${
+                data.isSeries
+                  ? `<tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Approved Sessions:</td>
+                <td style="color: #047857; font-weight: 700; text-align: right; padding: 6px 0;">${data.seriesOccurrencesCount || "All"}</td>
+              </tr>`
+                  : ""
+              }
+              ${
+                data.serviceName
+                  ? `<tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Purpose / Service:</td>
+                <td style="color: #2d2a24; font-weight: 600; text-align: right; padding: 6px 0;">${safeService}</td>
+              </tr>`
+                  : ""
+              }
+              ${
+                data.musicianName
+                  ? `<tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Musician:</td>
+                <td style="color: #2d2a24; font-weight: 600; text-align: right; padding: 6px 0;">${safeMusician}</td>
+              </tr>`
+                  : ""
+              }
+              <tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Reserved By:</td>
+                <td style="color: #2d2a24; font-weight: 700; text-align: right; padding: 6px 0;">${safeReservedBy}</td>
+              </tr>
+              ${
+                data.reservedByPhone
+                  ? `<tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Phone:</td>
+                <td style="color: #2d2a24; font-weight: 600; text-align: right; padding: 6px 0;">${safePhone}</td>
+              </tr>`
+                  : ""
+              }
+              <tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Usage Type:</td>
+                <td style="color: #2d2a24; font-weight: 600; text-align: right; padding: 6px 0;">${isOutside ? "Outside Church Service" : "In-Church Service / Practice"}</td>
+              </tr>
+              <tr>
+                <td style="color: #8a7d68; font-weight: 600; padding: 6px 0;">Reservation ID:</td>
+                <td style="color: #2d2a24; font-weight: 600; text-align: right; padding: 6px 0; font-family: monospace;">#${safeReservationId}</td>
+              </tr>
+            </table>
+          </div>
+
+          <div style="text-align: center;">
+            <a href="${portalUrl}" class="cta-btn">Open Room Dashboard →</a>
+          </div>
+
+          <div class="footer">
+            St. Mark Church • Instrument Reservation System<br>
+            Automated room servant schedule notice
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+}
+
+export async function sendRoomServantApprovedReservationEmail(
+  data: RoomServantApprovedReservationEmailData,
+): Promise<{ sent: boolean; error?: string; recipientCount?: number }> {
+  const transport = getTransporter();
+  if (!transport) {
+    console.warn(
+      "Gmail SMTP not configured: GMAIL_USER or GMAIL_APP_PASSWORD missing. Skipping room servant approved reservation email.",
+    );
+    return { sent: false, error: "Gmail SMTP not configured" };
+  }
+
+  try {
+    const conditions = [
+      eq(admins.approvalStatus, "approved"),
+      eq(admins.role, "room_servant"),
+    ];
+    if (data.excludeAdminId) {
+      conditions.push(ne(admins.id, data.excludeAdminId));
+    }
+
+    const roomServantRows = await db
+      .select({ email: admins.email })
+      .from(admins)
+      .where(and(...conditions));
+
+    const recipientEmails = [
+      ...new Set(
+        roomServantRows
+          .map((r) => (r.email || "").trim())
+          .filter((e) => e.length > 0),
+      ),
+    ];
+
+    if (recipientEmails.length === 0) {
+      return {
+        sent: false,
+        error: "No approved room servant email addresses configured",
+        recipientCount: 0,
+      };
+    }
+
+    const subject = data.isSeries
+      ? `New Approved Series on Your Dashboard (${data.seriesOccurrencesCount || "All"} Slots): ${data.instrumentName} - St. Mark Church`
+      : `New Approved Reservation on Your Dashboard: ${data.instrumentName} - St. Mark Church`;
+
+    const html = buildRoomServantApprovedReservationHtml(data);
+    const formattedSlot = formatSlotDateTime(data.startTime, data.endTime);
+    const text = `A new approved ${data.isSeries ? `recurring series (${data.seriesOccurrencesCount || "all"} sessions)` : "reservation"} has been added to your Room Schedule dashboard.\n\nInstrument: ${data.instrumentName}\nDate & Time: ${formattedSlot}\nPurpose: ${data.serviceName || "—"}\nMusician: ${data.musicianName || "—"}\nReserved By: ${data.reservedByName}\nPhone: ${data.reservedByPhone || "—"}\n\nOpen Room Dashboard: ${getPortalUrl()}\n\nSt. Mark Church Administration`;
+
+    await Promise.allSettled(
+      recipientEmails.map((email) =>
+        transport.sendMail({
+          from: `"St. Mark Church Instrument Reservation" <${process.env.GMAIL_USER}>`,
+          to: email,
+          subject,
+          html,
+          text,
+        }),
+      ),
+    );
+
+    return { sent: true, recipientCount: recipientEmails.length };
+  } catch (err: any) {
+    console.error(
+      "Error sending room servant approved reservation email:",
+      err,
+    );
+    return { sent: false, error: err.message };
+  }
+}
+

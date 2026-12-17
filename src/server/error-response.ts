@@ -186,14 +186,16 @@ export function sendSafeErrorResponse(
   error: unknown,
   options?: { includeConflicts?: boolean; fallbackMessage?: string },
 ): void {
-  console.error(
-    context,
-    error,
-    "\nCause:",
-    error instanceof Error ? error.cause : undefined,
-  );
-
   const classified = classifyError(error);
+  if (!classified.isBusinessError) {
+    console.error(
+      context,
+      error,
+      "\nCause:",
+      error instanceof Error ? error.cause : undefined,
+    );
+  }
+
   const message =
     classified.isBusinessError || !options?.fallbackMessage
       ? classified.message

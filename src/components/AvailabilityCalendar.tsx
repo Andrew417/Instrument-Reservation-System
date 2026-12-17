@@ -1310,6 +1310,30 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                             );
                           }
 
+                          const instVisibility =
+                            inst.visibilityLevel ||
+                            (inst as any).visibility_level ||
+                            "public";
+                          const isRestrictedForRoomServant =
+                            isRoomServant &&
+                            (instVisibility === "room_stock" ||
+                              instVisibility === "service" ||
+                              instVisibility === "musician");
+
+                          if (isRestrictedForRoomServant) {
+                            return (
+                              <td
+                                key={`${inst.id}-${slotHhmm}`}
+                                id={`slot-free-${inst.id}-${slotHhmm}`}
+                                className={`p-1 ${
+                                  isAr ? "border-l" : "border-r"
+                                } border-stone-200 select-none`}
+                              >
+                                <div className="w-full h-8 rounded-lg bg-stone-50/40" />
+                              </td>
+                            );
+                          }
+
                           // Free Slot -> Tappable
                           return (
                             <td
