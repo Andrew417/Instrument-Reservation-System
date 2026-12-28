@@ -65,7 +65,7 @@ export const NotificationSettingsTab: React.FC<NotificationSettingsTabProps> = (
       } gap-3 sm:gap-4`}
     >
       {/* Push Notifications Card */}
-      <div className="bg-white border border-stone-200 rounded-2xl shadow-2xs overflow-hidden flex flex-col">
+      <div className="bg-white border border-stone-200 rounded-3xl shadow-xs overflow-hidden flex flex-col">
         {/* Card Header */}
         <div className="px-4 py-3 border-b border-stone-100 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
@@ -253,7 +253,7 @@ export const NotificationSettingsTab: React.FC<NotificationSettingsTabProps> = (
 
       {/* Email Notifications Card (Super Admin only) */}
       {isSuperAdmin && (
-        <div className="bg-white border border-stone-200 rounded-2xl shadow-2xs overflow-hidden flex flex-col">
+        <div className="bg-white border border-stone-200 rounded-3xl shadow-xs overflow-hidden flex flex-col">
           <div className="px-4 py-3 border-b border-stone-100 flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-amber-800 text-white flex items-center justify-center shrink-0">
               <Mail className="w-3.5 h-3.5" />

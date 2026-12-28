@@ -216,7 +216,7 @@ export const AnalyticsTab: React.FC = () => {
   return (
     <div className="space-y-2.5 sm:space-y-4" dir={isRTL ? "rtl" : "ltr"}>
       {/* ─────────── Header + Filter (single compact block) ─────────── */}
-      <div className="bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:p-4 shadow-xs space-y-2">
+      <div className="bg-white rounded-3xl border border-stone-200 p-3 sm:p-4 shadow-xs space-y-2">
         {/* Row 1: title + refresh */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
@@ -329,7 +329,7 @@ export const AnalyticsTab: React.FC = () => {
           {/* ─────────── Summary Cards — 2 cols mobile, 4 cols desktop ─────────── */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             {/* Card 1: Total Reservations */}
-            <div className="bg-white rounded-2xl border border-stone-200/80 p-3 sm:p-4 shadow-xs">
+            <div className="bg-white rounded-3xl border border-stone-200 p-3.5 sm:p-4 shadow-xs">
               <div className="flex items-start justify-between gap-1">
                 <span className="text-[10px] sm:text-xs font-semibold text-stone-500 leading-tight">
                   {t("analytics.summary.totalReservations")}
@@ -349,7 +349,7 @@ export const AnalyticsTab: React.FC = () => {
             </div>
 
             {/* Card 2: Total Hours */}
-            <div className="bg-white rounded-2xl border border-stone-200/80 p-3 sm:p-4 shadow-xs">
+            <div className="bg-white rounded-3xl border border-stone-200 p-3.5 sm:p-4 shadow-xs">
               <div className="flex items-start justify-between gap-1">
                 <span className="text-[10px] sm:text-xs font-semibold text-stone-500 leading-tight">
                   {t("analytics.summary.totalHours")}
@@ -372,7 +372,7 @@ export const AnalyticsTab: React.FC = () => {
             </div>
 
             {/* Card 3: Unique Users */}
-            <div className="bg-white rounded-2xl border border-stone-200/80 p-3 sm:p-4 shadow-xs">
+            <div className="bg-white rounded-3xl border border-stone-200 p-3.5 sm:p-4 shadow-xs">
               <div className="flex items-start justify-between gap-1">
                 <span className="text-[10px] sm:text-xs font-semibold text-stone-500 leading-tight">
                   {t("analytics.summary.uniqueUsers")}
@@ -392,7 +392,7 @@ export const AnalyticsTab: React.FC = () => {
             </div>
 
             {/* Card 4: Location Split */}
-            <div className="bg-white rounded-2xl border border-stone-200/80 p-3 sm:p-4 shadow-xs">
+            <div className="bg-white rounded-3xl border border-stone-200 p-3.5 sm:p-4 shadow-xs">
               <div className="flex items-start justify-between gap-1">
                 <span className="text-[10px] sm:text-xs font-semibold text-stone-500 leading-tight">
                   {t("analytics.summary.locationSplit")}
@@ -449,7 +449,7 @@ export const AnalyticsTab: React.FC = () => {
           {/* ─────────── Top Instruments + Types side by side ─────────── */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
             {/* Top Instruments */}
-            <div className="bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:p-4 shadow-xs">
+            <div className="bg-white rounded-3xl border border-stone-200 p-3 sm:p-4 shadow-xs">
               <div className="flex items-center justify-between gap-2 mb-2">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Award className="w-3.5 h-3.5 text-amber-600 shrink-0" />
@@ -543,7 +543,7 @@ export const AnalyticsTab: React.FC = () => {
             </div>
 
             {/* Types Donut */}
-            <div className="bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:p-4 shadow-xs">
+            <div className="bg-white rounded-3xl border border-stone-200 p-3 sm:p-4 shadow-xs">
               <div className="flex items-center gap-1.5 mb-2">
                 <PieIcon className="w-3.5 h-3.5 text-brand-600 shrink-0" />
                 <h3 className="text-xs font-bold text-stone-900 truncate">
@@ -606,7 +606,7 @@ export const AnalyticsTab: React.FC = () => {
 
           {/* ─────────── Weekday + Hourly ─────────── */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
-            <div className="bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:p-4 shadow-xs">
+            <div className="bg-white rounded-3xl border border-stone-200 p-3 sm:p-4 shadow-xs">
               <div className="flex items-center gap-1.5 mb-2">
                 <Calendar className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <h3 className="text-xs font-bold text-stone-900 truncate">
@@ -654,7 +654,7 @@ export const AnalyticsTab: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:p-4 shadow-xs">
+            <div className="bg-white rounded-3xl border border-stone-200 p-3 sm:p-4 shadow-xs">
               <div className="flex items-center gap-1.5 mb-2">
                 <Clock className="w-3.5 h-3.5 text-brand-600 shrink-0" />
                 <h3 className="text-xs font-bold text-stone-900 truncate">
@@ -705,7 +705,7 @@ export const AnalyticsTab: React.FC = () => {
           </div>
 
           {/* ─────────── Daily Trend ─────────── */}
-          <div className="bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:p-4 shadow-xs">
+          <div className="bg-white rounded-3xl border border-stone-200 p-3 sm:p-4 shadow-xs">
             <div className="flex items-center gap-1.5 mb-2">
               <TrendingUp className="w-3.5 h-3.5 text-amber-600 shrink-0" />
               <h3 className="text-xs font-bold text-stone-900 truncate">
@@ -774,7 +774,7 @@ export const AnalyticsTab: React.FC = () => {
           </div>
 
           {/* ─────────── Heatmap ─────────── */}
-          <div className="bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:p-4 shadow-xs">
+          <div className="bg-white rounded-3xl border border-stone-200 p-3 sm:p-4 shadow-xs">
             <div className="flex items-center justify-between gap-2 mb-2">
               <div className="flex items-center gap-1.5 min-w-0">
                 <Flame className="w-3.5 h-3.5 text-amber-600 shrink-0" />
@@ -817,7 +817,7 @@ export const AnalyticsTab: React.FC = () => {
                       key={dayIndex}
                       className="grid grid-cols-[56px_repeat(14,minmax(20px,1fr))] gap-[2px] mb-[2px] items-center"
                     >
-                      <div className="text-[10px] font-bold text-stone-700 truncate pe-1 sticky start-0 bg-white z-10">
+                      <div className="text-[10px] font-bold text-stone-800 truncate px-1.5 py-0.5 rounded-md sticky start-0 bg-stone-200/75 backdrop-blur-md z-10">
                         {dayName}
                       </div>
 
@@ -850,7 +850,7 @@ export const AnalyticsTab: React.FC = () => {
           </div>
 
           {/* ─────────── Top Users — compact chips ─────────── */}
-          <div className="bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:p-4 shadow-xs">
+          <div className="bg-white rounded-3xl border border-stone-200 p-3 sm:p-4 shadow-xs">
             <div className="flex items-center gap-1.5 mb-2">
               <Users className="w-3.5 h-3.5 text-brand-600 shrink-0" />
               <h3 className="text-xs font-bold text-stone-900 truncate">

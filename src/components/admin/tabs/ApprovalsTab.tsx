@@ -59,9 +59,9 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
   return (
     <div
       id="admin-section-approvals"
-      className="bg-white border border-stone-200 rounded-2xl shadow-2xs overflow-hidden"
+      className="bg-white border border-stone-200 rounded-3xl shadow-xs overflow-hidden"
     >
-      <div className="p-3 sm:p-4 border-b border-stone-100">
+      <div className="p-3.5 sm:p-5 border-b border-stone-300/60 bg-stone-900/[0.03]">
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2 min-w-0">
             <h2 className="font-bold text-stone-900 text-sm whitespace-nowrap">
@@ -207,7 +207,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                 return (
                   <div
                     key={u.id}
-                    className="border border-stone-200 rounded-xl p-3 bg-white space-y-2"
+                    className="border border-stone-300/60 rounded-2xl p-3 bg-stone-900/[0.025] space-y-2"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <button
@@ -346,10 +346,10 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
             </div>
 
             {/* Desktop table (≥ sm) */}
-            <div className="hidden sm:block overflow-x-auto">
+            <div className="hidden sm:block overflow-x-auto rounded-2xl border border-stone-300/60 mt-3">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-stone-200 bg-stone-50/80 text-[11px] font-bold text-stone-600">
+                  <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
                     <th className="py-2.5 px-3">
                       {t("admin.approvals.colApplicantName")}
                     </th>

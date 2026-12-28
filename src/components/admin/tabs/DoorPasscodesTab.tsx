@@ -387,7 +387,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
   return (
     <div dir={isAr ? "rtl" : "ltr"} className="space-y-3 sm:space-y-3.5">
       {/* Header Card */}
-      <div className="bg-white rounded-2xl border border-stone-200 p-3.5 sm:p-4 shadow-2xs space-y-2.5">
+      <div className="bg-white rounded-3xl border border-stone-200 p-4 sm:p-5 shadow-xs space-y-3">
         <div className="flex items-center gap-1.5 border-b border-stone-100 pb-2 min-w-0">
           <KeyRound className="w-3.5 h-3.5 text-amber-800 shrink-0" />
           <span className="text-[11px] sm:text-xs font-bold text-stone-800 truncate">
@@ -631,7 +631,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
 
       {/* Inline Single-Row Passcode List */}
       {loading ? (
-        <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-2xs flex justify-center">
+        <div className="bg-white rounded-3xl border border-stone-200 p-6 shadow-xs flex justify-center">
           <LoadingSpinner />
         </div>
       ) : passcodes.length === 0 ? (
@@ -640,7 +640,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
           description={t("admin.doorPasscodes.emptyDescription")}
         />
       ) : (
-        <div className="bg-white rounded-2xl border border-stone-200 shadow-2xs divide-y divide-stone-100 overflow-hidden">
+        <div className="bg-white rounded-3xl border border-stone-200 shadow-xs divide-y divide-stone-200/70 overflow-hidden">
           {passcodes.map((item) => {
             const status = labelStatus[item.id];
             const isToggling = togglingId === item.id;

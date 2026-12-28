@@ -1072,12 +1072,12 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                 </span>
               </div>
 
-              <div className="border border-stone-200 rounded-2xl overflow-hidden bg-white shadow-2xs">
+              <div className="border border-stone-300/70 rounded-2xl overflow-hidden bg-white/50 shadow-2xs">
                 <div className="overflow-auto overscroll-contain max-h-[420px] [scrollbar-gutter:stable]">
                   <div className="min-w-[620px]">
                     {/* Day Headers (sticky) */}
-                    <div className="grid grid-cols-[56px_repeat(7,80px)] sm:grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b border-stone-200 bg-stone-50 text-center text-xs font-bold text-stone-800 sticky top-0 z-30">
-                      <div className="px-1 py-1.5 text-stone-400 border-r border-stone-200 text-[10px] sticky left-0 top-0 z-40 bg-stone-50">
+                    <div className="grid grid-cols-[56px_repeat(7,80px)] sm:grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b border-stone-300/80 bg-stone-100/80 backdrop-blur-md text-center text-xs font-bold text-stone-800 sticky top-0 z-30">
+                      <div className="px-1 py-1.5 text-stone-700 border-r border-stone-300/80 text-[10px] sticky left-0 top-0 z-40 bg-stone-200/85 backdrop-blur-md">
                         {t("instrumentDetail.timeColumnLabel")}
                       </div>
                       {weekDays.map((d) => (
@@ -1111,7 +1111,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                           className="grid grid-cols-[56px_repeat(7,80px)] sm:grid-cols-[64px_repeat(7,minmax(0,1fr))] text-center text-xs"
                         >
                           {/* Time Column (sticky) */}
-                          <div className="px-1 py-0.5 text-[10px] font-semibold text-stone-500 bg-stone-50 border-r border-stone-200 flex items-center justify-center sticky left-0 z-10 h-7">
+                          <div className="px-1 py-0.5 text-[10px] font-semibold text-stone-700 bg-stone-200/70 backdrop-blur-md border-r border-stone-300/80 flex items-center justify-center sticky left-0 z-10 h-7 tabular-nums">
                             {formatHhmmTo12Hour(slotHhmm)}
                           </div>
 

@@ -1000,7 +1000,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
       className="space-y-3 pb-[env(safe-area-inset-bottom)]"
     >
       {/* ═════════ Compact Mobile-Optimized Control Card ═════════ */}
-      <div className="bg-white rounded-2xl border border-stone-200/90 p-2.5 sm:p-3.5 shadow-2xs space-y-2.5 sticky top-14 sm:top-16 z-20 backdrop-blur-md bg-white/95">
+      <div className="bg-white rounded-3xl border border-stone-200 p-3 sm:p-4 shadow-xs space-y-2.5 sticky top-14 sm:top-16 z-20 backdrop-blur-md">
         {/* Title row: Compact, clean, 1-line top zone */}
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex items-center gap-2">
@@ -1119,14 +1119,14 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
 
       {/* ═════════ Notifications List ═════════ */}
       {loading && notifications.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-stone-200 p-8 text-center space-y-2.5 shadow-2xs">
+        <div className="bg-white rounded-3xl border border-stone-200 p-8 text-center space-y-2.5 shadow-xs">
           <div className="w-7 h-7 border-2.5 border-amber-800/20 border-t-amber-800 rounded-full animate-spin mx-auto" />
           <p className="text-xs font-semibold text-stone-600">
             {t("notifications.loading")}
           </p>
         </div>
       ) : filteredNotifications.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-stone-200 p-8 text-center space-y-2.5 shadow-2xs">
+        <div className="bg-white rounded-3xl border border-stone-200 p-8 text-center space-y-2.5 shadow-xs">
           <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center mx-auto">
             <Inbox className="w-6 h-6" />
           </div>

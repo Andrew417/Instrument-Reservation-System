@@ -1,9 +1,9 @@
 import React from "react";
-import { CalendarCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 export const AuthBrandPanel: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isAr = i18n.language === "ar";
 
   return (
     <aside className="glass-brand-dark relative overflow-hidden border-b border-white/15 px-4 py-3.5 text-white sm:px-6 sm:py-5 lg:flex lg:flex-col lg:justify-between lg:border-b-0 lg:border-e lg:px-8 lg:py-9">
@@ -15,7 +15,7 @@ export const AuthBrandPanel: React.FC = () => {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-stone-950/50"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-stone-950/80 via-stone-950/45 to-stone-950/40"
       />
       <div
         aria-hidden="true"
@@ -41,6 +41,19 @@ export const AuthBrandPanel: React.FC = () => {
           </p>
         </div>
       </div>
+
+      <figure className="relative mt-3.5 border-t border-white/15 pt-3 lg:mt-10 lg:border-t-0 lg:pt-0">
+        <blockquote
+          className={`border-s-2 border-amber-300/80 ps-3.5 text-xs leading-relaxed text-stone-50/95 drop-shadow-sm sm:text-[13px] lg:text-[15px] lg:leading-7 ${
+            isAr ? "font-medium" : "italic"
+          }`}
+        >
+          “{t("auth.bibleVerse")}”
+        </blockquote>
+        <figcaption className="mt-2 ps-3.5 text-[11px] font-semibold tracking-wide text-amber-200/95 sm:text-xs">
+          — {t("auth.bibleVerseRef")}
+        </figcaption>
+      </figure>
     </aside>
   );
 };

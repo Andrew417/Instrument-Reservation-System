@@ -228,9 +228,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
       )}
 
       {/* Admin Console Header Card */}
-      <div className="bg-white border border-stone-200 rounded-2xl shadow-2xs overflow-hidden">
+      <div className="bg-white border border-stone-200 rounded-3xl shadow-xs overflow-hidden">
         {/* Row 1 — title + role + export button */}
-        <div className="px-4 sm:px-5 py-3 flex items-center justify-between gap-3 border-b border-stone-100">
+        <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 bg-stone-900/[0.05] border-b border-stone-300/60">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-amber-800 text-white flex items-center justify-center shrink-0 shadow-2xs">
               <LayoutDashboard className="w-4 h-4" />

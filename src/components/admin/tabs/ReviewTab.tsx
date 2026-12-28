@@ -411,8 +411,8 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
           allOccsSelected
             ? "border-amber-500 bg-amber-50/50 ring-2 ring-amber-400/40 shadow-sm"
             : hasPending
-              ? "border-amber-200/90 bg-white hover:border-amber-400 hover:shadow-xs"
-              : "border-stone-200 bg-white hover:border-stone-300 hover:shadow-xs"
+              ? "border-amber-300/80 bg-amber-50/35 hover:border-amber-400 hover:shadow-xs"
+              : "border-stone-300/60 bg-stone-900/[0.025] hover:bg-white/55 hover:border-stone-300 hover:shadow-xs"
         }`}
         onClick={
           isSelectionMode
@@ -725,8 +725,8 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
           isSelected
             ? "border-amber-500 bg-amber-50/50 ring-2 ring-amber-400/40 shadow-sm"
             : isPending
-              ? "border-amber-200/90 bg-white hover:border-amber-400 hover:shadow-xs"
-              : "border-stone-200 bg-white hover:border-stone-300 hover:shadow-xs"
+              ? "border-amber-300/80 bg-amber-50/35 hover:border-amber-400 hover:shadow-xs"
+              : "border-stone-300/60 bg-stone-900/[0.025] hover:bg-white/55 hover:border-stone-300 hover:shadow-xs"
         }`}
       >
         <div className="p-3.5 sm:p-4 flex items-start gap-3">
@@ -957,7 +957,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
     }`;
 
   return (
-    <div className="bg-white border border-stone-200 rounded-2xl p-5 shadow-2xs space-y-4">
+    <div className="bg-white border border-stone-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
       <div className="flex items-center justify-between gap-2 border-b border-stone-100 pb-3">
         <div className="flex items-center gap-2 overflow-x-auto -mx-1 px-1">
           <button

@@ -343,7 +343,7 @@ export const QuickRebookCard: React.FC<QuickRebookCardProps> = ({
   return (
     <div
       id="quick-rebook-routine-card"
-      className="rounded-2xl bg-white border border-amber-200 shadow-2xs overflow-hidden transition-all hover:border-amber-300"
+      className="rounded-3xl bg-white border border-amber-200 shadow-xs overflow-hidden transition-all hover:border-amber-300"
     >
       <div
         role="button"

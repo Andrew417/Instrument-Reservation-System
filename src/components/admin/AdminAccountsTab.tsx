@@ -50,8 +50,8 @@ export const AdminAccountsTab: React.FC<AdminAccountsTabProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className="bg-white border border-stone-200 rounded-2xl p-5 shadow-2xs space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-4">
+    <div className="bg-white border border-stone-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-300/60 pb-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-bold text-stone-900 text-sm whitespace-nowrap">
@@ -82,10 +82,10 @@ export const AdminAccountsTab: React.FC<AdminAccountsTabProps> = ({
           <div className="text-xs">{t("admin.adminAccounts.loading")}</div>
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-2xl border border-stone-300/60">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-stone-200 bg-stone-50/80 text-[11px] font-bold text-stone-600">
+              <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
                 <th className="py-2.5 px-3">
                   {t("admin.adminAccounts.colAdministrator")}
                 </th>

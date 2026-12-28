@@ -122,6 +122,7 @@
 .glass-app main > .bg-white,
 .glass-app main > div > .bg-white,
 .glass-app main > div > div > .bg-white,
+.glass-app main > div > div > div > .bg-white,
 .glass-app aside.bg-white,
 .glass-app header.bg-white {
   backdrop-filter: blur(20px) saturate(170%);

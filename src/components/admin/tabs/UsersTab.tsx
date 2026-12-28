@@ -104,7 +104,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
   );
 
   return (
-    <div className="bg-white border border-stone-200 rounded-2xl p-3.5 sm:p-5 shadow-2xs space-y-4">
+    <div className="bg-white border border-stone-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
       <div className="flex flex-col gap-2 pb-3">
         <div className="min-w-0">
           <h2 className="font-bold text-stone-900 text-sm whitespace-nowrap">
@@ -148,10 +148,10 @@ export const UsersTab: React.FC<UsersTabProps> = ({
           label={t("admin.users.loading") || "Loading users..."}
         />
       ) : (
-        <div className="overflow-x-auto -mx-3.5 px-3.5 sm:mx-0 sm:px-0">
+        <div className="overflow-x-auto rounded-2xl border border-stone-300/60">
           <table className="w-full text-left text-xs border-collapse min-w-[680px]">
             <thead>
-              <tr className="border-b border-stone-200 bg-stone-50/80 text-[11px] font-bold text-stone-600">
+              <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
                 <th className="py-2.5 px-2.5 whitespace-nowrap w-[180px]">
                   {t("admin.users.colMember")}
                 </th>

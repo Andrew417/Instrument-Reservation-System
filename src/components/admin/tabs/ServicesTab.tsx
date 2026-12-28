@@ -189,9 +189,9 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
   };
 
   return (
-    <div className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
+    <div className="bg-white border border-stone-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-stone-100 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-stone-300/60 pb-4">
         <div>
           <h2 className="text-base font-bold text-stone-900">
             {t("admin.services.title", { defaultValue: "Services Management" })}
@@ -239,7 +239,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
         </div>
 
         {/* Status filter pills */}
-        <div className="flex p-1 bg-stone-100 rounded-xl text-xs font-semibold gap-1 self-start sm:self-auto shrink-0">
+        <div className="flex p-1 bg-stone-900/[0.06] border border-stone-300/50 rounded-2xl text-xs font-semibold gap-1 self-start sm:self-auto shrink-0">
           <button
             type="button"
             onClick={() => setStatusFilter("all")}
@@ -295,10 +295,10 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
           }
         />
       ) : (
-        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+        <div className="overflow-x-auto rounded-2xl border border-stone-300/60">
           <table className="w-full text-left text-xs border-collapse min-w-[600px]">
             <thead>
-              <tr className="border-b border-stone-200 bg-stone-50/80 text-[11px] font-bold text-stone-600">
+              <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
                 <th className="py-2.5 px-3">{t("admin.services.colName", { defaultValue: "Service Name" })}</th>
                 <th className="py-2.5 px-3">{t("admin.services.colStatus", { defaultValue: "Status" })}</th>
                 <th className="py-2.5 px-3">{t("admin.services.colMembers", { defaultValue: "Assigned Members" })}</th>

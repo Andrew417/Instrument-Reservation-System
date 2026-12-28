@@ -664,7 +664,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
               return (
                 <div
                   key={res.id}
-                  className="bg-white rounded-2xl border border-stone-200 shadow-2xs hover:shadow-xs transition overflow-hidden"
+                  className="bg-white rounded-3xl border border-stone-200 shadow-xs hover:shadow-sm transition overflow-hidden"
                 >
                   {/* Top row: card body (clickable to open details) */}
                   <div
@@ -939,7 +939,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
             return (
               <div
                 key={sg.seriesId}
-                className="bg-white rounded-2xl border border-stone-200 shadow-2xs hover:shadow-xs transition overflow-hidden"
+                className="bg-white rounded-3xl border border-stone-200 shadow-xs hover:shadow-sm transition overflow-hidden"
               >
                 {/* ── Header body — mirrors single card ── */}
                 <div
@@ -1220,7 +1220,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                           </div>
                         )}
 
-                        <div className="border border-stone-200 rounded-2xl overflow-hidden divide-y divide-stone-100 bg-white">
+                        <div className="border border-stone-300/60 rounded-2xl overflow-hidden divide-y divide-stone-200/60 bg-stone-900/[0.025]">
                           {sg.occurrences.map((occ, occIdx) => {
                             const occStart = new Date(
                               occ.start_time || occ.startTime,

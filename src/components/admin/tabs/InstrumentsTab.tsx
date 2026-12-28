@@ -187,12 +187,12 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
   ).length;
 
   return (
-    <div className="bg-white border border-stone-200 rounded-2xl p-3 sm:p-4 shadow-2xs space-y-3">
+    <div className="bg-white border border-stone-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-stone-100 pb-3 flex-wrap">
+      <div className="flex items-center justify-between gap-2 border-b border-stone-300/60 pb-3 flex-wrap">
         {/* Sub-tab switcher (left) */}
         <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 bg-stone-100 p-1 rounded-2xl border border-stone-200">
+          <div className="flex items-center gap-1 bg-stone-900/[0.06] p-1 rounded-2xl border border-stone-300/50">
             <button
               type="button"
               onClick={() => setInventorySubTab("instruments")}
@@ -302,10 +302,10 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                 return (
                   <div
                     key={inst.id}
-                    className={`p-3 rounded-xl border transition shadow-2xs flex flex-col justify-between ${
+                    className={`p-3.5 rounded-2xl border transition flex flex-col justify-between ${
                       isDecommissioned
-                        ? "bg-stone-50/60 border-stone-200 opacity-60"
-                        : "bg-white border-stone-200 hover:border-amber-300"
+                        ? "bg-stone-900/[0.02] border-stone-200 opacity-60"
+                        : "bg-stone-900/[0.025] border-stone-300/60 hover:bg-white/60 hover:border-amber-400/80 hover:shadow-xs"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2 flex-wrap">

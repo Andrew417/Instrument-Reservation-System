@@ -2136,6 +2136,8 @@
   "auth": {
     "appName": "St. Mark Music & Instruments",
     "appSubtitle": "Reserve instruments for church use",
+    "bibleVerse": "...but be filled with the Spirit, speaking to one another in psalms and hymns and spiritual songs, singing and making melody in your heart to the Lord.",
+    "bibleVerseRef": "Ephesians 5:18–19",
     "signIn": "Sign In",
     "createAccount": "Create an Account",
     "newRegistration": "New Registration",

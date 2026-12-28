@@ -89,7 +89,7 @@ export const HardLimitsTab: React.FC<HardLimitsTabProps> = ({
   };
 
   return (
-    <div className="bg-white border border-stone-200 rounded-2xl p-5 shadow-2xs space-y-4">
+    <div className="bg-white border border-stone-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
       <div className="border-b border-stone-100 pb-3">
         <h2 className="font-bold text-stone-900 text-sm">
           {t("admin.hardLimits.title")}

@@ -101,17 +101,17 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           const yyyy = d.getFullYear();
           const dayLabel = `${weekday} - ${dd}/${mm}/${yyyy}`;
           return (
-            <div key={dayKey} className="space-y-2">
-              <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-xs py-1.5 flex items-center gap-2.5">
+            <div key={dayKey} className="space-y-2.5">
+              <div className="sticky top-2 z-10 px-3 py-2 rounded-2xl bg-stone-200/75 backdrop-blur-md border border-stone-300/70 flex items-center gap-2.5">
                 <CalendarDays className="w-3.5 h-3.5 text-amber-800 shrink-0" />
-                <span className="text-xs font-extrabold text-amber-950 tracking-wide whitespace-nowrap">
+                <span className="text-xs font-extrabold text-stone-900 tracking-wide whitespace-nowrap tabular-nums">
                   {dayLabel}
                 </span>
-                <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 shrink-0">
-                  {dayRows.length}
+                <span className="text-[11px] font-semibold text-amber-900 tabular-nums shrink-0">
+                  · {dayRows.length}
                 </span>
                 <span
-                  className="flex-1 h-0.5 rounded-full bg-amber-700"
+                  className="flex-1 h-px bg-stone-400/35"
                   aria-hidden="true"
                 />
               </div>
@@ -136,9 +136,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                           }
                         : undefined
                     }
-                    className={`flex items-center justify-between gap-3 p-3 rounded-xl border border-stone-200 bg-stone-50/50 transition ${
+                    className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-stone-200/90 bg-stone-900/[0.025] transition ${
                       onOpenReservationDetail
-                        ? "cursor-pointer hover:border-amber-400 hover:bg-amber-50/40 hover:shadow-xs active:scale-[0.995] focus:outline-none focus:ring-2 focus:ring-amber-600/30"
+                        ? "cursor-pointer hover:border-amber-400/80 hover:bg-amber-50/55 hover:shadow-xs active:scale-[0.995] focus:outline-none focus:ring-2 focus:ring-amber-600/30"
                         : ""
                     }`}
                   >
@@ -189,9 +189,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   return (
     <div>
       {/* Schedule Card with Today / Upcoming / Past tabs */}
-      <div className="bg-white border border-stone-200 rounded-2xl p-5 shadow-2xs space-y-4">
-        <div className="flex items-center justify-between gap-2 border-b border-stone-100 pb-3 flex-wrap">
-          <div className="flex items-center gap-1.5 bg-stone-100 p-1 rounded-2xl border border-stone-200">
+      <div className="bg-white border border-stone-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
+        <div className="flex items-center justify-between gap-2 border-b border-stone-300/60 pb-3.5 flex-wrap">
+          <div className="flex items-center gap-1 bg-stone-900/[0.06] p-1 rounded-2xl border border-stone-300/50">
             <button
               type="button"
               id="dashboard-subtab-today"
@@ -258,7 +258,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   fetchUpcomingReservations();
                 else fetchPastReservations();
               }}
-              className="shrink-0 p-2 rounded-xl bg-stone-50 hover:bg-stone-100 text-stone-600 border border-stone-200 transition cursor-pointer"
+              className="shrink-0 p-2 rounded-xl bg-stone-900/[0.04] hover:bg-stone-900/[0.08] text-stone-700 border border-stone-300/60 transition cursor-pointer"
               title={t("admin.dashboard.refreshTooltip")}
             >
               <RefreshCw className="w-4 h-4" />
@@ -324,9 +324,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                             }
                           : undefined
                       }
-                      className={`flex items-center justify-between gap-3 p-3 rounded-xl border border-stone-200 bg-stone-50/50 transition ${
+                      className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-stone-200/90 bg-stone-900/[0.025] transition ${
                         onOpenReservationDetail
-                          ? "cursor-pointer hover:border-amber-400 hover:bg-amber-50/40 hover:shadow-xs active:scale-[0.995] focus:outline-none focus:ring-2 focus:ring-amber-600/30"
+                          ? "cursor-pointer hover:border-amber-400/80 hover:bg-amber-50/55 hover:shadow-xs active:scale-[0.995] focus:outline-none focus:ring-2 focus:ring-amber-600/30"
                           : ""
                       }`}
                     >
