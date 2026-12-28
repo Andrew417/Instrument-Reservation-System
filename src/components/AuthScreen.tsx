@@ -1,6 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut as firebaseSignOut,
+} from "firebase/auth";
 import { useAuth } from "../contexts/AuthContext.tsx";
+import { auth } from "../lib/firebase.ts";
 import {
   Lock,
   Mail,
@@ -21,12 +27,25 @@ import {
   Globe,
 } from "lucide-react";
 
+function getFirebaseAuthErrorCode(error: unknown): string {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    typeof error.code === "string"
+  ) {
+    return error.code;
+  }
+  return "";
+}
+
 export const AuthScreen: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isAr = i18n.language === "ar";
 
   const {
     loginWithEmail,
+    loginWithGoogle,
     registerWithEmail,
     error,
     clearError,
@@ -40,6 +59,11 @@ export const AuthScreen: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [pendingGoogleIdToken, setPendingGoogleIdToken] = useState<string | null>(
+    null,
+  );
+  const [googleProfileEmail, setGoogleProfileEmail] = useState("");
+  const [googleError, setGoogleError] = useState<string | null>(null);
 
   // Forgot Password Modal State
   const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false);
@@ -109,6 +133,91 @@ export const AuthScreen: React.FC = () => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleGoogleSignIn = async () => {
+    if (submitting || isLocked) return;
+    setSubmitting(true);
+    setGoogleError(null);
+    clearError();
+    setRegistrationNotice(null);
+    try {
+      const credential = await signInWithPopup(auth, new GoogleAuthProvider());
+      const idToken = await credential.user.getIdToken();
+      const result = await loginWithGoogle(idToken);
+      if (result && result.profileRequired) {
+        setPendingGoogleIdToken(idToken);
+        setGoogleProfileEmail(result.email || credential.user.email || "");
+        setName(result.suggestedName || credential.user.displayName || "");
+        setPhoneNumber("");
+      } else if (result && result.pendingApproval) {
+        setRegistrationNotice(t("auth.googlePendingNotice"));
+        setMode("login");
+      }
+    } catch (err) {
+      const errorCode = getFirebaseAuthErrorCode(err);
+      console.error("Google sign-in failed:", errorCode || "unknown error");
+      if (
+        errorCode === "auth/popup-closed-by-user" ||
+        errorCode === "auth/cancelled-popup-request"
+      ) {
+        return;
+      }
+
+      switch (errorCode) {
+        case "auth/operation-not-allowed":
+          setGoogleError(t("auth.googleProviderDisabled"));
+          break;
+        case "auth/unauthorized-domain":
+          setGoogleError(t("auth.googleDomainNotAuthorized"));
+          break;
+        case "auth/invalid-api-key":
+        case "auth/configuration-not-found":
+          setGoogleError(t("auth.googleConfigInvalid"));
+          break;
+        case "auth/popup-blocked":
+          setGoogleError(t("auth.googlePopupBlocked"));
+          break;
+        case "auth/network-request-failed":
+          setGoogleError(t("auth.googleNetworkError"));
+          break;
+        default:
+          setGoogleError(
+            errorCode
+              ? t("auth.googleSignInErrorWithCode", { code: errorCode })
+              : t("auth.googleSignInError"),
+          );
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleGoogleProfileSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingGoogleIdToken || submitting) return;
+    setSubmitting(true);
+    setGoogleError(null);
+    const result = await loginWithGoogle(
+      pendingGoogleIdToken,
+      name,
+      phoneNumber,
+    );
+    if (result && result.pendingApproval) {
+      setRegistrationNotice(t("auth.googlePendingNotice"));
+      setPendingGoogleIdToken(null);
+      setMode("login");
+    }
+    setSubmitting(false);
+  };
+
+  const cancelGoogleProfile = async () => {
+    setPendingGoogleIdToken(null);
+    setGoogleProfileEmail("");
+    setGoogleError(null);
+    setName("");
+    setPhoneNumber("");
+    await firebaseSignOut(auth);
   };
 
   const openForgotPassword = () => {
@@ -336,6 +445,7 @@ export const AuthScreen: React.FC = () => {
           <button
             id="tab-btn-login"
             type="button"
+            disabled={Boolean(pendingGoogleIdToken)}
             onClick={() => {
               clearError();
               setMode("login");
@@ -351,6 +461,7 @@ export const AuthScreen: React.FC = () => {
           <button
             id="tab-btn-register"
             type="button"
+            disabled={Boolean(pendingGoogleIdToken)}
             onClick={() => {
               clearError();
               setRegistrationNotice(null);
@@ -411,18 +522,115 @@ export const AuthScreen: React.FC = () => {
         )}
 
         {/* Failed Attempt / Error Banner */}
-        {error && !isLocked && (
+        {(error || googleError) && !isLocked && (
           <div
             id="auth-error-banner"
             className="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-start gap-2.5"
           >
             <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-            <div className="flex-1 leading-relaxed font-medium">{error}</div>
+            <div className="flex-1 leading-relaxed font-medium">
+              {error || googleError}
+            </div>
           </div>
         )}
 
         {/* Auth Form */}
-        <form id="auth-form" onSubmit={handleSubmit} className="space-y-4">
+        {pendingGoogleIdToken ? (
+          <form
+            id="google-profile-form"
+            onSubmit={handleGoogleProfileSubmit}
+            className="space-y-4"
+          >
+            <p className="text-sm text-stone-600 leading-relaxed">
+              {t("auth.googleProfileDesc")}
+            </p>
+            <p className="text-xs text-stone-500 break-all">
+              {t("auth.googleAccountEmail", { email: googleProfileEmail })}
+            </p>
+            <div>
+              <label
+                htmlFor="google-profile-name"
+                className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1.5"
+              >
+                {t("auth.fullName")}
+              </label>
+              <div className="relative">
+                <div
+                  className={`absolute inset-y-0 ${
+                    isAr ? "right-0 pr-3.5" : "left-0 pl-3.5"
+                  } flex items-center pointer-events-none text-stone-400`}
+                >
+                  <User className="w-4 h-4" />
+                </div>
+                <input
+                  id="google-profile-name"
+                  type="text"
+                  autoComplete="name"
+                  required
+                  placeholder={t("auth.fullNamePlaceholder")}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className={`w-full ${
+                    isAr ? "pr-10 pl-3.5" : "pl-10 pr-3.5"
+                  } py-3 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-600/30 focus:border-amber-700 transition`}
+                />
+              </div>
+            </div>
+            <div>
+              <label
+                htmlFor="google-profile-phone"
+                className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1.5"
+              >
+                {t("auth.phoneNumber")}
+              </label>
+              <div className="relative">
+                <div
+                  className={`absolute inset-y-0 ${
+                    isAr ? "right-0 pr-3.5" : "left-0 pl-3.5"
+                  } flex items-center pointer-events-none text-stone-400`}
+                >
+                  <Phone className="w-4 h-4" />
+                </div>
+                <input
+                  id="google-profile-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  required
+                  placeholder={t("auth.phonePlaceholder")}
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  className={`w-full ${
+                    isAr ? "pr-10 pl-3.5" : "pl-10 pr-3.5"
+                  } py-3 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-600/30 focus:border-amber-700 transition`}
+                />
+              </div>
+              <p className="text-[11px] text-stone-500 mt-1.5">
+                {t("auth.phoneHelp")}
+              </p>
+            </div>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full py-3 px-4 bg-amber-800 hover:bg-amber-900 text-white disabled:opacity-50 disabled:cursor-not-allowed font-semibold text-sm rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              {submitting ? (
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : (
+                t("auth.googleCompleteProfile")
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={cancelGoogleProfile}
+              disabled={submitting}
+              className="w-full py-2 text-sm font-semibold text-stone-600 hover:text-stone-900 disabled:opacity-50 cursor-pointer"
+            >
+              {t("common.cancel")}
+            </button>
+          </form>
+        ) : (
+          <>
+            <form id="auth-form" onSubmit={handleSubmit} className="space-y-4">
           {mode === "register" && (
             <div>
               <label
@@ -612,7 +820,32 @@ export const AuthScreen: React.FC = () => {
               </>
             )}
           </button>
-        </form>
+            </form>
+            <div className="flex items-center gap-3 my-5 text-xs text-stone-400">
+              <span className="h-px flex-1 bg-stone-200" />
+              <span>{t("auth.orContinueWith")}</span>
+              <span className="h-px flex-1 bg-stone-200" />
+            </div>
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              disabled={submitting || isLocked}
+              className="w-full min-h-11 flex items-center justify-center gap-3 px-4 py-3 bg-white border border-stone-300 rounded-xl text-stone-800 text-sm font-semibold hover:bg-stone-50 active:bg-stone-100 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
+            >
+              {submitting ? (
+                <div className="w-4 h-4 border-2 border-stone-300 border-t-stone-700 rounded-full animate-spin" />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="text-lg font-bold leading-none text-blue-600"
+                >
+                  G
+                </span>
+              )}
+              {t("auth.continueWithGoogle")}
+            </button>
+          </>
+        )}
 
         {/* Security Policy Footer */}
         <div className="mt-6 pt-4 border-t border-stone-200/70 flex items-center justify-center gap-2 text-stone-500 text-xs">

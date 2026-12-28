@@ -41,6 +41,20 @@ interface AuthContextType {
   lockRemainingSeconds: number;
   login: (email: string, password: string) => Promise<void>;
   loginWithEmail: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: (
+    idToken: string,
+    name?: string,
+    phoneNumber?: string,
+  ) => Promise<
+    | {
+        profileRequired?: boolean;
+        email?: string;
+        suggestedName?: string;
+        pendingApproval?: boolean;
+        message?: string;
+      }
+    | void
+  >;
   loginWithPhone: (phoneOrEmail: string, password: string) => Promise<void>;
   register: (
     name: string,
@@ -228,6 +242,53 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
     return loginWithEmail(phoneOrEmail, password);
   };
 
+  const loginWithGoogle = async (
+    idToken: string,
+    name?: string,
+    phoneNumber?: string,
+  ) => {
+    setError(null);
+    try {
+      const res = await fetch("/api/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken, name, phoneNumber }),
+      });
+      const data = await res.json();
+
+      if (data.profileRequired) {
+        return {
+          profileRequired: true,
+          email: data.email,
+          suggestedName: data.suggestedName,
+        };
+      }
+
+      if (!res.ok || !data.success) {
+        setError(data.error || "Unable to sign in with Google.");
+        return;
+      }
+
+      if (data.pendingApproval) {
+        return {
+          pendingApproval: true,
+          message: data.message,
+        };
+      }
+
+      if (data.token && data.profile) {
+        setSessionToken(data.token);
+        setProfile(data.profile);
+        sessionStorage.setItem(SESSION_TOKEN_KEY, data.token);
+        sessionStorage.setItem(USER_PROFILE_KEY, JSON.stringify(data.profile));
+        resyncPushSubscriptionOnLogin(data.token).catch(() => {});
+      }
+    } catch (err: any) {
+      console.error("Google sign-in error:", err);
+      setError(err?.message || "Unable to sign in with Google.");
+    }
+  };
+
   const registerWithEmail = async (
     name: string,
     rawEmail: string,
@@ -376,6 +437,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
         lockRemainingSeconds,
         login: loginWithEmail,
         loginWithEmail,
+        loginWithGoogle,
         loginWithPhone,
         register: registerWithEmail,
         registerWithEmail,

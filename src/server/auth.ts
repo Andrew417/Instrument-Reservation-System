@@ -26,6 +26,8 @@ import {
 import { sendSafeErrorResponse } from "./error-response.js";
 import { getNotificationSettings } from "../services/reservation-logic.js";
 import { sendPushToAdmins } from "../lib/push-service.js";
+import { getApps, initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
 
 const router = Router();
 
@@ -36,6 +38,76 @@ const MAX_OTP_VERIFY_ATTEMPTS = 5;
 const OTP_LOCKOUT_MS = 15 * 60 * 1000;
 const MAX_OTP_REQUESTS_PER_HOUR = 3;
 const OTP_REQUEST_WINDOW_MS = 60 * 60 * 1000;
+
+async function notifyPendingMemberRegistration(
+  newUser: typeof users.$inferSelect,
+): Promise<void> {
+  const notifSettings = await getNotificationSettings();
+  if (!notifSettings.muteAccountApprovalEmails) {
+    await sendSuperAdminNotificationEmail(
+      "New Member Registration Pending Approval - St. Mark Musicians",
+      "New Member Registration",
+      "A new member has registered and is awaiting admin approval.",
+      [
+        { label: "Name:", value: newUser.name },
+        { label: "Email:", value: newUser.email },
+        { label: "Phone:", value: newUser.phoneNumber },
+        {
+          label: "Registered:",
+          value: new Date(newUser.createdAt).toLocaleString("en-US", {
+            dateStyle: "medium",
+            timeStyle: "short",
+          }),
+        },
+      ],
+    ).catch(() => {});
+  }
+
+  const allAdmins = await db
+    .select({ id: admins.id })
+    .from(admins)
+    .where(ne(admins.role, "room_servant"));
+  for (const adm of allAdmins) {
+    await db
+      .insert(notifications)
+      .values({
+        adminId: adm.id,
+        type: "account_approval_submitted",
+        message: JSON.stringify({
+          key: "notifications.msgAccountApproval",
+          params: { name: newUser.name, userId: newUser.id },
+        }),
+      })
+      .catch(() => {});
+  }
+
+  sendPushToAdmins(
+    {
+      titleAr: "عضو جديد بانتظار الموافقة",
+      titleEn: "New Member Awaiting Approval",
+      bodyAr: `سجّل ${newUser.name} حسابه وينتظر مراجعتك للموافقة عليه.`,
+      bodyEn: `${newUser.name} registered and is awaiting your approval.`,
+      tag: "admin-new-registrations",
+      url: "/?adminTab=approvals",
+      data: { action: "approvals", userId: newUser.id },
+    },
+    "new_registrations",
+  ).catch((error) =>
+    console.warn("[Push new member registration error]:", error.message),
+  );
+}
+
+function getGoogleAuth() {
+  const projectId =
+    process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID;
+  if (!projectId) {
+    throw new Error("Firebase project ID is not configured");
+  }
+
+  const existingApp = getApps().find((app) => app.name === "google-auth");
+  const app = existingApp || initializeApp({ projectId }, "google-auth");
+  return getAuth(app);
+}
 
 // Helper to hash passwords / tokens with bcrypt
 async function hashPassword(plainText: string): Promise<string> {
@@ -288,6 +360,170 @@ router.post("/register", async (req: Request, res: Response): Promise<void> => {
     sendSafeErrorResponse(res, "Error during registration:", error);
   }
 });
+
+router.post(
+  "/google",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { idToken, name, phoneNumber } = req.body;
+      if (typeof idToken !== "string" || !idToken) {
+        res
+          .status(400)
+          .json({ success: false, error: "Google token is required." });
+        return;
+      }
+
+      const projectId =
+        process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID;
+      if (!projectId) {
+        res.status(503).json({
+          success: false,
+          error: "Google sign-in is not configured on this server.",
+        });
+        return;
+      }
+
+      let decodedToken;
+      try {
+        decodedToken = await getGoogleAuth().verifyIdToken(idToken);
+      } catch {
+        res.status(401).json({
+          success: false,
+          error: "Unable to verify your Google account. Please try again.",
+        });
+        return;
+      }
+
+      const normalizedEmail = normalizeEmail(decodedToken.email || "");
+      if (
+        decodedToken.firebase?.sign_in_provider !== "google.com" ||
+        decodedToken.email_verified !== true ||
+        !isValidEmail(normalizedEmail)
+      ) {
+        res.status(401).json({
+          success: false,
+          error: "Please continue with a verified Google account.",
+        });
+        return;
+      }
+
+      const [matchedUser] = await db
+        .select()
+        .from(users)
+        .where(eq(users.email, normalizedEmail))
+        .limit(1);
+
+      if (matchedUser) {
+        if (matchedUser.approvalStatus === "pending") {
+          res.status(403).json({
+            success: false,
+            error: "Your account is awaiting admin approval.",
+            approvalStatus: "pending",
+          });
+          return;
+        }
+        if (matchedUser.approvalStatus === "rejected") {
+          res.status(403).json({
+            success: false,
+            error:
+              "Your account registration was not approved. Please contact church administration.",
+            approvalStatus: "rejected",
+          });
+          return;
+        }
+        if (!matchedUser.isActive) {
+          res.status(403).json({
+            success: false,
+            error:
+              "Your church member account has been deactivated. Please contact church administration.",
+          });
+          return;
+        }
+
+        const { token, session } = await createSession(matchedUser.id, "user");
+        res.json({ success: true, token, profile: session.user });
+        return;
+      }
+
+      const [matchedAdmin] = await db
+        .select({ id: admins.id })
+        .from(admins)
+        .where(eq(admins.email, normalizedEmail))
+        .limit(1);
+      if (matchedAdmin) {
+        res.status(403).json({
+          success: false,
+          error: "Admin accounts must sign in with email and password.",
+        });
+        return;
+      }
+
+      if (typeof name !== "string" || typeof phoneNumber !== "string") {
+        res.json({
+          success: true,
+          profileRequired: true,
+          email: normalizedEmail,
+          suggestedName: decodedToken.name || "",
+        });
+        return;
+      }
+
+      const normalizedName = name.trim();
+      const normalizedPhone = normalizePhoneNumber(phoneNumber);
+      if (!normalizedName) {
+        res
+          .status(400)
+          .json({ success: false, error: "Full name is required." });
+        return;
+      }
+      if (!normalizedPhone || normalizedPhone.length < 8) {
+        res.status(400).json({
+          success: false,
+          error: "Please enter a valid WhatsApp phone number.",
+        });
+        return;
+      }
+
+      const passwordHash = await hashPassword(
+        crypto.randomBytes(32).toString("hex"),
+      );
+      const [newUser] = await db
+        .insert(users)
+        .values({
+          name: normalizedName,
+          email: normalizedEmail,
+          phoneNumber: normalizedPhone,
+          passwordHash,
+          isTrusted: false,
+          isActive: false,
+          approvalStatus: "pending",
+        })
+        .returning();
+
+      await notifyPendingMemberRegistration(newUser);
+      await db
+        .delete(failedLoginAttempts)
+        .where(eq(failedLoginAttempts.email, normalizedEmail));
+
+      res.status(201).json({
+        success: true,
+        pendingApproval: true,
+        message:
+          "Your account is awaiting admin approval. You can sign in with Google once it is approved.",
+      });
+    } catch (error: any) {
+      if (error?.code === "23505") {
+        res.status(409).json({
+          success: false,
+          error:
+            "An account with this email is already registered. Please try signing in again.",
+        });
+        return;
+      }
+      sendSafeErrorResponse(res, "Error during Google sign-in:", error);
+    }
+  },
+);
 
 /**
  * 3. Member & Admin Login

@@ -56,10 +56,23 @@ RESEND_FROM_EMAIL="St. Mark Reservations <onboarding@resend.dev>"
 
 NODE_ENV="development"
 
+# Google sign-in (set these values from Firebase project settings and enable
+# Google as a provider in Firebase Authentication)
+FIREBASE_PROJECT_ID="your-firebase-project-id"
+VITE_FIREBASE_API_KEY="your-firebase-web-api-key"
+VITE_FIREBASE_AUTH_DOMAIN="your-firebase-project.firebaseapp.com"
+VITE_FIREBASE_PROJECT_ID="your-firebase-project-id"
+VITE_FIREBASE_STORAGE_BUCKET="your-firebase-project.firebasestorage.app"
+VITE_FIREBASE_MESSAGING_SENDER_ID="your-sender-id"
+VITE_FIREBASE_APP_ID="your-web-app-id"
+
 # Dev-only flexible time selection (minute precision & off-hours in local dev; default false)
 DEV_FLEXIBLE_TIME="false"
 VITE_DEV_FLEXIBLE_TIME="false"
 ```
+
+In Firebase Console, enable Google under Authentication > Sign-in method and
+add the app's local and production hostnames to Authorized domains.
 
 ---
 
