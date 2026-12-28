@@ -541,10 +541,10 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
   return (
     <div
       id="user-portal-root"
-      className="min-h-screen bg-stone-50 font-sans flex flex-col"
+      className="min-h-screen bg-transparent font-sans flex flex-col relative"
     >
       {/* Top Application Header */}
-      <header className="bg-white border-b border-stone-200 sticky top-0 z-30 shadow-2xs">
+      <header className="glass-chrome border-b sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 lg:gap-1.5">
           <div className="flex items-center gap-3 min-w-0">
             {/* ✅ Admin menu trigger — only in Admin Portal view (mobile) */}
@@ -576,7 +576,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
           </div>
 
           {/* Navigation View Switcher (Screen 2 vs Screen 5 vs Admin) */}
-          <div className="hidden lg:flex items-center bg-stone-100 p-1 rounded-2xl border border-stone-200 shrink-0">
+          <div className="hidden lg:flex items-center bg-stone-100/60 backdrop-blur-md p-1 rounded-2xl border border-white/50 shrink-0">
             <button
               id="nav-btn-calendar"
               type="button"
@@ -713,17 +713,17 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
         </div>
       </header>
 
-      {/* Main Content Area — extra bottom padding on mobile to clear the bottom nav */}
+      {/* Main Content Area — clean floating cards directly over the sanctuary backdrop */}
       <main
-        className={`flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 transition-[padding] duration-200 ${
+        className={`flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 transition-[padding] duration-200 ${
           isAdminOrSuperAdmin && currentView === "admin_portal"
             ? isRTL
               ? isSidebarCollapsed
-                ? "lg:pr-20 lg:pl-0"
-                : "lg:pr-72 lg:pl-0"
+                ? "lg:pr-20 lg:pl-6"
+                : "lg:pr-72 lg:pl-6"
               : isSidebarCollapsed
-                ? "lg:pl-20 lg:pr-0"
-                : "lg:pl-72 lg:pr-0"
+                ? "lg:pl-20 lg:pr-6"
+                : "lg:pl-72 lg:pr-6"
             : ""
         }`}
       >
@@ -1115,7 +1115,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
       {/* ✅ Mobile Bottom Navigation Bar — polished */}
       <nav
         id="mobile-bottom-nav"
-        className={`lg:hidden fixed bottom-0 left-0 right-0 z-[75] bg-white/95 backdrop-blur-md border-t border-stone-200/80 shadow-[0_-4px_20px_rgba(28,25,23,0.06)] pb-[env(safe-area-inset-bottom)] transition-all duration-200 ${
+        className={`lg:hidden fixed bottom-0 left-0 right-0 z-[75] glass-chrome border-t pb-[env(safe-area-inset-bottom)] transition-all duration-200 ${
           isAnyModalActive
             ? "translate-y-full pointer-events-none opacity-0 invisible"
             : "translate-y-0 opacity-100 visible"
@@ -1367,7 +1367,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
           {/* Sidebar panel */}
           <aside
             dir={isRTL ? "rtl" : "ltr"}
-            className={`fixed top-16 z-[80] bg-white border-stone-200 shadow-2xl flex-col h-[calc(100dvh-4rem)] pb-[env(safe-area-inset-bottom)] transition-all duration-200 lg:flex ${
+            className={`fixed top-16 z-[80] glass-chrome flex-col h-[calc(100dvh-4rem)] pb-[env(safe-area-inset-bottom)] transition-all duration-200 lg:flex ${
               isRTL
                 ? "right-0 border-l lg:border-l"
                 : "left-0 border-r lg:border-r"
@@ -1710,7 +1710,23 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
 export default function App() {
   return (
     <AuthProvider>
-      <AppRoot />
+      <div className="relative isolate min-h-[100svh] w-full">
+        {/* Shared fixed full-app background image (safe on iOS Safari & Android) */}
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-0 overflow-hidden pointer-events-none"
+        >
+          <img
+            src="/auth-bg.png"
+            alt=""
+            className="h-full w-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-stone-950/20 via-stone-950/10 to-stone-950/28" />
+        </div>
+        <div className="relative z-10 min-h-[100svh] w-full">
+          <AppRoot />
+        </div>
+      </div>
     </AuthProvider>
   );
 }

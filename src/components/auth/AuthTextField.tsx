@@ -60,7 +60,7 @@ export const AuthTextField: React.FC<AuthTextFieldProps> = ({
           placeholder={placeholder}
           autoComplete={autoComplete}
           onChange={(event) => onChange(event.target.value)}
-          className={`min-h-9 w-full rounded-xl border border-stone-300 bg-stone-50 px-2.5 py-2 text-xs font-medium text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-amber-800 focus:bg-white focus:ring-2 focus:ring-amber-800/20 disabled:cursor-not-allowed disabled:opacity-60 sm:text-[13px] ${
+          className={`min-h-9 w-full rounded-xl border border-stone-900/15 bg-white/70 px-2.5 py-2 text-xs font-medium text-stone-900 outline-none transition placeholder:text-stone-500/80 focus:border-amber-800 focus:bg-white/95 focus:ring-2 focus:ring-amber-800/20 disabled:cursor-not-allowed disabled:opacity-60 sm:text-[13px] ${
             icon ? (rtl ? "pr-10" : "pl-10") : "px-2.5"
           } ${trailing ? (rtl ? "pl-11" : "pr-11") : ""}`}
         />

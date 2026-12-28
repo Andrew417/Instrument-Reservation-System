@@ -79,7 +79,7 @@ export const AuthEmailForm: React.FC<AuthEmailFormProps> = ({
         id="auth-mode-tabs"
         role="tablist"
         aria-label={t("auth.newRegistration")}
-        className="mb-4 grid grid-cols-2 rounded-xl bg-stone-100 p-1"
+        className="mb-4 grid grid-cols-2 rounded-xl border border-stone-900/10 bg-stone-100/65 p-1"
       >
         {(["login", "register"] as const).map((tab) => (
           <button
@@ -91,8 +91,8 @@ export const AuthEmailForm: React.FC<AuthEmailFormProps> = ({
             onClick={() => onModeChange(tab)}
             className={`min-h-9 rounded-lg px-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-800/50 ${
               mode === tab
-                ? "bg-white text-stone-900 shadow-sm"
-                : "text-stone-600 hover:text-stone-900"
+                ? "bg-white/90 text-stone-900 shadow-sm"
+                : "text-stone-700 hover:text-stone-900"
             }`}
           >
             {tab === "login" ? t("auth.signIn") : t("auth.newRegistration")}
@@ -233,7 +233,7 @@ export const AuthEmailForm: React.FC<AuthEmailFormProps> = ({
             type="button"
             onClick={onGoogle}
             disabled={submitting || isLocked}
-            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-2xl border border-stone-300 bg-white px-4 py-2 text-xs font-semibold text-stone-800 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-800/50"
+            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-2xl border border-stone-900/15 bg-white/78 px-4 py-2 text-xs font-semibold text-stone-900 shadow-2xs transition hover:bg-white/95 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-800/50"
           >
             {submitting ? (
               <span

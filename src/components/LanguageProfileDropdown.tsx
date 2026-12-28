@@ -128,13 +128,13 @@ export const LanguageProfileDropdown: React.FC<
         id="profile-dropdown-trigger-btn"
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex items-center gap-0 sm:gap-2 px-1.5 sm:px-2.5 py-1.5 bg-stone-50 hover:bg-stone-100 active:bg-stone-200 border border-stone-200 rounded-xl text-xs shrink-0 transition cursor-pointer select-none"
+        className="flex items-center gap-0 sm:gap-2 px-1.5 sm:px-2.5 py-1.5 bg-white/60 hover:bg-white/82 active:bg-white/92 border border-stone-900/10 rounded-xl text-xs shrink-0 transition cursor-pointer select-none"
         aria-expanded={isOpen}
         aria-haspopup="true"
         title={t("common.profile")}
       >
         <div className="relative shrink-0">
-          <div className="w-6 h-6 rounded-lg bg-amber-100 text-amber-900 font-bold flex items-center justify-center text-xs">
+          <div className="w-6 h-6 rounded-lg bg-amber-100/85 text-amber-900 font-bold flex items-center justify-center text-xs">
             {profile?.name ? profile.name.charAt(0).toUpperCase() : "M"}
           </div>
           <div
@@ -152,12 +152,12 @@ export const LanguageProfileDropdown: React.FC<
             </span>
             <span className="shrink-0">{getRoleBadge()}</span>
           </div>
-          <span className="text-[10px] text-stone-500 truncate max-w-[140px] lg:max-w-[220px] mt-0.5">
+          <span className="text-[10px] text-stone-600 truncate max-w-[140px] lg:max-w-[220px] mt-0.5">
             {profile?.email || profile?.phoneNumber || ""}
           </span>
         </div>
         <ChevronDown
-          className={`hidden sm:block w-3.5 h-3.5 text-stone-500 shrink-0 transition-transform ${
+          className={`hidden sm:block w-3.5 h-3.5 text-stone-600 shrink-0 transition-transform ${
             isOpen ? "rotate-180" : ""
           }`}
         />
@@ -166,7 +166,7 @@ export const LanguageProfileDropdown: React.FC<
       {isOpen && (
         <div
           id="profile-dropdown-menu"
-          className="absolute right-0 rtl:right-auto rtl:left-0 mt-1.5 w-64 max-w-[calc(100vw-1.5rem)] bg-white border border-stone-200 rounded-2xl shadow-xl z-50 py-2 animate-in fade-in zoom-in-95 duration-100 overflow-hidden"
+          className="glass-modal absolute right-0 rtl:right-auto rtl:left-0 mt-1.5 w-64 max-w-[calc(100vw-1.5rem)] border rounded-2xl z-50 py-2 animate-in fade-in zoom-in-95 duration-100 overflow-hidden"
         >
           {/* User Card inside dropdown */}
           <div className="px-4 py-3 border-b border-stone-100 bg-stone-50/70">

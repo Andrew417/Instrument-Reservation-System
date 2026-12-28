@@ -433,7 +433,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ installPrompt }) => {
     <div
       id="auth-screen-container"
       dir={isAr ? "rtl" : "ltr"}
-      className="min-h-[100svh] flex flex-col overflow-x-hidden bg-stone-100 px-3 py-2 font-sans sm:px-5 sm:py-4"
+      className="min-h-[100svh] flex flex-col overflow-x-hidden bg-transparent px-3 py-2 font-sans sm:px-5 sm:py-4"
       style={{
         paddingTop: "max(0.75rem, env(safe-area-inset-top))",
         paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",
@@ -444,7 +444,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ installPrompt }) => {
           <button
             type="button"
             onClick={toggleLanguage}
-            className="flex min-h-9 items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-700 shadow-sm transition hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-800/50"
+            className="glass-chrome flex min-h-9 items-center gap-2 rounded-xl border px-3 text-xs font-semibold text-stone-800 transition hover:bg-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-800/50"
             aria-label={
               isAr
                 ? t("auth.languageSwitchToEnglish")
@@ -465,7 +465,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ installPrompt }) => {
 
         <div
           id="auth-card"
-          className="grid w-full min-w-0 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xl sm:rounded-3xl lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]"
+          className="glass-card grid w-full min-w-0 overflow-hidden rounded-2xl border sm:rounded-3xl lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]"
         >
           <AuthBrandPanel />
           <main className="min-w-0 px-4 py-3.5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">

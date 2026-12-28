@@ -35,9 +35,14 @@
 }
 
 @layer base {
+  html {
+    background-color: #1c1917;
+  }
+
   body {
-    background-color: #fafaf9;
+    background-color: transparent;
     color: #1c1917;
+    min-height: 100svh;
   }
 
   button:focus-visible,
@@ -59,3 +64,198 @@
     outline: none;
   }
 }
+
+/* =====================================================================
+ * Clean Professional Glassmorphism System
+ * Balanced midpoint frosted glass floating directly over the sharp
+ * church sanctuary background (/auth-bg.png).
+ * - Chrome (header, bottom nav, sidebar): 63% frosted glass
+ * - Floating cards: 72% frosted glass with smooth optical blur
+ * - Nested surfaces: clean light tints (no double-blur muddiness)
+ * - Modals & dropdowns: 85% elevated frosted glass
+ * - Auth card: 75% frosted glass | brand side: 45% smoked glass
+ * ===================================================================== */
+
+.glass-chrome {
+  background-color: rgba(255, 255, 255, 0.63);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  border-color: rgba(255, 255, 255, 0.46);
+  box-shadow: 0 4px 24px -4px rgba(12, 10, 9, 0.16);
+}
+
+.glass-card {
+  background-color: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-color: rgba(255, 255, 255, 0.50);
+  box-shadow:
+    0 24px 64px -16px rgba(0, 0, 0, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+.glass-brand-dark {
+  background-color: rgba(16, 12, 10, 0.45);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+.glass-modal {
+  background-color: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border-color: rgba(255, 255, 255, 0.62);
+  box-shadow:
+    0 24px 64px -12px rgba(0, 0, 0, 0.40),
+    inset 0 1px 0 rgba(255, 255, 255, 0.86);
+}
+
+/* Primary floating cards over the sharp photo background */
+.glass-app .bg-white {
+  background-color: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 12px 32px -12px rgba(12, 10, 9, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.70);
+}
+
+/* Top-level cards get smooth optical blur; nested elements stay crisp */
+.glass-app main > .bg-white,
+.glass-app main > div > .bg-white,
+.glass-app main > div > div > .bg-white,
+.glass-app aside.bg-white,
+.glass-app header.bg-white {
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+}
+
+.glass-app .bg-white .bg-white {
+  background-color: rgba(255, 255, 255, 0.76);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Clean, light neutral sub-surfaces inside cards (no murky double-blur) */
+.glass-app .bg-stone-50 {
+  background-color: rgba(248, 246, 243, 0.66);
+}
+
+.glass-app .bg-stone-100 {
+  background-color: rgba(240, 236, 231, 0.62);
+}
+
+.glass-app .bg-stone-200 {
+  background-color: rgba(228, 223, 216, 0.67);
+}
+
+/* Floating tabs bar directly over background gets crisp frost */
+.glass-app main > div > .bg-stone-100 {
+  background-color: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  border-color: rgba(255, 255, 255, 0.40);
+  box-shadow: 0 8px 24px -8px rgba(12, 10, 9, 0.22);
+}
+
+/* Translucent semantic tints */
+.glass-app .bg-amber-50 {
+  background-color: rgba(255, 250, 235, 0.75);
+}
+
+.glass-app .bg-emerald-50 {
+  background-color: rgba(236, 253, 245, 0.75);
+}
+
+.glass-app .bg-red-50 {
+  background-color: rgba(254, 242, 242, 0.78);
+}
+
+.glass-app .bg-blue-50 {
+  background-color: rgba(239, 246, 255, 0.75);
+}
+
+.glass-app .bg-purple-50 {
+  background-color: rgba(253, 243, 250, 0.75);
+}
+
+.glass-app .bg-teal-50 {
+  background-color: rgba(240, 253, 250, 0.75);
+}
+
+/* Keep sticky table/calendar headers legible while scrolling */
+.glass-app .sticky.bg-white,
+.glass-app thead.bg-stone-50,
+.glass-app thead .bg-stone-50,
+.glass-app th.bg-stone-50,
+.glass-app th.bg-white {
+  background-color: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+}
+
+/* Elevated translucent glass for standalone modal dialogs outside ModalShell */
+.glass-app [role="dialog"] > .bg-white,
+.glass-app .fixed.inset-0 > .bg-white {
+  background-color: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border-color: rgba(255, 255, 255, 0.62);
+  box-shadow:
+    0 24px 64px -12px rgba(0, 0, 0, 0.40),
+    inset 0 1px 0 rgba(255, 255, 255, 0.86);
+}
+
+/* Subtle hairline borders preserve sharp UI structure */
+.glass-app .border-stone-100 {
+  border-color: rgba(28, 25, 23, 0.07);
+}
+
+.glass-app .border-stone-200 {
+  border-color: rgba(28, 25, 23, 0.10);
+}
+
+.glass-app .border-stone-300 {
+  border-color: rgba(28, 25, 23, 0.15);
+}
+
+/* Translucent readable form inputs */
+.glass-app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.glass-app select,
+.glass-app textarea {
+  background-color: rgba(255, 255, 255, 0.72);
+  border-color: rgba(28, 25, 23, 0.15);
+}
+
+.glass-app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+.glass-app select:focus,
+.glass-app textarea:focus {
+  background-color: rgba(255, 255, 255, 0.94);
+}
+
+/* Preserve explicit glass tiers over generic utility rules */
+.glass-app .glass-chrome {
+  background-color: rgba(255, 255, 255, 0.63);
+  border-color: rgba(255, 255, 255, 0.46);
+  box-shadow: 0 4px 24px -4px rgba(12, 10, 9, 0.16);
+}
+
+.glass-app .glass-card {
+  background-color: rgba(255, 255, 255, 0.75);
+  border-color: rgba(255, 255, 255, 0.50);
+  box-shadow:
+    0 24px 64px -16px rgba(0, 0, 0, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+.glass-app .glass-modal {
+  background-color: rgba(255, 255, 255, 0.85);
+  border-color: rgba(255, 255, 255, 0.62);
+  box-shadow:
+    0 24px 64px -12px rgba(0, 0, 0, 0.40),
+    inset 0 1px 0 rgba(255, 255, 255, 0.86);
+}
+
+.glass-app .glass-brand-dark {
+  background-color: rgba(16, 12, 10, 0.45);
+}
+

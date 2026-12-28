@@ -305,16 +305,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
       {/* Content Area for active tab */}
       <main className="flex-1 min-w-0 space-y-4">
         {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-[11px]">
-          <span className="font-bold uppercase tracking-wider text-stone-400">
+        <div className="flex items-center gap-2 text-[11px] px-1">
+          <span className="font-bold uppercase tracking-wider text-stone-200/80">
             {admin.isSuperAdmin
               ? t("common.superAdmin")
               : admin.isRoomServant
                 ? t("common.roomServant", { defaultValue: "Room Servant" })
                 : t("common.admin")}
           </span>
-          <span className="text-stone-300">/</span>
-          <span className="font-bold text-stone-700">
+          <span className="text-white/40">/</span>
+          <span className="font-bold text-white drop-shadow-xs">
             {admin.activeTabTitle}
           </span>
         </div>

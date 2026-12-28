@@ -61,16 +61,16 @@ export const ModalShell: React.FC<ModalShellProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      className={`fixed inset-0 ${zIndex} bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto`}
+      className={`fixed inset-0 ${zIndex} bg-stone-950/45 backdrop-blur-sm flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className={`bg-white border border-stone-200 rounded-2xl w-full p-6 space-y-4 shadow-xl animate-in fade-in zoom-in-95 duration-150 ${sizeClass} ${maxHeight || ""} ${className}`}
+        className={`glass-modal border rounded-2xl w-full p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150 ${sizeClass} ${maxHeight || ""} ${className}`}
       >
         {(title || icon || showCloseButton) && (
-          <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+          <div className="flex items-center justify-between border-b border-stone-200/60 pb-3">
             <div className="flex items-center gap-2 min-w-0">
               {icon && <div className="shrink-0">{icon}</div>}
               <div className="min-w-0">
