@@ -7,7 +7,12 @@ import {
   isIOSStandalone,
   getNotificationPermission,
   getCurrentSubscription,
-  subscribeToPush,
+  requestPushSubscription,
+  saveAuthenticatedPushSubscription,
+  savePendingAccountPushSubscription,
+  getPushPromptStatus,
+  markPushPromptHandled,
+  type PushSaveResult,
 } from "../lib/push-client";
 import {
   Bell,
@@ -42,22 +47,38 @@ const KeywordNeutral: React.FC<{ children: React.ReactNode }> = ({
 /* Component                                                          */
 /* ------------------------------------------------------------------ */
 
-type PromptVariant = "inApp" | "ios" | "blocked" | "normal";
+type PromptVariant = "inApp" | "ios" | "blocked" | "unsupported" | "normal";
 
-export const PushNotificationPrompt: React.FC = () => {
+interface PushNotificationPromptProps {
+  autoExpand?: boolean;
+  compact?: boolean;
+  isPendingAccount?: boolean;
+  pendingPushToken?: string | null;
+  onSubscriptionSaved?: () => void;
+}
+
+export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
+  autoExpand = false,
+  compact = false,
+  isPendingAccount = false,
+  pendingPushToken = null,
+  onSubscriptionSaved,
+}) => {
   const { t, i18n } = useTranslation();
   const { isAuthenticated, sessionToken, user } = useAuth();
   const isRTL = i18n.language === "ar";
+  const isPendingMode = isPendingAccount && Boolean(pendingPushToken);
 
   const [isDismissed, setIsDismissed] = useState(false);
   const [permission, setPermission] = useState<
     NotificationPermission | "unsupported"
-  >("default");
+  >(() => getNotificationPermission());
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [showEnabledConfirmation, setShowEnabledConfirmation] = useState(false);
+  const [readyForAccount, setReadyForAccount] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(autoExpand && !compact);
   const dismissTimerRef = useRef<number | null>(null);
 
   const inAppBrowser = isInAppBrowser();
@@ -65,24 +86,54 @@ export const PushNotificationPrompt: React.FC = () => {
   const iosStandalone = isIOSStandalone();
 
   useEffect(() => {
-    if (!isAuthenticated || !sessionToken) return;
-
+    if (getPushPromptStatus() === "dismissed") return;
     const currentPerm = getNotificationPermission();
     setPermission(currentPerm);
+    if (currentPerm !== "granted") return;
 
-    if (currentPerm === "granted") {
-      getCurrentSubscription().then(async (sub) => {
-        setIsSubscribed(Boolean(sub));
-        if (sub) {
-          try {
-            await subscribeToPush(sessionToken, i18n.language);
-          } catch (e) {
-            console.warn("[Push resync on login error]:", e);
-          }
+    getCurrentSubscription().then(async (subscription) => {
+      if (!subscription) return;
+      if (isPendingMode && pendingPushToken) {
+        const result = await savePendingAccountPushSubscription(
+          pendingPushToken,
+          subscription,
+          i18n.language,
+        );
+        if (result.success) {
+          setIsSubscribed(true);
+          markPushPromptHandled("enabled");
+          onSubscriptionSaved?.();
+        } else if (result.errorCode === "subscription_owned") {
+          setErrorMsg(t("pushPrompt.subscriptionOwned"));
+        } else if (result.errorCode === "pending_link_expired") {
+          setErrorMsg(t("pushPrompt.pendingTokenExpired"));
+        } else {
+          setErrorMsg(t("pushPrompt.enableFailed"));
         }
-      });
-    }
-  }, [isAuthenticated, sessionToken, i18n.language]);
+        return;
+      }
+
+      setIsSubscribed(true);
+      if (!isAuthenticated) {
+        markPushPromptHandled("enabled");
+      } else if (sessionToken) {
+        const result = await saveAuthenticatedPushSubscription(
+          sessionToken,
+          subscription,
+          i18n.language,
+        );
+        if (result.success) markPushPromptHandled("enabled");
+      }
+    });
+  }, [
+    i18n.language,
+    isAuthenticated,
+    isPendingMode,
+    onSubscriptionSaved,
+    pendingPushToken,
+    sessionToken,
+    t,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -108,34 +159,96 @@ export const PushNotificationPrompt: React.FC = () => {
     };
   }, [showEnabledConfirmation]);
 
-  if (!isAuthenticated || !sessionToken) return null;
+  if (!isAuthenticated && !autoExpand && !isPendingMode && !compact) return null;
+  if (isAuthenticated && !sessionToken) return null;
+  if (
+    !isPendingMode &&
+    getPushPromptStatus() !== null &&
+    !readyForAccount &&
+    !showEnabledConfirmation
+  ) {
+    return null;
+  }
+  if (isPendingMode && getPushPromptStatus() === "dismissed") return null;
+  if (ios && !iosStandalone && !inAppBrowser) return null;
   if (isDismissed) return null;
 
   const isAdmin = user?.role === "admin" || user?.role === "super_admin";
 
-  const handleDismiss = () => setIsDismissed(true);
+  const handleDismiss = () => {
+    markPushPromptHandled("dismissed");
+    setIsDismissed(true);
+  };
 
   const handleSubscribe = async () => {
-    if (!sessionToken) return;
     setLoading(true);
     setErrorMsg(null);
 
-    const res = await subscribeToPush(sessionToken, i18n.language);
+    const subscriptionResult = await requestPushSubscription();
+    if (!subscriptionResult.success || !subscriptionResult.subscription) {
+      setLoading(false);
+      setPermission(subscriptionResult.permission || getNotificationPermission());
+      setErrorMsg(
+        subscriptionResult.permission === "denied"
+          ? t("pushPrompt.permissionDenied")
+          : t("pushPrompt.enableFailed"),
+      );
+      return;
+    }
+
+    const res: PushSaveResult = isPendingMode && pendingPushToken
+      ? await savePendingAccountPushSubscription(
+          pendingPushToken,
+          subscriptionResult.subscription,
+          i18n.language,
+        )
+      : isAuthenticated && sessionToken
+        ? await saveAuthenticatedPushSubscription(
+            sessionToken,
+            subscriptionResult.subscription,
+            i18n.language,
+          )
+        : { success: true };
     setLoading(false);
 
     if (res.success) {
       setPermission("granted");
-      setIsSubscribed(true);
-      setShowEnabledConfirmation(true);
+      if (isPendingMode) {
+        setIsSubscribed(true);
+        markPushPromptHandled("enabled");
+        onSubscriptionSaved?.();
+      } else if (isAuthenticated) {
+        setIsSubscribed(true);
+        markPushPromptHandled("enabled");
+        setShowEnabledConfirmation(true);
+      } else {
+        markPushPromptHandled("enabled");
+        setReadyForAccount(true);
+      }
     } else {
       setPermission(getNotificationPermission());
-      if (res.permission === "denied") {
-        setErrorMsg(t("pushPrompt.permissionDenied"));
+      if (res.errorCode === "subscription_owned") {
+        setErrorMsg(t("pushPrompt.subscriptionOwned"));
+      } else if (res.errorCode === "pending_link_expired") {
+        setErrorMsg(t("pushPrompt.pendingTokenExpired"));
       } else {
-        setErrorMsg(res.error || t("pushPrompt.enableFailed"));
+        setErrorMsg(t("pushPrompt.enableFailed"));
       }
     }
   };
+
+  if (readyForAccount) {
+    return (
+      <aside
+        dir={isRTL ? "rtl" : "ltr"}
+        className="w-full mb-3 rounded-2xl bg-emerald-50 border border-emerald-300 px-3.5 py-2.5"
+      >
+        <p className="text-xs font-semibold text-emerald-950">
+          {t("pushPrompt.signupReady")}
+        </p>
+      </aside>
+    );
+  }
 
   /* ---- Success confirmation ---- */
   if (showEnabledConfirmation) {
@@ -179,6 +292,8 @@ export const PushNotificationPrompt: React.FC = () => {
       ? "ios"
       : permission === "denied"
         ? "blocked"
+        : permission === "unsupported"
+          ? "unsupported"
         : "normal";
 
   /* ---- Per-variant config ---- */
@@ -223,11 +338,19 @@ export const PushNotificationPrompt: React.FC = () => {
       ],
       tone: "red",
     },
+    unsupported: {
+      Icon: AlertTriangle,
+      title: t("pushPrompt.unsupportedTitle"),
+      desc: t("pushPrompt.unsupportedDesc"),
+      tone: "amber",
+    },
     normal: {
       Icon: Bell,
-      title: isAdmin
-        ? t("pushPrompt.adminPromptTitle")
-        : t("pushPrompt.memberPromptTitle"),
+      title: isPendingMode
+        ? t("pushPrompt.pendingAccountTitle")
+        : isAdmin
+          ? t("pushPrompt.adminPromptTitle")
+          : t("pushPrompt.memberPromptTitle"),
       tone: "amber",
     },
   };
@@ -258,7 +381,9 @@ export const PushNotificationPrompt: React.FC = () => {
   }[cfg.tone];
 
   const hasExpandableContent =
-    variant === "normal" || Boolean(cfg.steps && cfg.steps.length > 0);
+    variant === "normal" ||
+    variant === "unsupported" ||
+    Boolean(cfg.steps && cfg.steps.length > 0);
 
   /* ---- Main card ---- */
   return (
@@ -279,19 +404,19 @@ export const PushNotificationPrompt: React.FC = () => {
             setIsExpanded((p) => !p);
           }
         }}
-        className={`${tone.headerBg} px-3.5 py-2.5 flex items-center justify-between gap-2 transition select-none touch-manipulation ${
+        className={`${tone.headerBg} flex items-center justify-between gap-2 px-3 ${compact ? "py-2" : "py-2.5"} transition select-none touch-manipulation ${
           hasExpandableContent ? "cursor-pointer" : ""
         }`}
         aria-expanded={hasExpandableContent ? isExpanded : undefined}
       >
         <div className="flex items-center gap-2 min-w-0">
           <div
-            className={`w-7 h-7 rounded-lg ${tone.chipBg} ${tone.chipText} flex items-center justify-center shrink-0 shadow-2xs`}
+            className={`${compact ? "h-6 w-6" : "h-7 w-7"} flex shrink-0 items-center justify-center rounded-lg ${tone.chipBg} ${tone.chipText} shadow-2xs`}
           >
-            <cfg.Icon className="w-3.5 h-3.5" />
+            <cfg.Icon className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} />
           </div>
           <span
-            className={`text-xs sm:text-sm font-bold ${tone.titleText} truncate`}
+            className={`${compact ? "text-[11px]" : "text-xs sm:text-sm"} font-bold ${tone.titleText} truncate`}
           >
             {cfg.title}
           </span>
@@ -304,7 +429,7 @@ export const PushNotificationPrompt: React.FC = () => {
               e.stopPropagation();
               handleDismiss();
             }}
-            className={`px-2 py-1 rounded-md text-[11px] font-semibold ${tone.linkText} hover:bg-white/60 transition cursor-pointer touch-manipulation`}
+            className={`rounded-md px-2 py-1 text-[11px] font-semibold ${tone.linkText} hover:bg-white/60 transition cursor-pointer touch-manipulation`}
           >
             {t("pushPrompt.later")}
           </button>
@@ -328,7 +453,11 @@ export const PushNotificationPrompt: React.FC = () => {
         >
           {/* Benefit line — colored keywords for the normal variant */}
           {variant === "normal" ? (
-            isAdmin ? (
+            isPendingMode ? (
+              <p className="text-xs text-stone-600 leading-relaxed">
+                {t("pushPrompt.pendingAccountDesc")}
+              </p>
+            ) : isAdmin ? (
               <p className="text-xs text-stone-600 leading-relaxed">
                 {t("pushPrompt.adminPromptPrefix")}{" "}
                 <KeywordNeutral>
@@ -399,7 +528,7 @@ export const PushNotificationPrompt: React.FC = () => {
                 type="button"
                 onClick={handleSubscribe}
                 disabled={loading}
-                className="w-full h-9 rounded-xl font-bold text-xs bg-amber-800 hover:bg-amber-900 active:bg-amber-950 text-white shadow-2xs transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 active:scale-[0.99] touch-manipulation"
+                className="w-full h-9 rounded-2xl font-bold text-xs bg-amber-800 hover:bg-amber-900 active:bg-amber-950 text-white shadow-2xs transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.99] touch-manipulation"
               >
                 {loading ? (
                   <>

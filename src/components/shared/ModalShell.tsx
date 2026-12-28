@@ -61,7 +61,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      className={`fixed inset-0 ${zIndex} bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto`}
+      className={`fixed inset-0 ${zIndex} bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

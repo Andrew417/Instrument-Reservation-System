@@ -68,6 +68,7 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({
       size="sm"
       zIndex="z-[140]"
       showCloseButton={true}
+      closeButtonAriaLabel={t("auth.close")}
       title={t("installPrompt.title")}
       icon={<Smartphone className="w-5 h-5 text-amber-800" />}
     >
@@ -76,7 +77,7 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({
         <div className="flex items-center gap-3 p-3 rounded-2xl bg-amber-50/70 border border-amber-200/70">
           <img
             src="/logo.png"
-            alt="App Icon"
+            alt={t("auth.appName")}
             className="w-12 h-12 rounded-xl object-cover shadow-xs border border-amber-200 shrink-0"
           />
           <div className="min-w-0">
@@ -96,7 +97,7 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({
               type="button"
               onClick={handleInstall}
               disabled={isInstalling}
-              className="w-full py-2.5 px-4 bg-amber-800 hover:bg-amber-900 active:scale-[0.99] text-white font-bold text-xs sm:text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-sm cursor-pointer touch-manipulation disabled:opacity-60"
+              className="w-full py-2.5 px-4 bg-amber-800 hover:bg-amber-900 active:scale-[0.99] text-white font-bold text-xs sm:text-sm rounded-2xl transition flex items-center justify-center gap-2 shadow-sm cursor-pointer touch-manipulation disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isInstalling ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -108,7 +109,7 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({
             <button
               type="button"
               onClick={handleDismiss}
-              className="w-full py-2 px-3 text-stone-600 hover:text-stone-900 text-xs font-semibold rounded-xl transition cursor-pointer touch-manipulation"
+              className="w-full py-2 px-3 text-stone-600 hover:text-stone-900 text-xs font-semibold rounded-2xl transition cursor-pointer touch-manipulation"
             >
               {t("installPrompt.notNow")}
             </button>

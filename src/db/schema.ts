@@ -547,7 +547,27 @@ export const pushSubscriptions = pgTable("push_subscriptions", {
     .notNull(),
 });
 
-// 16. Admin Push Preferences Table (Per-admin notification category toggles)
+// 16. Short-lived capability tokens for linking pending-account push subscriptions
+export const pendingPushTokens = pgTable(
+  "pending_push_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .references(() => users.id, { onDelete: "cascade" })
+      .notNull(),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique("pending_push_tokens_user_id_key").on(table.userId),
+    unique("pending_push_tokens_token_hash_key").on(table.tokenHash),
+  ],
+);
+
+// 17. Admin Push Preferences Table (Per-admin notification category toggles)
 export const adminPushPreferences = pgTable("admin_push_preferences", {
   id: uuid("id").primaryKey().defaultRandom(),
   adminId: uuid("admin_id")

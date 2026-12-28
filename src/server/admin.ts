@@ -3031,13 +3031,34 @@ router.post(
               approvalStatus: "approved",
               isActive: true,
             })
-            .where(eq(users.id, id))
+            .where(and(eq(users.id, id), eq(users.approvalStatus, "pending")))
             .returning(),
         { label: "Approve user account" },
       );
 
       if (!updated) {
-        res.status(404).json({ success: false, error: "User not found." });
+        const [existing] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, id))
+          .limit(1);
+        if (!existing) {
+          res.status(404).json({ success: false, error: "User not found." });
+          return;
+        }
+        if (existing.approvalStatus === "approved" && existing.isActive) {
+          res.json({
+            success: true,
+            user: existing,
+            alreadyApproved: true,
+            message: `Account for ${existing.name} has already been approved.`,
+          });
+          return;
+        }
+        res.status(409).json({
+          success: false,
+          error: "Only pending accounts can be approved.",
+        });
         return;
       }
 
@@ -3049,6 +3070,24 @@ router.post(
           console.error("Failed to send account approval email:", err),
         );
       }
+
+      safeWaitUntil(
+        sendPushToUser(updated.id, {
+          titleAr: "تمت الموافقة على حسابك",
+          titleEn: "Your Account Was Approved",
+          bodyAr: "تمت الموافقة على حسابك. يمكنك الآن تسجيل الدخول.",
+          bodyEn: "Your account has been approved. You can now sign in.",
+          tag: `account-approved-${updated.id}`,
+          url: "/",
+          data: { type: "account_approved" },
+        }).then(({ failed }) => {
+          if (failed > 0) {
+            console.warn(
+              `Failed to deliver account approval push to user ${updated.id}.`,
+            );
+          }
+        }),
+      );
 
       res.json({
         success: true,

@@ -52,7 +52,8 @@
 │   │   ├── AdminPortal.tsx                   # Admin & Room Servant portal host (header, 6 stat cards, active tab view, bulk bar, modals)
 │   │   ├── AnalyticsTab.tsx                  # Recharts admin analytics (7/30/90/custom date range, KPIs, bar/pie/weekday/hour/heatmap/dailyTrend/topUsers)
 │   │   ├── AssignInstrumentModal.tsx         # Admin modal: candidate assignment & reassignment (Room Stock -> Musician -> Public)
-│   │   ├── AuthScreen.tsx                    # Auth view: Email+Password login, Email+Phone+Password registration, Email OTP reset
+│   │   ├── AuthScreen.tsx                    # Responsive auth host: Email+Password, Google profile completion, pending approval & OTP reset
+│   │   ├── auth/                             # Auth brand panel, shared fields, login/register, Google profile & pending approval views
 │   │   ├── AvailabilityCalendar.tsx          # Master timetable: interactive slots, role-based visibility, out-of-service states, QuickRebookCard host
 │   │   ├── ConditionCheckModal.tsx           # Pre-handover equipment condition inspection (30-min window from start, inspector, status, tags, notes, max 8MB photo)
 │   │   ├── EditReservationModal.tsx          # Member/Admin single & recurring series edit (direct series view, weekday-only shift, completed lock, admin Full Day)
@@ -117,7 +118,9 @@
 │   │   ├── error-response.ts                 # Standardized error classification & JSON response helper
 │   │   ├── instruments.ts                    # /api/instruments: visibility-filtered catalog listings, type settings & availability slots
 │   │   ├── notifications.ts                  # /api/notifications: in-app notification list, mark read, unread counts
-│   │   ├── push.ts                           # /api/push: VAPID public key, subscribe/unsubscribe, test notifications
+│   │   ├── push.ts                           # /api/push: VAPID key, owned subscribe/unsubscribe, pending-account link, test notifications
+│   │   ├── pending-push-token.ts              # Hashed, 30-minute capability tokens scoped to pending accounts
+│   │   ├── push-subscriptions.ts              # Validates push endpoints and prevents cross-account subscription takeover
 │   │   ├── reservations.ts                   # /api/reservations: submit, series, edit, cancel, condition-check, payment-screenshot, confirm-paid, chat, ministry-stats, quick-rebook
 │   │   └── session-manager.ts                # Server-side DB sessions with inactivity sliding-window expiry
 │   │
@@ -205,6 +208,7 @@
 | `payment_settings` | Instapay configuration (1 row) | `instapayNumber`, `instapayLink` |
 | `notification_settings` | Super Admin email mutes (1 row) | `muteAccountApprovalEmails` (bool), `muteReservationRequestEmails` (bool) |
 | `push_subscriptions` | Web Push endpoints | `id`, `userId`, `adminId`, `endpoint`, `p256dh`, `auth`, `userAgent`, `language` |
+| `pending_push_tokens` | Short-lived pending-account push-link capabilities | `id`, `userId` (unique FK), `tokenHash` (unique), `expiresAt`, `createdAt` |
 | `admin_push_preferences` | Per-admin push notification category toggles | `id`, `adminId` (unique), `notifyNewRegistrations`, `notifyNewRequests`, `notifyMemberMessages` |
 | `sessions` | Server-managed auth sessions | `id`, `token`, `userId`, `adminId`, `role` (`user`\|`room_servant`\|`admin`\|`super_admin`), `lastActiveAt`, `expiresAt` |
 | `failed_login_attempts` | Login brute-force lockout tracking | `email` (PK), `consecutiveFailures`, `lockedUntil`, `lastAttemptAt` |
@@ -262,7 +266,7 @@
 13. **⚡ Quick Re-Book:** Analyzes past 90-day booking history for routine day-of-week/time patterns; presents 1-tap confirmation with Cairo date calculation and WhatsApp group sharing.
 14. **🔑 Key-Holder Handover Sheet:** Chronologically sorted list of approved bookings with Day/Week selector, exported to styled XLSX, CSV, Print/PDF, or formatted WhatsApp message using `\u2066` directional Unicode marks for phone numbers.
 15. **💬 In-App Messaging Architecture (`ReservationChatView`):** Two-pane desktop / single-pane mobile layout accessed via the dedicated `Chat` navigation tab (`UserChatView`) or inside `ReservationDetailModal`. Features a decoupled mobile top back button, 48-hour post-event grace period for completed/rejected bookings, quick inquiry chips, auto-expanding composer (`text-sm sm:text-xs`), date-aware timestamps, and read receipts.
-16. **🔔 Multi-Device Web Push, Deep-Linking & PWA Sequence:** Service Worker (`/public/sw.js`) with VAPID keys and click deep-linking (`reservationId`, `tab=chat`, `adminTab`). Sequential onboarding overlay coordinator (`useAppModalSequence`) manages `PolicyExplainerModal` (manual trigger via header button, controlled by `hard_limits.showPolicyExplainerToUsers`, bilingual 6-section guide) → `InstallAppPrompt` → `PushNotificationPrompt`.
+16. **🔔 Multi-Device Web Push, Deep-Linking & PWA Sequence:** Service Worker (`/public/sw.js`) with VAPID keys and click deep-linking (`reservationId`, `tab=chat`, `adminTab`). On the auth page, `useAppModalSequence` presents install before push; push permission is requested only from its Enable action. iOS asks for push only in the installed app. Signup may submit a browser subscription, which is saved only after creating the account. A later opt-in uses a hashed, 30-minute capability token scoped to that pending user; the endpoint never accepts a client-supplied user ID. Subscription endpoints cannot be reassigned to another account. Approval sends email and push only on the pending-to-approved transition, and delivery failures do not fail approval.
 
 ---
 

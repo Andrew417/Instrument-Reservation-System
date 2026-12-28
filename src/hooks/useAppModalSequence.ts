@@ -12,10 +12,8 @@ export interface AppModalSequenceState {
 }
 
 /**
- * Enforces strict sequential popup presentation after user login:
- * 1. PolicyExplainerModal
- * 2. InstallAppPrompt (if applicable and not dismissed)
- * 3. PushNotificationPrompt
+ * Presents the install prompt before push on auth and authenticated screens.
+ * The policy explainer takes priority when the caller has it open.
  *
  * Only one modal or prominent prompt renders at a time. The next prompt only
  * appears after the previous has been resolved (installed, dismissed, or not applicable).

@@ -45,6 +45,8 @@ interface AuthContextType {
     idToken: string,
     name?: string,
     phoneNumber?: string,
+    pushSubscription?: PushSubscriptionJSON,
+    language?: string,
   ) => Promise<
     | {
         profileRequired?: boolean;
@@ -52,6 +54,9 @@ interface AuthContextType {
         suggestedName?: string;
         pendingApproval?: boolean;
         message?: string;
+        pushSubscriptionSaved?: boolean;
+        pendingPushToken?: string | null;
+        pendingPushTokenExpiresAt?: string | null;
       }
     | void
   >;
@@ -61,13 +66,17 @@ interface AuthContextType {
     email: string,
     phone: string,
     password: string,
-  ) => Promise<{ pendingApproval?: boolean; message?: string } | void>;
+    pushSubscription?: PushSubscriptionJSON,
+    language?: string,
+  ) => Promise<PendingRegistrationResult | void>;
   registerWithEmail: (
     name: string,
     email: string,
     phone: string,
     password: string,
-  ) => Promise<{ pendingApproval?: boolean; message?: string } | void>;
+    pushSubscription?: PushSubscriptionJSON,
+    language?: string,
+  ) => Promise<PendingRegistrationResult | void>;
   registerWithPhone: (
     name: string,
     phone: string,
@@ -76,6 +85,14 @@ interface AuthContextType {
   logout: () => Promise<void>;
   clearError: () => void;
   refreshProfile: () => Promise<void>;
+}
+
+interface PendingRegistrationResult {
+  pendingApproval?: boolean;
+  message?: string;
+  pushSubscriptionSaved?: boolean;
+  pendingPushToken?: string | null;
+  pendingPushTokenExpiresAt?: string | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -246,13 +263,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
     idToken: string,
     name?: string,
     phoneNumber?: string,
+    pushSubscription?: PushSubscriptionJSON,
+    language?: string,
   ) => {
     setError(null);
     try {
       const res = await fetch("/api/auth/google", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken, name, phoneNumber }),
+        body: JSON.stringify({
+          idToken,
+          name,
+          phoneNumber,
+          pushSubscription,
+          language,
+        }),
       });
       const data = await res.json();
 
@@ -273,6 +298,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
         return {
           pendingApproval: true,
           message: data.message,
+          pushSubscriptionSaved: data.pushSubscriptionSaved === true,
+          pendingPushToken: data.pendingPushToken || null,
+          pendingPushTokenExpiresAt: data.pendingPushTokenExpiresAt || null,
         };
       }
 
@@ -294,6 +322,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
     rawEmail: string,
     phone: string,
     password: string,
+    pushSubscription?: PushSubscriptionJSON,
+    language?: string,
   ) => {
     setError(null);
     const normalizedEmail = normalizeEmail(rawEmail);
@@ -328,6 +358,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
           email: normalizedEmail,
           phoneNumber: normalizedPhone,
           password,
+          pushSubscription,
+          language,
         }),
       });
 
@@ -342,6 +374,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
         setError(null);
         return {
           pendingApproval: true,
+          pushSubscriptionSaved: data.pushSubscriptionSaved === true,
+          pendingPushToken: data.pendingPushToken || null,
+          pendingPushTokenExpiresAt: data.pendingPushTokenExpiresAt || null,
           message:
             data.message ||
             "Your account is awaiting admin approval before you can log in.",

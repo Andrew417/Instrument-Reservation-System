@@ -1712,7 +1712,7 @@ const AppRoot: React.FC = () => {
   }
 
   if (!firebaseUser) {
-    return <AuthScreen />;
+    return <AuthScreen installPrompt={installPrompt} />;
   }
 
   return <UserPortalMain installPrompt={installPrompt} />;

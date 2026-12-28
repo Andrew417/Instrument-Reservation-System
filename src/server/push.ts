@@ -5,6 +5,14 @@ import { validateSession } from "./session-manager.js";
 import { getVapidPublicKey, isPushConfigured } from "../lib/push-vapid.js";
 import { sendTestPushToSubscription } from "../lib/push-service.js";
 import { sendSafeErrorResponse } from "./error-response.js";
+import {
+  isValidPushSubscription,
+  savePushSubscription,
+} from "./push-subscriptions.js";
+import {
+  consumePendingPushToken,
+  resolvePendingPushToken,
+} from "./pending-push-token.js";
 
 const router = Router();
 
@@ -75,50 +83,97 @@ router.post("/subscribe", async (req: Request, res: Response): Promise<void> => 
     }
 
     const { subscription, language } = req.body;
-    if (!subscription || !subscription.endpoint || !subscription.keys) {
-      res.status(400).json({ success: false, error: "Invalid subscription payload" });
+    if (!isValidPushSubscription(subscription)) {
+      res.status(400).json({
+        success: false,
+        code: "invalid_subscription",
+        error: "Invalid subscription payload",
+      });
       return;
     }
 
-    const { endpoint, keys } = subscription;
-    const { p256dh, auth } = keys;
-
-    if (!p256dh || !auth) {
-      res.status(400).json({ success: false, error: "Missing subscription keys (p256dh, auth)" });
+    const userAgent =
+      typeof req.headers["user-agent"] === "string"
+        ? req.headers["user-agent"]
+        : null;
+    const saved = await savePushSubscription(
+      { userId: account.userId, adminId: account.adminId },
+      subscription,
+      userAgent,
+      language,
+    );
+    if (!saved) {
+      res.status(409).json({
+        success: false,
+        code: "subscription_owned",
+        error: "This device subscription is already linked to another account.",
+      });
       return;
     }
-
-    const userAgent = req.headers["user-agent"] || null;
-    const lang = language === "en" ? "en" : "ar";
-
-    await db.execute(sql`
-      INSERT INTO push_subscriptions (
-        user_id, admin_id, endpoint, p256dh, auth, user_agent, language, updated_at
-      ) VALUES (
-        ${account.userId},
-        ${account.adminId},
-        ${endpoint},
-        ${p256dh},
-        ${auth},
-        ${userAgent},
-        ${lang},
-        NOW()
-      )
-      ON CONFLICT (endpoint) DO UPDATE SET
-        user_id = EXCLUDED.user_id,
-        admin_id = EXCLUDED.admin_id,
-        p256dh = EXCLUDED.p256dh,
-        auth = EXCLUDED.auth,
-        user_agent = EXCLUDED.user_agent,
-        language = EXCLUDED.language,
-        updated_at = NOW()
-    `);
 
     res.json({ success: true, message: "Subscription saved successfully" });
   } catch (err: any) {
     sendSafeErrorResponse(res, "[Push Subscribe Error]:", err);
   }
 });
+
+/**
+ * Links a just-created pending account without creating an authenticated session.
+ */
+router.post(
+  "/subscribe-pending",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith("Bearer ")
+        ? authHeader.substring(7).trim()
+        : "";
+      const userId = token ? await resolvePendingPushToken(token) : null;
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          code: "pending_link_expired",
+          error: "The pending-account link has expired. Please sign up again to enable notifications.",
+        });
+        return;
+      }
+
+      const { subscription, language } = req.body;
+      if (!isValidPushSubscription(subscription)) {
+        res.status(400).json({
+          success: false,
+          code: "invalid_subscription",
+          error: "Invalid subscription payload",
+        });
+        return;
+      }
+
+      const userAgent =
+        typeof req.headers["user-agent"] === "string"
+          ? req.headers["user-agent"]
+          : null;
+      const saved = await savePushSubscription(
+        { userId, adminId: null },
+        subscription,
+        userAgent,
+        language,
+      );
+      if (!saved) {
+        res.status(409).json({
+          success: false,
+          code: "subscription_owned",
+          error: "This device subscription is already linked to another account.",
+        });
+        return;
+      }
+
+      await consumePendingPushToken(token);
+      res.json({ success: true, message: "Subscription saved successfully" });
+    } catch (err: any) {
+      sendSafeErrorResponse(res, "[Pending Push Subscribe Error]:", err);
+    }
+  },
+);
 
 /**
  * 3. POST /api/push/unsubscribe

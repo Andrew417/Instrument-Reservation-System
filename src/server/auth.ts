@@ -28,6 +28,11 @@ import { getNotificationSettings } from "../services/reservation-logic.js";
 import { sendPushToAdmins } from "../lib/push-service.js";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
+import {
+  isValidPushSubscription,
+  savePushSubscription,
+} from "./push-subscriptions.js";
+import { createPendingPushToken } from "./pending-push-token.js";
 
 const router = Router();
 
@@ -38,6 +43,48 @@ const MAX_OTP_VERIFY_ATTEMPTS = 5;
 const OTP_LOCKOUT_MS = 15 * 60 * 1000;
 const MAX_OTP_REQUESTS_PER_HOUR = 3;
 const OTP_REQUEST_WINDOW_MS = 60 * 60 * 1000;
+
+async function saveSignupPushSubscription(
+  userId: string,
+  subscription: unknown,
+  req: Request,
+): Promise<boolean> {
+  if (subscription === undefined || subscription === null) return false;
+  if (!isValidPushSubscription(subscription)) {
+    console.warn("[Signup push] Ignoring invalid browser subscription payload");
+    return false;
+  }
+
+  try {
+    const userAgent =
+      typeof req.headers["user-agent"] === "string"
+        ? req.headers["user-agent"]
+        : null;
+    return await savePushSubscription(
+      { userId, adminId: null },
+      subscription,
+      userAgent,
+      req.body.language,
+    );
+  } catch (error) {
+    console.warn("[Signup push] Could not save browser subscription:", error);
+    return false;
+  }
+}
+
+async function getPendingPushCredentials(
+  userId: string,
+  pushSubscriptionSaved: boolean,
+): Promise<{ token: string | null; expiresAt: string | null }> {
+  if (pushSubscriptionSaved) return { token: null, expiresAt: null };
+  try {
+    const credentials = await createPendingPushToken(userId);
+    return { token: credentials.token, expiresAt: credentials.expiresAt };
+  } catch (error) {
+    console.warn("[Signup push] Could not create pending-account link:", error);
+    return { token: null, expiresAt: null };
+  }
+}
 
 async function notifyPendingMemberRegistration(
   newUser: typeof users.$inferSelect,
@@ -192,7 +239,7 @@ router.post(
  */
 router.post("/register", async (req: Request, res: Response): Promise<void> => {
   try {
-    const { name, email, phoneNumber, password } = req.body;
+    const { name, email, phoneNumber, password, pushSubscription } = req.body;
 
     if (!name || !name.trim()) {
       res.status(400).json({ error: "Full name is required" });
@@ -275,6 +322,16 @@ router.post("/register", async (req: Request, res: Response): Promise<void> => {
       })
       .returning();
 
+    const pushSubscriptionSaved = await saveSignupPushSubscription(
+      newUser.id,
+      pushSubscription,
+      req,
+    );
+    const pendingPush = await getPendingPushCredentials(
+      newUser.id,
+      pushSubscriptionSaved,
+    );
+
     const notifSettings = await getNotificationSettings();
     if (!notifSettings.muteAccountApprovalEmails) {
       await sendSuperAdminNotificationEmail(
@@ -338,6 +395,9 @@ router.post("/register", async (req: Request, res: Response): Promise<void> => {
     res.status(201).json({
       success: true,
       pendingApproval: true,
+      pushSubscriptionSaved,
+      pendingPushToken: pendingPush.token,
+      pendingPushTokenExpiresAt: pendingPush.expiresAt,
       message:
         "Your account is awaiting admin approval. You'll get an email once approved (check spam too) — then sign in with your email and password.",
       user: {
@@ -365,7 +425,7 @@ router.post(
   "/google",
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const { idToken, name, phoneNumber } = req.body;
+      const { idToken, name, phoneNumber, pushSubscription } = req.body;
       if (typeof idToken !== "string" || !idToken) {
         res
           .status(400)
@@ -500,6 +560,16 @@ router.post(
         })
         .returning();
 
+      const pushSubscriptionSaved = await saveSignupPushSubscription(
+        newUser.id,
+        pushSubscription,
+        req,
+      );
+      const pendingPush = await getPendingPushCredentials(
+        newUser.id,
+        pushSubscriptionSaved,
+      );
+
       await notifyPendingMemberRegistration(newUser);
       await db
         .delete(failedLoginAttempts)
@@ -508,6 +578,9 @@ router.post(
       res.status(201).json({
         success: true,
         pendingApproval: true,
+        pushSubscriptionSaved,
+        pendingPushToken: pendingPush.token,
+        pendingPushTokenExpiresAt: pendingPush.expiresAt,
         message:
           "Your account is awaiting admin approval. You can sign in with Google once it is approved.",
       });
