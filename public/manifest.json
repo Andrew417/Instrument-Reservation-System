@@ -1,7 +1,8 @@
 {
+  "id": "/",
   "name": "Welcome to St. Mark Musicians",
   "short_name": "St. Mark Musicians",
-  "description": "نظام حجز آلات الكنيسة لخدمات القداسات والاجتماعات والكورال",
+  "description": "Church instrument reservations for liturgies, meetings, and choir ministry.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -12,19 +13,19 @@
   "dir": "ltr",
   "icons": [
     {
-      "src": "/logo.png",
+      "src": "/pwa-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/logo.png",
+      "src": "/pwa-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/logo.png",
+      "src": "/pwa-maskable-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

@@ -89,7 +89,6 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
   const iosStandalone = isIOSStandalone();
 
   useEffect(() => {
-    if (getPushPromptStatus() === "dismissed") return;
     const currentPerm = getNotificationPermission();
     setPermission(currentPerm);
     if (currentPerm !== "granted") return;
@@ -173,22 +172,18 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
   if (isAuthenticated && !sessionToken) return null;
   if (
     !isPendingMode &&
-    getPushPromptStatus() !== null &&
-    (!keepUntilEnabled || getPushPromptStatus() === "enabled") &&
+    getPushPromptStatus() === "enabled" &&
     !showEnabledConfirmation
   ) {
     return null;
   }
-  if (isPendingMode && getPushPromptStatus() === "dismissed") return null;
   if (ios && !iosStandalone && !inAppBrowser) return null;
   if (isDismissed) return null;
 
   const isAdmin = user?.role === "admin" || user?.role === "super_admin";
 
   const handleDismiss = () => {
-    if (!keepUntilEnabled) {
-      markPushPromptHandled("dismissed");
-    }
+    // Session-only dismissal: prompt reappears on the next launch until enabled.
     setIsDismissed(true);
     onResolved?.();
   };
@@ -424,18 +419,16 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          {!keepUntilEnabled && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleDismiss();
-              }}
-              className={`rounded-md px-2 py-1 text-[11px] font-semibold ${tone.linkText} hover:bg-white/60 transition cursor-pointer touch-manipulation`}
-            >
-              {t("pushPrompt.later")}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDismiss();
+            }}
+            className={`rounded-md px-2 py-1 text-[11px] font-semibold ${tone.linkText} hover:bg-white/60 transition cursor-pointer touch-manipulation`}
+          >
+            {t("pushPrompt.later")}
+          </button>
 
           {hasExpandableContent && (
             <div

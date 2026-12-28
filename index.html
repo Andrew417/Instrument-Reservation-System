@@ -4,26 +4,111 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Welcome to St. Mark Musicians</title>
+  <title>St. Mark Musicians</title>
   <meta name="description"
     content="PostgreSQL database backend for church instrument reservations, recurring series, gist conflict prevention, and admin control." />
-  <meta property="og:title" content="Instrument Reservation System" />
+  <meta property="og:title" content="St. Mark Musicians" />
   <meta property="og:description"
-    content="PostgreSQL database backend for church instrument reservations, recurring series, gist conflict prevention, and admin control." />
+    content="Church instrument reservations for liturgies, meetings, and choir ministry." />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
   <link rel="manifest" href="/manifest.json" />
+  <link rel="preload" as="image" href="/auth-bg.png" />
+  <link rel="preload" as="image" href="/logo.png" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Welcome to St. Mark Musicians" />
-  <link rel="apple-touch-icon" href="/logo.png" />
-  <meta name="theme-color" content="#92400e" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="theme-color" content="#78350f" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #0c0a09;
+    }
+    .boot-splash {
+      position: relative;
+      display: flex;
+      min-height: 100svh;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background-color: #0c0a09;
+      padding: 0 20px;
+      text-align: center;
+      color: #ffffff;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      box-sizing: border-box;
+    }
+    .boot-splash-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+    }
+    .boot-splash-overlay {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(12, 10, 9, 0.55);
+    }
+    .boot-splash-content {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .boot-splash-logo {
+      margin-bottom: 24px;
+      height: 112px;
+      width: 112px;
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background-color: #ffffff;
+      object-fit: contain;
+      padding: 6px;
+      box-sizing: border-box;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+    }
+    .boot-splash-eyebrow {
+      margin: 0;
+      font-size: 18px;
+      line-height: 28px;
+      font-weight: 500;
+      color: #e7e5e4;
+    }
+    .boot-splash-title {
+      margin: 4px 0 0;
+      font-size: 24px;
+      line-height: 32px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+    }
+    @media (min-width: 640px) {
+      .boot-splash-title {
+        font-size: 30px;
+        line-height: 36px;
+      }
+    }
+  </style>
 </head>
 
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <div class="boot-splash" dir="ltr" lang="en">
+      <img src="/auth-bg.png" alt="" aria-hidden="true" class="boot-splash-bg" />
+      <div aria-hidden="true" class="boot-splash-overlay"></div>
+      <div class="boot-splash-content">
+        <img src="/logo.png" alt="St. Mark Musicians" class="boot-splash-logo" />
+        <p class="boot-splash-eyebrow">Welcome to</p>
+        <h1 class="boot-splash-title">St. Mark Musicians</h1>
+      </div>
+    </div>
+  </div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 

@@ -11,7 +11,7 @@ export interface BeforeInstallPromptEvent extends Event {
 }
 
 export const INSTALL_PROMPT_DISMISSED_AT_KEY = "install_prompt_dismissed_at";
-export const DISMISSAL_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+export const DISMISSAL_COOLDOWN_MS = 0;
 
 export interface InstallPromptState {
   isInstalled: boolean;
@@ -46,25 +46,7 @@ function isDevelopmentPort(): boolean {
 }
 
 export function isDismissedRecently(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    const raw = localStorage.getItem(INSTALL_PROMPT_DISMISSED_AT_KEY);
-    if (!raw) return false;
-    const timestamp = parseInt(raw, 10);
-    return (
-      !isNaN(timestamp) && Date.now() - timestamp < DISMISSAL_COOLDOWN_MS
-    );
-  } catch {
-    return false;
-  }
-}
-
-function recordInstallDismissal(): void {
-  try {
-    localStorage.setItem(INSTALL_PROMPT_DISMISSED_AT_KEY, Date.now().toString());
-  } catch {
-    console.warn("[useInstallPrompt] Unable to persist dismissal cooldown");
-  }
+  return false;
 }
 
 export function useInstallPrompt(): InstallPromptState {
@@ -74,9 +56,7 @@ export function useInstallPrompt(): InstallPromptState {
     checkIsStandalone(),
   );
   const [canPromptNatively, setCanPromptNatively] = useState<boolean>(false);
-  const [isDismissed, setIsDismissed] = useState<boolean>(() =>
-    isDismissedRecently(),
-  );
+  const [isDismissed, setIsDismissed] = useState<boolean>(false);
   const isSuppressedForDevelopment = isDevelopmentPort();
 
   const isIOSManualInstall =
@@ -92,6 +72,13 @@ export function useInstallPrompt(): InstallPromptState {
     !canPromptNatively;
 
   useEffect(() => {
+    // Clear legacy 7-day cooldown so prompt reappears on every launch until installed
+    try {
+      localStorage.removeItem(INSTALL_PROMPT_DISMISSED_AT_KEY);
+    } catch {
+      // ignore storage errors
+    }
+
     // Initial check
     const standalone = checkIsStandalone();
     setIsInstalled(standalone);
@@ -148,7 +135,7 @@ export function useInstallPrompt(): InstallPromptState {
   }, [deferredPrompt]);
 
   const dismiss = useCallback(() => {
-    recordInstallDismissal();
+    // Session-only dismissal: prompt reappears on the next launch until installed.
     setIsDismissed(true);
   }, []);
 

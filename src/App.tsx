@@ -163,7 +163,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
   const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
   const [pushPromptResolved, setPushPromptResolved] = useState(
     () =>
-      getPushPromptStatus() !== null ||
+      getPushPromptStatus() === "enabled" ||
       (isIOS() && !isIOSStandalone() && !isInAppBrowser()),
   );
   const handlePushPromptResolved = useCallback(
@@ -1721,11 +1721,16 @@ const AppRoot: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-stone-950 px-5 text-center text-white">
-        <div
+      <div
+        dir="ltr"
+        lang="en"
+        className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-stone-950 px-5 text-center text-white"
+      >
+        <img
+          src="/auth-bg.png"
+          alt=""
           aria-hidden="true"
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: "url('/auth-bg.png')" }}
+          className="absolute inset-0 h-full w-full object-cover object-center"
         />
         <div
           aria-hidden="true"
@@ -1734,9 +1739,8 @@ const AppRoot: React.FC = () => {
         <div className="relative flex flex-col items-center">
           <img
             src="/logo.png"
-            alt=""
-            aria-hidden="true"
-            className="mb-6 h-28 w-28 rounded-3xl border border-white/20 object-cover shadow-2xl"
+            alt="St. Mark Musicians"
+            className="mb-6 h-28 w-28 rounded-3xl border border-white/20 bg-white object-contain p-1.5 shadow-2xl"
           />
           <p className="text-lg font-medium text-stone-200">Welcome to</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">

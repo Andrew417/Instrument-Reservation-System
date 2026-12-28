@@ -505,10 +505,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ installPrompt }) => {
 
             {!pendingApproval && showPushPrompt && (
               <div className="mb-2">
-                <PushNotificationPrompt
-                  compact
-                  keepUntilEnabled
-                />
+                <PushNotificationPrompt compact />
               </div>
             )}
 
