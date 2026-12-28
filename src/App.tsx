@@ -1711,22 +1711,8 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
 export default function App() {
   return (
     <AuthProvider>
-      <div className="relative isolate min-h-[100svh] w-full">
-        {/* Shared fixed full-app background image (safe on iOS Safari & Android) */}
-        <div
-          aria-hidden="true"
-          className="fixed inset-0 z-0 overflow-hidden pointer-events-none"
-        >
-          <img
-            src="/auth-bg.png"
-            alt=""
-            className="h-full w-full object-cover object-center opacity-60 blur-sm"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-stone-950/20 via-stone-950/10 to-stone-950/28" />
-        </div>
-        <div className="relative z-10 min-h-[100svh] w-full">
-          <AppRoot />
-        </div>
+      <div className="min-h-[100svh] w-full bg-white">
+        <AppRoot />
       </div>
     </AuthProvider>
   );

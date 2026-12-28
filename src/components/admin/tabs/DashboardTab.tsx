@@ -19,7 +19,9 @@ export interface DashboardTabProps {
   showDashboardFilters: boolean;
   setShowDashboardFilters: React.Dispatch<React.SetStateAction<boolean>>;
   dashboardFilters: ReservationFilterState;
-  setDashboardFilters: React.Dispatch<React.SetStateAction<ReservationFilterState>>;
+  setDashboardFilters: React.Dispatch<
+    React.SetStateAction<ReservationFilterState>
+  >;
   dashboardFilterOptions: any;
   getRowOwnerName: (r: any) => string;
   isAr: boolean;
@@ -110,10 +112,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 <span className="text-[11px] font-semibold text-amber-900 tabular-nums shrink-0">
                   · {dayRows.length}
                 </span>
-                <span
-                  className="flex-1 h-px bg-stone-400/35"
-                  aria-hidden="true"
-                />
+                <span className="flex-1 h-px bg-amber-900" aria-hidden="true" />
               </div>
               <div className="space-y-2">
                 {dayRows.map((r) => (
@@ -388,11 +387,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         ) : loadingPastReservations ? (
           <LoadingSpinner
             centered
-            label={
-              t("admin.dashboard.loadingPast", {
-                defaultValue: "Loading past schedule...",
-              })
-            }
+            label={t("admin.dashboard.loadingPast", {
+              defaultValue: "Loading past schedule...",
+            })}
           />
         ) : (
           renderGroupedSchedule(
