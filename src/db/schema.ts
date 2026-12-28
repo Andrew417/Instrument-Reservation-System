@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   customType,
+  bigint,
   integer,
   jsonb,
   numeric,
@@ -567,7 +568,64 @@ export const pendingPushTokens = pgTable(
   ],
 );
 
-// 17. Admin Push Preferences Table (Per-admin notification category toggles)
+// 17. Member passkeys
+export const passkeys = pgTable(
+  "passkeys",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .references(() => users.id, { onDelete: "cascade" })
+      .notNull(),
+    credentialId: text("credential_id").notNull(),
+    publicKey: text("public_key").notNull(),
+    counter: bigint("counter", { mode: "number" }).default(0).notNull(),
+    transports: jsonb("transports").$type<string[]>().default([]).notNull(),
+    deviceName: text("device_name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  },
+  (table) => [
+    unique("passkeys_credential_id_key").on(table.credentialId),
+    index("passkeys_user_id_idx").on(table.userId),
+  ],
+);
+
+// 18. Hashed, single-use WebAuthn challenges
+export const passkeyChallenges = pgTable(
+  "passkey_challenges",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    challengeHash: text("challenge_hash").notNull(),
+    purpose: text("purpose").notNull(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique("passkey_challenges_challenge_hash_key").on(table.challengeHash),
+    index("passkey_challenges_expires_at_idx").on(table.expiresAt),
+    check(
+      "passkey_challenges_purpose_check",
+      sql`${table.purpose} IN ('registration', 'authentication')`,
+    ),
+  ],
+);
+
+// 19. Persistent per-IP rate limits for passkey authentication routes
+export const passkeyAuthRateLimits = pgTable("passkey_auth_rate_limits", {
+  ipHash: text("ip_hash").primaryKey(),
+  attempts: integer("attempts").default(0).notNull(),
+  windowStartedAt: timestamp("window_started_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+// 20. Admin Push Preferences Table (Per-admin notification category toggles)
 export const adminPushPreferences = pgTable("admin_push_preferences", {
   id: uuid("id").primaryKey().defaultRandom(),
   adminId: uuid("admin_id")
@@ -642,6 +700,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   messages: many(messages),
   history: many(reservationHistory),
   pushSubscriptions: many(pushSubscriptions),
+  passkeys: many(passkeys),
 }));
 
 export const adminsRelations = relations(admins, ({ one, many }) => ({

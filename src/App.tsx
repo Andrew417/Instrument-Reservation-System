@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { AuthProvider, useAuth } from "./contexts/AuthContext.tsx";
 import { LanguageProfileDropdown } from "./components/LanguageProfileDropdown.tsx";
@@ -22,12 +22,19 @@ import { UserDetailModal } from "./components/UserDetailModal.tsx";
 import { ConditionCheckModal } from "./components/ConditionCheckModal.tsx";
 import { MusicianMinistryProfileModal } from "./components/MusicianMinistryProfileModal.tsx";
 import { PushNotificationPrompt } from "./components/PushNotificationPrompt.tsx";
+import { PasskeyEnablePrompt } from "./components/PasskeyEnablePrompt.tsx";
 import { InstallAppPrompt } from "./components/InstallAppPrompt.tsx";
 import {
   InstallPromptState,
   useInstallPrompt,
 } from "./hooks/useInstallPrompt.ts";
 import { useAppModalSequence } from "./hooks/useAppModalSequence.ts";
+import {
+  getPushPromptStatus,
+  isInAppBrowser,
+  isIOS,
+  isIOSStandalone,
+} from "./lib/push-client";
 import {
   LogOut,
   Sparkles,
@@ -154,6 +161,16 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
   const [policyExplainerEnabled, setPolicyExplainerEnabled] = useState(true);
   // Policy explainer modal opens only when triggered manually by the user
   const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
+  const [pushPromptResolved, setPushPromptResolved] = useState(
+    () =>
+      getPushPromptStatus() !== null ||
+      (isIOS() && !isIOSStandalone() && !isInAppBrowser()),
+  );
+  const handlePushPromptResolved = useCallback(
+    () => setPushPromptResolved(true),
+    [],
+  );
+  const isMember = profile?.role === "user" || profile?.role === "musician";
 
   // Hook managing PWA installation state and native/iOS prompts
   const {
@@ -711,7 +728,12 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
         }`}
       >
         {/* Friendly Web Push Notification Enable Prompt - sequentially rendered after Policy and Install prompts */}
-        {showPushPrompt && <PushNotificationPrompt />}
+        {showPushPrompt && (
+          <PushNotificationPrompt onResolved={handlePushPromptResolved} />
+        )}
+        {showPushPrompt && pushPromptResolved && isMember && (
+          <PasskeyEnablePrompt />
+        )}
 
         {currentView === "calendar" && (
           <AvailabilityCalendar

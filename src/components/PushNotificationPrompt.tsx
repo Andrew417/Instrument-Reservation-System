@@ -55,6 +55,7 @@ interface PushNotificationPromptProps {
   isPendingAccount?: boolean;
   pendingPushToken?: string | null;
   onSubscriptionSaved?: () => void;
+  onResolved?: () => void;
 }
 
 export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
@@ -63,6 +64,7 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
   isPendingAccount = false,
   pendingPushToken = null,
   onSubscriptionSaved,
+  onResolved,
 }) => {
   const { t, i18n } = useTranslation();
   const { isAuthenticated, sessionToken, user } = useAuth();
@@ -103,6 +105,7 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
           setIsSubscribed(true);
           markPushPromptHandled("enabled");
           onSubscriptionSaved?.();
+          onResolved?.();
         } else if (result.errorCode === "subscription_owned") {
           setErrorMsg(t("pushPrompt.subscriptionOwned"));
         } else if (result.errorCode === "pending_link_expired") {
@@ -116,13 +119,17 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
       setIsSubscribed(true);
       if (!isAuthenticated) {
         markPushPromptHandled("enabled");
+        onResolved?.();
       } else if (sessionToken) {
         const result = await saveAuthenticatedPushSubscription(
           sessionToken,
           subscription,
           i18n.language,
         );
-        if (result.success) markPushPromptHandled("enabled");
+        if (result.success) {
+          markPushPromptHandled("enabled");
+          onResolved?.();
+        }
       }
     });
   }, [
@@ -130,6 +137,7 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
     isAuthenticated,
     isPendingMode,
     onSubscriptionSaved,
+    onResolved,
     pendingPushToken,
     sessionToken,
     t,
@@ -149,6 +157,7 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
     dismissTimerRef.current = window.setTimeout(() => {
       setIsDismissed(true);
       setShowEnabledConfirmation(false);
+      onResolved?.();
     }, 2000);
 
     return () => {
@@ -157,7 +166,7 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
         dismissTimerRef.current = null;
       }
     };
-  }, [showEnabledConfirmation]);
+  }, [onResolved, showEnabledConfirmation]);
 
   if (!isAuthenticated && !autoExpand && !isPendingMode && !compact) return null;
   if (isAuthenticated && !sessionToken) return null;
@@ -178,6 +187,7 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
   const handleDismiss = () => {
     markPushPromptHandled("dismissed");
     setIsDismissed(true);
+    onResolved?.();
   };
 
   const handleSubscribe = async () => {
@@ -224,6 +234,7 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
       } else {
         markPushPromptHandled("enabled");
         setReadyForAccount(true);
+        onResolved?.();
       }
     } else {
       setPermission(getNotificationPermission());

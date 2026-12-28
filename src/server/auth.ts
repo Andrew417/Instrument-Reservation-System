@@ -33,8 +33,10 @@ import {
   savePushSubscription,
 } from "./push-subscriptions.js";
 import { createPendingPushToken } from "./pending-push-token.js";
+import passkeyRouter from "./passkeys.js";
 
 const router = Router();
+router.use("/passkeys", passkeyRouter);
 
 // OTP settings
 const OTP_EXPIRATION_MS = 10 * 60 * 1000; // 10 minutes

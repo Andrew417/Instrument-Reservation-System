@@ -9,8 +9,11 @@ import {
   Shield,
   User,
   Award,
+  Fingerprint,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.tsx";
+import { isMobilePasskeyDevice } from "../lib/passkey-client";
+import { PasskeyManagementModal } from "./PasskeyManagementModal.tsx";
 
 export interface LanguageProfileDropdownProps {
   className?: string;
@@ -28,6 +31,7 @@ export const LanguageProfileDropdown: React.FC<
   const { t, i18n } = useTranslation();
   const { profile, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
+  const [isPasskeyModalOpen, setIsPasskeyModalOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const currentLang = i18n.language || "en";
@@ -39,6 +43,7 @@ export const LanguageProfileDropdown: React.FC<
     profile?.isSuperAdmin,
   );
   const isRoomServant = profile?.role === "room_servant";
+  const isMember = profile?.role === "user" || profile?.role === "musician";
 
   const shouldShowMinistryProfile =
     Boolean(onOpenMinistryProfile) &&
@@ -183,6 +188,22 @@ export const LanguageProfileDropdown: React.FC<
             </div>
           </div>
 
+          {isMember && isMobilePasskeyDevice() && (
+            <div className="px-3 pt-2 pb-1.5 border-b border-stone-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  setIsPasskeyModalOpen(true);
+                }}
+                className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-start text-xs font-semibold text-stone-800 transition hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-800/50"
+              >
+                <Fingerprint className="h-4 w-4 shrink-0 text-amber-800" />
+                <span>{t("passkeys.manageEntry")}</span>
+              </button>
+            </div>
+          )}
+
           {/* Ministry Profile Action — Only for musicians / regular members, hidden from Admin Portal */}
           {shouldShowMinistryProfile && (
             <div className="px-3 pt-2 pb-1.5 border-b border-stone-100">
@@ -281,6 +302,10 @@ export const LanguageProfileDropdown: React.FC<
           </div>
         </div>
       )}
+      <PasskeyManagementModal
+        isOpen={isPasskeyModalOpen}
+        onClose={() => setIsPasskeyModalOpen(false)}
+      />
     </div>
   );
 };

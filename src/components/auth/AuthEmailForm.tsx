@@ -24,6 +24,7 @@ interface AuthEmailFormProps {
   showPassword: boolean;
   submitting: boolean;
   isLocked: boolean;
+  passkeyError: string | null;
   onModeChange: (mode: AuthMode) => void;
   onNameChange: (value: string) => void;
   onEmailChange: (value: string) => void;
@@ -44,6 +45,7 @@ export const AuthEmailForm: React.FC<AuthEmailFormProps> = ({
   showPassword,
   submitting,
   isLocked,
+  passkeyError,
   onModeChange,
   onNameChange,
   onEmailChange,
@@ -119,7 +121,7 @@ export const AuthEmailForm: React.FC<AuthEmailFormProps> = ({
           type="email"
           value={email}
           placeholder={t("auth.emailPlaceholder")}
-          autoComplete="email"
+          autoComplete={mode === "login" ? "username webauthn" : "email"}
           direction={direction}
           icon={<Mail className="h-4 w-4" />}
           helpText={mode === "register" ? t("auth.emailHelp") : undefined}
@@ -248,6 +250,12 @@ export const AuthEmailForm: React.FC<AuthEmailFormProps> = ({
         )}
         {t("auth.continueWithGoogle")}
       </button>
+
+      {mode === "login" && passkeyError && (
+        <p className="mt-2 text-center text-xs text-red-700" role="alert">
+          {passkeyError}
+        </p>
+      )}
 
       <footer className="mt-4 hidden items-center justify-center gap-2 border-t border-stone-200 pt-3 text-[10px] text-stone-500 sm:flex">
         <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-700" />

@@ -52,8 +52,10 @@
 │   │   ├── AdminPortal.tsx                   # Admin & Room Servant portal host (header, 6 stat cards, active tab view, bulk bar, modals)
 │   │   ├── AnalyticsTab.tsx                  # Recharts admin analytics (7/30/90/custom date range, KPIs, bar/pie/weekday/hour/heatmap/dailyTrend/topUsers)
 │   │   ├── AssignInstrumentModal.tsx         # Admin modal: candidate assignment & reassignment (Room Stock -> Musician -> Public)
-│   │   ├── AuthScreen.tsx                    # Responsive auth host: Email+Password, Google profile completion, pending approval & OTP reset
+│   │   ├── AuthScreen.tsx                    # Responsive auth host: Email+Password, Google and passkey sign-in, pending approval & OTP reset
 │   │   ├── auth/                             # Auth brand panel, shared fields, login/register, Google profile & pending approval views
+│   │   ├── PasskeyEnablePrompt.tsx           # One-time member passkey opt-in after install and push prompts resolve
+│   │   ├── PasskeyManagementModal.tsx        # Member passkey list, registration and removal
 │   │   ├── AvailabilityCalendar.tsx          # Master timetable: interactive slots, role-based visibility, out-of-service states, QuickRebookCard host
 │   │   ├── ConditionCheckModal.tsx           # Pre-handover equipment condition inspection (30-min window from start, inspector, status, tags, notes, max 8MB photo)
 │   │   ├── EditReservationModal.tsx          # Member/Admin single & recurring series edit (direct series view, weekday-only shift, completed lock, admin Full Day)
@@ -114,6 +116,7 @@
 │   ├── server/
 │   │   ├── admin.ts                          # /api/admin: RBAC (requireAdminAuth allows room_servant GET /reservations & /reservations/:id; requireSuperAdminAuth), stats, analytics, approvals, services, instruments, full-day transform, no-show, /door-passcodes
 │   │   ├── auth.ts                           # /api/auth: Email+Password login, lock check, Email+Phone+Password register, Email OTP reset, logout, me
+│   │   ├── passkeys.ts                       # /api/auth/passkeys: member-only passkey management and discoverable sign-in
 │   │   ├── dev-flags.ts                      # Server-side dev-only feature flags (disabled when NODE_ENV=production)
 │   │   ├── error-response.ts                 # Standardized error classification & JSON response helper
 │   │   ├── instruments.ts                    # /api/instruments: visibility-filtered catalog listings, type settings & availability slots
@@ -142,6 +145,7 @@
 │   │   ├── i18n.ts                           # i18next configuration, RTL/LTR body direction controller
 │   │   ├── instrument-display.ts             # Centralized instrument name, alias, and dropdown option label formatters
 │   │   ├── push-client.ts                    # Browser PushManager subscription & service worker registration
+│   │   ├── passkey-client.ts                  # WebAuthn browser support, registration, authentication and management requests
 │   │   ├── push-service.ts                   # Web-push server payload delivery with dead subscription cleanup
 │   │   ├── push-vapid.ts                     # VAPID keys loader and WebPush initialization
 │   │   ├── reservant-colors.ts               # Dynamic deterministic color hashing for calendar reservation blocks
@@ -209,6 +213,9 @@
 | `notification_settings` | Super Admin email mutes (1 row) | `muteAccountApprovalEmails` (bool), `muteReservationRequestEmails` (bool) |
 | `push_subscriptions` | Web Push endpoints | `id`, `userId`, `adminId`, `endpoint`, `p256dh`, `auth`, `userAgent`, `language` |
 | `pending_push_tokens` | Short-lived pending-account push-link capabilities | `id`, `userId` (unique FK), `tokenHash` (unique), `expiresAt`, `createdAt` |
+| `passkeys` | Member WebAuthn credentials | `id`, `userId` (FK, cascade delete), unique `credentialId`, base64url `publicKey`, `counter`, `transports`, `deviceName`, `createdAt`, `lastUsedAt` |
+| `passkey_challenges` | Hashed, single-use WebAuthn challenges | `challengeHash` (unique), `purpose`, optional `userId`, `expiresAt` (5 minutes), `consumedAt` |
+| `passkey_auth_rate_limits` | Persistent passkey authentication rate limits | hashed `ipHash` (PK), `attempts`, `windowStartedAt` |
 | `admin_push_preferences` | Per-admin push notification category toggles | `id`, `adminId` (unique), `notifyNewRegistrations`, `notifyNewRequests`, `notifyMemberMessages` |
 | `sessions` | Server-managed auth sessions | `id`, `token`, `userId`, `adminId`, `role` (`user`\|`room_servant`\|`admin`\|`super_admin`), `lastActiveAt`, `expiresAt` |
 | `failed_login_attempts` | Login brute-force lockout tracking | `email` (PK), `consecutiveFailures`, `lockedUntil`, `lastAttemptAt` |
@@ -267,6 +274,7 @@
 14. **🔑 Key-Holder Handover Sheet:** Chronologically sorted list of approved bookings with Day/Week selector, exported to styled XLSX, CSV, Print/PDF, or formatted WhatsApp message using `\u2066` directional Unicode marks for phone numbers.
 15. **💬 In-App Messaging Architecture (`ReservationChatView`):** Two-pane desktop / single-pane mobile layout accessed via the dedicated `Chat` navigation tab (`UserChatView`) or inside `ReservationDetailModal`. Features a decoupled mobile top back button, 48-hour post-event grace period for completed/rejected bookings, quick inquiry chips, auto-expanding composer (`text-sm sm:text-xs`), date-aware timestamps, and read receipts.
 16. **🔔 Multi-Device Web Push, Deep-Linking & PWA Sequence:** Service Worker (`/public/sw.js`) with VAPID keys and click deep-linking (`reservationId`, `tab=chat`, `adminTab`). On the auth page, `useAppModalSequence` presents install before push; push permission is requested only from its Enable action. iOS asks for push only in the installed app. Signup may submit a browser subscription, which is saved only after creating the account. A later opt-in uses a hashed, 30-minute capability token scoped to that pending user; the endpoint never accepts a client-supplied user ID. Subscription endpoints cannot be reassigned to another account. Approval sends email and push only on the pending-to-approved transition, and delivery failures do not fail approval.
+17. **🔐 Member Passkeys:** Only approved `users` accounts can register, list, remove, or sign in with passkeys; admins and room servants are excluded. Sign-in is mobile-only and starts browser conditional passkey autofill on the login screen, without a dedicated passkey button; email/password and Google remain available. The server requires user verification and discoverable credentials, reads RP ID and allowed origins only from `PASSKEY_RP_ID` and `PASSKEY_ALLOWED_ORIGINS`, stores only a hash of each five-minute one-use challenge, and updates the authenticator counter after verified sign-in. Registration/list/removal derive the member ID from the validated session; credential IDs are unique and cannot be transferred between accounts. Authentication options and verification use a persistent database-backed rate limit. Configure localhost and production values in `.env`; do not run the additive migration against production without the normal release approval.
 
 ---
 

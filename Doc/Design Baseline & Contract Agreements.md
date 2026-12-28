@@ -1,7 +1,7 @@
 # Design Baseline & Contract Agreements
 
 > **Scope:** All modals, cards, and forms in the Instrument Reservation System.  
-> **Applies to:** `MyReservations`, `AdminPortal`, `EditReservationModal`, `ReservationDetailModal`, `ReservationFormModal`, `AuthScreen` and `/src/components/auth/*`,
+> **Applies to:** `MyReservations`, `AdminPortal`, `EditReservationModal`, `ReservationDetailModal`, `ReservationFormModal`, `AuthScreen` and `/src/components/auth/*`, plus passkey sign-in and member passkey management,
 > `/src/components/shared/*`, and any future components that join the reservation UI family.
 > **Version:** 1.1 — synchronized baseline.
 
@@ -159,7 +159,7 @@ bg-stone-300 cursor-not-allowed text-stone-500 shadow-none
 
 ### 1.8 Auth page control sizing
 
-These values apply only to the login, signup, Google profile completion, and password-reset flows (`AuthScreen` and `/src/components/auth/*`). They are a deliberate sizing exception to the compact reservation-form controls above; do not apply them to reservation forms.
+These values apply only to the login, signup, Google profile completion, passkey sign-in, and password-reset flows (`AuthScreen` and `/src/components/auth/*`). They are a deliberate sizing exception to the compact reservation-form controls above; do not apply them to reservation forms.
 
 | Auth control                 | Required sizing and typography                                  |
 | ---------------------------- | ---------------------------------------------------------------- |
@@ -167,6 +167,7 @@ These values apply only to the login, signup, Google profile completion, and pas
 | Field labels                 | `text-[11px] sm:text-xs`                                         |
 | Primary/secondary form action | `min-h-10` (40px), `px-4 py-2`, `text-xs` (bold/semibold)      |
 | Google action                | `min-h-10` (40px), `px-4 py-2`, `text-xs font-semibold`          |
+| Passkey sign-in action       | `min-h-10` (40px), `px-4 py-2`, `text-xs font-semibold`          |
 | Mode tabs                    | `min-h-9` (36px)                                                 |
 | Inline password toggle       | `h-8 w-8` (32px)                                                 |
 

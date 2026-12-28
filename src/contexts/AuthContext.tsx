@@ -4,6 +4,7 @@ import React, {
   useEffect,
   useState,
   ReactNode,
+  useCallback,
 } from "react";
 import {
   normalizeEmail,
@@ -14,6 +15,7 @@ import {
   unsubscribeFromPush,
   resyncPushSubscriptionOnLogin,
 } from "../lib/push-client";
+import { authenticateWithPasskey } from "../lib/passkey-client";
 
 export interface UserProfile {
   id: string;
@@ -41,6 +43,10 @@ interface AuthContextType {
   lockRemainingSeconds: number;
   login: (email: string, password: string) => Promise<void>;
   loginWithEmail: (email: string, password: string) => Promise<void>;
+  loginWithPasskey: (
+    useBrowserAutofill?: boolean,
+    signal?: AbortSignal,
+  ) => Promise<{ success: true } | { success: false; errorCode: string }>;
   loginWithGoogle: (
     idToken: string,
     name?: string,
@@ -259,6 +265,27 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
     return loginWithEmail(phoneOrEmail, password);
   };
 
+  const loginWithPasskey = useCallback(
+    async (
+      useBrowserAutofill = false,
+      signal?: AbortSignal,
+    ): Promise<
+      { success: true } | { success: false; errorCode: string }
+    > => {
+      setError(null);
+      const result = await authenticateWithPasskey(useBrowserAutofill, signal);
+      if (result.success === false) return result;
+
+      setSessionToken(result.token);
+      setProfile(result.profile);
+      sessionStorage.setItem(SESSION_TOKEN_KEY, result.token);
+      sessionStorage.setItem(USER_PROFILE_KEY, JSON.stringify(result.profile));
+      resyncPushSubscriptionOnLogin(result.token).catch(() => {});
+      return { success: true };
+    },
+    [],
+  );
+
   const loginWithGoogle = async (
     idToken: string,
     name?: string,
@@ -472,6 +499,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
         lockRemainingSeconds,
         login: loginWithEmail,
         loginWithEmail,
+        loginWithPasskey,
         loginWithGoogle,
         loginWithPhone,
         register: registerWithEmail,

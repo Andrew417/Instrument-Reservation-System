@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   GoogleAuthProvider,
@@ -21,6 +21,10 @@ import { AuthEmailForm, type AuthMode } from "./auth/AuthEmailForm";
 import { GoogleProfileCompletionForm } from "./auth/GoogleProfileCompletionForm";
 import { PasswordResetModal } from "./auth/PasswordResetModal";
 import { PendingApprovalScreen } from "./auth/PendingApprovalScreen";
+import {
+  cancelPasskeyAuthentication,
+  getPasskeyAvailability,
+} from "../lib/passkey-client";
 
 const PENDING_APPROVAL_STORAGE_KEY = "pending_account_approval_v1";
 
@@ -94,6 +98,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ installPrompt }) => {
   const isAr = i18n.language === "ar";
   const {
     loginWithEmail,
+    loginWithPasskey,
     loginWithGoogle,
     registerWithEmail,
     error,
@@ -118,6 +123,17 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ installPrompt }) => {
   const [showPasswordReset, setShowPasswordReset] = useState(false);
   const [pendingApproval, setPendingApproval] =
     useState<PendingApprovalState | null>(readPendingApproval);
+  const [passkeyError, setPasskeyError] = useState<string | null>(null);
+  const autoPasskeyAttemptRef = useRef(false);
+  const passkeyAttemptIdRef = useRef(0);
+  const passkeyAttemptControllerRef = useRef<AbortController | null>(null);
+
+  const cancelAutomaticPasskey = useCallback(() => {
+    passkeyAttemptIdRef.current += 1;
+    passkeyAttemptControllerRef.current?.abort();
+    passkeyAttemptControllerRef.current = null;
+    cancelPasskeyAuthentication();
+  }, []);
 
   const {
     isInstalled,
@@ -139,6 +155,78 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ installPrompt }) => {
     clearPendingApproval();
     setPendingApproval(null);
   }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (mode !== "login") {
+      autoPasskeyAttemptRef.current = false;
+      cancelPasskeyAuthentication();
+      setPasskeyError(null);
+      return;
+    }
+    if (
+      isAuthenticated ||
+      isLocked ||
+      pendingApproval ||
+      pendingGoogleIdToken ||
+      autoPasskeyAttemptRef.current
+    ) {
+      if (isLocked) cancelPasskeyAuthentication();
+      return;
+    }
+
+    autoPasskeyAttemptRef.current = true;
+    const attemptId = ++passkeyAttemptIdRef.current;
+    const controller = new AbortController();
+    passkeyAttemptControllerRef.current = controller;
+    let active = true;
+    const messageKey: Record<string, string> = {
+      passkey_unknown: "passkeys.unknown",
+      account_pending: "passkeys.accountPending",
+      account_rejected: "passkeys.accountRejected",
+      account_deactivated: "passkeys.accountDeactivated",
+      challenge_expired: "passkeys.challengeExpired",
+      challenge_used: "passkeys.challengeUsed",
+      rate_limited: "passkeys.rateLimited",
+    };
+
+    void (async () => {
+      const availability = await getPasskeyAvailability();
+      if (
+        !active ||
+        attemptId !== passkeyAttemptIdRef.current ||
+        !availability.supported
+      ) {
+        return;
+      }
+
+      const result = await loginWithPasskey(true, controller.signal);
+      if (!active || result.success === true) return;
+      if (result.success === false && result.errorCode !== "cancelled") {
+        setPasskeyError(
+          t(messageKey[result.errorCode] || "passkeys.signInFailed"),
+        );
+      }
+    })();
+
+    return () => {
+      active = false;
+      autoPasskeyAttemptRef.current = false;
+      passkeyAttemptIdRef.current += 1;
+      controller.abort();
+      if (passkeyAttemptControllerRef.current === controller) {
+        passkeyAttemptControllerRef.current = null;
+      }
+      cancelPasskeyAuthentication();
+    };
+  }, [
+    isAuthenticated,
+    isLocked,
+    loginWithPasskey,
+    mode,
+    pendingApproval,
+    pendingGoogleIdToken,
+    t,
+  ]);
 
   const toggleLanguage = () => {
     i18n.changeLanguage(isAr ? "en" : "ar");
@@ -172,6 +260,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ installPrompt }) => {
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (submitting || isLocked) return;
+    cancelAutomaticPasskey();
+    setPasskeyError(null);
     setSubmitting(true);
     try {
       if (mode === "login") {
@@ -198,6 +288,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ installPrompt }) => {
 
   const handleGoogleSignIn = async () => {
     if (submitting || isLocked) return;
+    cancelAutomaticPasskey();
     setSubmitting(true);
     setGoogleError(null);
     clearError();
@@ -319,8 +410,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ installPrompt }) => {
   }, []);
 
   const handleModeChange = (nextMode: AuthMode) => {
+    cancelAutomaticPasskey();
     clearError();
     setGoogleError(null);
+    setPasskeyError(null);
     setMode(nextMode);
   };
 
@@ -448,6 +541,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ installPrompt }) => {
                 showPassword={showPassword}
                 submitting={submitting}
                 isLocked={isLocked}
+                passkeyError={passkeyError}
                 onModeChange={handleModeChange}
                 onNameChange={setName}
                 onEmailChange={setEmail}
