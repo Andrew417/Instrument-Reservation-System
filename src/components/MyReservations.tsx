@@ -783,10 +783,12 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                           )}
 
                           {res.condition_status === "pristine" && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
-                              <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-700 border border-stone-200 shrink-0">
+                              <ShieldCheck className="w-3 h-3 text-stone-500" />
                               <span>
-                                {isRTL ? "🛡️ سليم وموثق" : "🛡️ Verified"}
+                                {isRTL
+                                  ? "لا توجد بلاغات"
+                                  : "No problems reported"}
                               </span>
                             </span>
                           )}
@@ -796,8 +798,8 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                               <AlertTriangle className="w-3 h-3 text-amber-600" />
                               <span>
                                 {isRTL
-                                  ? "⚠️ به ملاحظات موثقة"
-                                  : "⚠️ Issues Logged"}
+                                  ? "⚠️ مشكلة مُبلّغ عنها"
+                                  : "⚠️ Problem Reported"}
                               </span>
                             </span>
                           )}
@@ -877,7 +879,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                           onClick={() => onOpenConditionCheck(res)}
                           className="h-9 px-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0 touch-manipulation whitespace-nowrap"
                           title={
-                            isRTL ? "فحص حالة الاستلام" : "Condition Check"
+                            isRTL ? "الإبلاغ عن مشكلة" : "Report a Problem"
                           }
                         >
                           <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
@@ -885,11 +887,11 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                             {res.condition_status &&
                             res.condition_status !== "uninspected"
                               ? isRTL
-                                ? "تعديل الفحص"
-                                : "Edit Check"
+                                ? "تعديل البلاغ"
+                                : "Edit Report"
                               : isRTL
-                                ? "فحص الاستلام"
-                                : "Condition Check"}
+                                ? "الإبلاغ عن مشكلة"
+                                : "Report Problem"}
                           </span>
                         </button>
                       )}

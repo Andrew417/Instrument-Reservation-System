@@ -894,7 +894,47 @@
     "pendingSaveHint": "Not saved yet — press Save to upload and notify administration.",
     "title": "Reservation Detail",
     "detailsTab": "Details",
+    "historyTab": "History",
     "chatTab": "Chat & Notes",
+    "history": {
+      "title": "Reservation change history",
+      "description": "A timeline of important updates to this reservation.",
+      "loading": "Loading history...",
+      "loadError": "Could not load reservation history.",
+      "retry": "Try again",
+      "empty": "No changes recorded yet",
+      "emptyHint": "History starts now. Changes made before this feature was enabled are not available.",
+      "reason": "Reason",
+      "actions": {
+        "created": "Reservation created",
+        "approved": "Reservation approved",
+        "rejected": "Reservation rejected",
+        "cancelled": "Reservation cancelled",
+        "reassigned": "Instrument reassigned",
+        "edited": "Reservation updated",
+        "auto_rejected": "Automatically rejected",
+        "status_changed": "Status updated"
+      },
+      "roles": {
+        "user": "Member",
+        "admin": "Administrator",
+        "room_servant": "Room servant",
+        "system": "System"
+      },
+      "fields": {
+        "status": "Status",
+        "instrument": "Instrument",
+        "serviceName": "Service",
+        "serviceLocation": "Location",
+        "musicianName": "Musician",
+        "note": "Note",
+        "date": "Date",
+        "startTime": "Start time",
+        "duration": "Duration (hours)",
+        "reservationType": "Reservation type",
+        "reasonDetails": "Additional reason details"
+      }
+    },
     "reservationPurpose": "Reservation Purpose",
     "musicianName": "Musician Name",
     "reservedName": "Reserved Name",

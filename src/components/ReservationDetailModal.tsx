@@ -12,7 +12,10 @@ import {
   isConditionCheckWindowOpen,
 } from "../lib/date-utils";
 import { useWindowExpiryTimer } from "../hooks/useWindowExpiryTimer";
-import { ConditionCheckModal } from "./ConditionCheckModal.tsx";
+import {
+  ConditionCheckModal,
+  CONDITION_TAG_OPTIONS,
+} from "./ConditionCheckModal.tsx";
 import { getReservationInstrumentDisplayName } from "../lib/instrument-display";
 import {
   isFlexibleTimeEnabled,
@@ -45,6 +48,7 @@ import {
   Upload,
   ExternalLink,
   MessageSquare,
+  History,
   Image as ImageIcon,
   Check,
   Send,
@@ -107,7 +111,7 @@ export interface ReservationDetailModalProps {
   onEdit: (reservation: any) => void;
   onCancelled: () => void;
   onNavigateToReservation?: (id: string) => void;
-  initialTab?: "details" | "chat";
+  initialTab?: "details" | "chat" | "history";
   onOpenUserProfile?: (userId: string) => void;
   zIndexClass?: string;
   onAssignInstrument?: (reservation: any) => void;
@@ -138,7 +142,7 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
   );
   const isRoomServant = profile?.role === "room_servant";
 
-  const [activeTab, setActiveTab] = useState<"details" | "chat">(
+  const [activeTab, setActiveTab] = useState<"details" | "chat" | "history">(
     initialTab || "details",
   );
 
@@ -150,6 +154,10 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
   const [showPolicyExplainer, setShowPolicyExplainer] = useState(false);
   const [seriesOccurrences, setSeriesOccurrences] = useState<any[]>([]);
   const [adminMessages, setAdminMessages] = useState<any[]>([]);
+  const [reservationHistory, setReservationHistory] = useState<any[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [historyReloadKey, setHistoryReloadKey] = useState(0);
   const [paymentSettings, setPaymentSettings] = useState<{
     instapayNumber: string;
     instapayLink: string;
@@ -470,6 +478,40 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
       void fetchDoorPasscodes(true);
     }
   }, [reservationId, isAdminViewer]);
+
+  useEffect(() => {
+    if (activeTab !== "history") return;
+    let active = true;
+    setHistoryLoading(true);
+    setHistoryError(null);
+    fetch(`/api/reservations/${reservationId}/history`, {
+      headers: sessionToken
+        ? { Authorization: `Bearer ${sessionToken}` }
+        : undefined,
+    })
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok || !data.success || !Array.isArray(data.history)) {
+          throw new Error(data.error || t("reservationDetail.history.loadError"));
+        }
+        if (active) setReservationHistory(data.history);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setHistoryError(
+            error instanceof Error
+              ? error.message
+              : t("reservationDetail.history.loadError"),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setHistoryLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeTab, historyReloadKey, reservationId, sessionToken, t]);
 
   useEffect(() => {
     if (!isAdminViewer) return;
@@ -1366,7 +1408,7 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab("details")}
-              className={`flex-1 py-1.5 text-[11px] sm:text-xs font-bold rounded-md transition cursor-pointer ${
+              className={`flex-1 min-w-0 py-1.5 text-[11px] sm:text-xs font-bold rounded-md transition cursor-pointer ${
                 activeTab === "details"
                   ? "bg-white text-stone-900 shadow-sm"
                   : "text-stone-400"
@@ -1376,14 +1418,26 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => setActiveTab("history")}
+              className={`flex-1 min-w-0 py-1.5 text-[11px] sm:text-xs font-bold rounded-md transition cursor-pointer flex items-center justify-center gap-1 ${
+                activeTab === "history"
+                  ? "bg-white text-stone-900 shadow-sm"
+                  : "text-stone-400"
+              }`}
+            >
+              <History className="w-3.5 h-3.5" />
+              <span>{t("reservationDetail.historyTab")}</span>
+            </button>
+            <button
+              type="button"
               onClick={focusChat}
-              className={`flex-1 py-1.5 text-[11px] sm:text-xs font-bold rounded-md transition cursor-pointer flex items-center justify-center gap-1 ${
+              className={`flex-1 min-w-0 py-1.5 text-[11px] sm:text-xs font-bold rounded-md transition cursor-pointer flex items-center justify-center gap-1 ${
                 activeTab === "chat"
                   ? "bg-white text-stone-900 shadow-sm"
                   : "text-stone-400"
               }`}
             >
-              <span>{t("reservationDetail.chatTab")}</span>
+              <span className="truncate">{t("reservationDetail.chatTab")}</span>
               {adminMessages.length > 0 && (
                 <span
                   className={`px-1.5 rounded-full text-[10px] font-bold ${
@@ -2589,16 +2643,16 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
             <div className="p-3.5 bg-white border border-stone-200 rounded-2xl space-y-2.5 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
                   <span className="text-[11px] sm:text-xs font-bold text-stone-900 truncate">
                     {isRTL
-                      ? "فحص حالة الآلة والاستلام (إثبات الأمانة)"
-                      : "Instrument Handover & Condition Check"}
+                      ? "الإبلاغ عن مشكلة في الآلة"
+                      : "Instrument Problem Report"}
                   </span>
                 </div>
                 {reservation.condition_status === "pristine" ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
-                    {isRTL ? "🟢 سليمة وممتازة" : "🟢 Pristine"}
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600 border border-stone-200 shrink-0">
+                    {isRTL ? "لا توجد بلاغات" : "No problems reported"}
                   </span>
                 ) : reservation.condition_status === "reported_issues" ? (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 shrink-0">
@@ -2606,7 +2660,7 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                   </span>
                 ) : (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600 border border-stone-200 shrink-0">
-                    {isRTL ? "لم يتم الفحص بعد" : "Uninspected"}
+                    {isRTL ? "لا توجد بلاغات" : "No problems reported"}
                   </span>
                 )}
               </div>
@@ -2634,14 +2688,24 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {reservation.condition_tags
                         .split(",")
-                        .map((tag: string, tidx: number) => (
-                          <span
-                            key={tidx}
-                            className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-white border border-stone-200 text-stone-700"
-                          >
-                            {tag.trim()}
-                          </span>
-                        ))}
+                        .map((tag: string, tidx: number) => {
+                          const tagId = tag.trim();
+                          const option = CONDITION_TAG_OPTIONS.find(
+                            (conditionTag) => conditionTag.id === tagId,
+                          );
+                          return (
+                            <span
+                              key={tidx}
+                              className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-white border border-stone-200 text-stone-700"
+                            >
+                              {option
+                                ? isRTL
+                                  ? option.ar
+                                  : option.en
+                                : tagId}
+                            </span>
+                          );
+                        })}
                     </div>
                   )}
 
@@ -2678,18 +2742,18 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                           className="text-[11px] sm:text-xs font-bold text-emerald-800 hover:text-emerald-950 transition cursor-pointer"
                         >
                           {isRTL
-                            ? "تعديل أو تحديث الفحص"
-                            : "Update Condition Check"}
+                            ? "تعديل البلاغ"
+                            : "Edit Problem Report"}
                         </button>
                       </div>
                     )}
                 </div>
               ) : (
-                <div className="p-3 bg-emerald-50/80 border-2 border-emerald-200 rounded-2xl space-y-2 text-[11px] sm:text-xs">
-                  <p className="text-emerald-950 leading-relaxed font-medium">
+                <div className="p-3 bg-amber-50/80 border-2 border-amber-200 rounded-2xl space-y-2 text-[11px] sm:text-xs">
+                  <p className="text-amber-950 leading-relaxed font-medium">
                     {isRTL
-                      ? "💡 لحمايتك من أي تلفيات سابقة أو أوتار قديمة، وثّق حالة الآلة عند استلامها لضمان إخلاء مسؤوليتك."
-                      : "To protect yourself from liability for pre-existing scratches or issues, record the condition at pickup."}
+                      ? "هل لاحظت مشكلة في الآلة عند استلامها؟ أرسل بلاغاً باختيار المشكلة أو وصفها. لا حاجة للإبلاغ إذا لم توجد مشكلة."
+                      : "Notice a problem with the instrument at pickup? Report it by selecting an issue or describing it. No report is needed if everything is fine."}
                   </p>
                   {canManageReservation &&
                   conditionCheckWindowOpen &&
@@ -2697,28 +2761,28 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsConditionModalOpen(true)}
-                      className="w-full py-2 px-3 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white rounded-xl text-[11px] sm:text-xs font-black transition flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-98"
+                      className="w-full py-2 px-3 bg-amber-700 hover:bg-amber-800 active:bg-amber-900 text-white rounded-xl text-[11px] sm:text-xs font-black transition flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-98"
                     >
-                      <Camera className="w-4 h-4" />
+                      <AlertTriangle className="w-4 h-4" />
                       <span>
                         {isRTL
-                          ? "📸 توثيق وفحص حالة الآلة الآن (احمِ نفسك)"
-                          : "📸 Record Condition Check Now"}
+                          ? "الإبلاغ عن مشكلة"
+                          : "Report a Problem"}
                       </span>
                     </button>
                   ) : (
                     <p className="text-[11px] font-semibold text-stone-600">
                       {!canManageReservation
                         ? isRTL
-                          ? "لم يتم تسجيل فحص الحالة بعد."
-                          : "No condition check recorded yet."
+                          ? "لا توجد بلاغات عن مشاكل."
+                          : "No problems reported."
                         : isCompleted
                           ? isRTL
                             ? "الحجز مكتمل — لا يمكن تعديل الفحص."
                             : "Reservation completed — condition check is locked."
                           : isRTL
-                            ? "انتهت نافذة الفحص بعد مرور 30 دقيقة من بدء الحجز."
-                            : "The condition-check window closed 30 minutes after the reservation started."}
+                            ? "انتهت نافذة الإبلاغ بعد مرور 30 دقيقة من بدء الحجز."
+                            : "The problem-reporting window closed 30 minutes after the reservation started."}
                     </p>
                   )}
                 </div>
@@ -2928,6 +2992,133 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                 )}
               </div>
             )}
+          </div>
+        ) : activeTab === "history" ? (
+          <div className="flex-1 min-h-0 overflow-y-auto bg-stone-50/60 p-4 sm:p-6">
+            <div className="mx-auto max-w-2xl">
+              <div className="mb-5">
+                <h3 className="text-sm sm:text-base font-bold text-stone-900">
+                  {t("reservationDetail.history.title")}
+                </h3>
+                <p className="mt-1 text-[11px] sm:text-xs text-stone-500">
+                  {t("reservationDetail.history.description")}
+                </p>
+              </div>
+
+              {historyLoading ? (
+                <div className="flex items-center justify-center gap-2 py-12 text-sm text-stone-500">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  {t("reservationDetail.history.loading")}
+                </div>
+              ) : historyError ? (
+                <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                  <p>{historyError}</p>
+                  <button
+                    type="button"
+                    onClick={() => setHistoryReloadKey((key) => key + 1)}
+                    className="mt-2 font-bold underline"
+                  >
+                    {t("reservationDetail.history.retry")}
+                  </button>
+                </div>
+              ) : reservationHistory.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-stone-300 bg-white px-5 py-10 text-center">
+                  <History className="mx-auto mb-3 h-8 w-8 text-stone-300" />
+                  <p className="text-sm font-semibold text-stone-700">
+                    {t("reservationDetail.history.empty")}
+                  </p>
+                  <p className="mt-1 text-xs text-stone-500">
+                    {t("reservationDetail.history.emptyHint")}
+                  </p>
+                </div>
+              ) : (
+                <ol className="space-y-3">
+                  {reservationHistory.map((entry, index) => {
+                    const reason =
+                      entry.action === "reassigned" && entry.reason
+                        ? t(`reassignment.reasons.${entry.reason}`, {
+                            defaultValue: entry.reason,
+                          })
+                        : entry.reason;
+                    const changes = Object.entries(
+                      (entry.changes || {}) as Record<
+                        string,
+                        { from?: string | null; to?: string | null }
+                      >,
+                    );
+                    return (
+                      <li
+                        key={entry.id}
+                        className="relative rounded-2xl border border-stone-200 bg-white p-4 shadow-sm"
+                      >
+                        {index < reservationHistory.length - 1 && (
+                          <span className="absolute -bottom-3 left-[22px] h-3 border-l border-stone-300" />
+                        )}
+                        <div className="flex items-start gap-3">
+                          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-800">
+                            <History className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                              <h4 className="text-sm font-bold text-stone-900">
+                                {t(
+                                  `reservationDetail.history.actions.${entry.action}`,
+                                  { defaultValue: entry.action },
+                                )}
+                              </h4>
+                              <time className="text-[10px] text-stone-500">
+                                {formatMessageTime(entry.createdAt)}
+                              </time>
+                            </div>
+                            <p className="mt-1 text-xs text-stone-500">
+                              {entry.actorName ||
+                                t(
+                                  `reservationDetail.history.roles.${entry.actorRole}`,
+                                  { defaultValue: entry.actorRole },
+                                )}
+                            </p>
+                            {reason && (
+                              <p className="mt-3 rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-700">
+                                <span className="font-semibold">
+                                  {t("reservationDetail.history.reason")}:
+                                </span>{" "}
+                                {reason}
+                              </p>
+                            )}
+                            {changes.length > 0 && (
+                              <dl className="mt-3 space-y-2">
+                                {changes.map(([field, change]) => (
+                                  <div
+                                    key={field}
+                                    className="rounded-lg border border-stone-100 bg-stone-50/70 px-3 py-2"
+                                  >
+                                    <dt className="text-[10px] font-bold uppercase tracking-wide text-stone-500">
+                                      {t(
+                                        `reservationDetail.history.fields.${field}`,
+                                        { defaultValue: field },
+                                      )}
+                                    </dt>
+                                    <dd className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-stone-800">
+                                      {field === "status" && change.from
+                                        ? statusLabel(change.from)
+                                        : (change.from ?? "—")}
+                                      <ArrowIcon className="h-3 w-3 text-stone-400" />
+                                      {field === "status" && change.to
+                                        ? statusLabel(change.to)
+                                        : (change.to ?? "—")}
+                                    </dd>
+                                  </div>
+                                ))}
+                              </dl>
+                            )}
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </div>
           </div>
         ) : (
           /* Chat */

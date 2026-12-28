@@ -44,6 +44,7 @@ import {
 import { sendAccountApprovedEmail, sendReservationRejectedEmail } from "../lib/mailer.js";
 import { sendPushToUser, safeWaitUntil } from "../lib/push-service.js";
 import { isReassignmentReason } from "../constants/reservationPresets.js";
+import { recordReservationHistory } from "../services/reservation-history.js";
 import {
   adminApproveReservation,
   adminTransformToFullDay,
@@ -2811,6 +2812,23 @@ router.post(
           // b) Immediately cancel ALL Pending and Approved reservations (future and ongoing),
           // including individual occurrences of recurring series.
           // Past and completed reservations are untouched.
+          const activeReservations = await tx
+            .select({
+              id: reservations.id,
+              status: reservations.status,
+            })
+            .from(reservations)
+            .where(
+              and(
+                eq(reservations.userId, id),
+                inArray(reservations.status, [
+                  "pending",
+                  "approved",
+                  "ongoing",
+                ]),
+                sql`upper(${reservations.timeRange}) > NOW()`,
+              ),
+            );
           const cancelled = await tx
             .update(reservations)
             .set({
@@ -2834,6 +2852,28 @@ router.post(
               seriesId: reservations.seriesId,
               status: reservations.status,
             });
+          const actorAdminId =
+            (req as any).adminSession?.adminId ||
+            (req as any).adminUser?.id ||
+            null;
+          for (const reservation of cancelled) {
+            await recordReservationHistory(tx, {
+              reservationId: reservation.id,
+              action: "cancelled",
+              actorRole: "admin",
+              actorAdminId,
+              reason: "Account deactivated by administration",
+              changes: {
+                status: {
+                  from: activeReservations.find(
+                    (activeReservation) =>
+                      activeReservation.id === reservation.id,
+                  )?.status,
+                  to: "cancelled",
+                },
+              },
+            });
+          }
 
           // c) Delete all push_subscriptions for this user so no device keeps receiving pushes
           await tx
@@ -3160,19 +3200,37 @@ router.post(
       // ─────────────────────────────────────────────────────────────
       if (result.reservation.status !== "approved") {
         try {
-          await db
-            .update(reservations)
-            .set({ status: "approved" })
-            .where(eq(reservations.id, result.reservation.id));
-          result.reservation.status = "approved";
-
-          // If this is a series occurrence, approve the whole series
-          if (result.reservation.seriesId) {
-            await db
+          await db.transaction(async (tx) => {
+            const occurrenceFilter = result.reservation.seriesId
+              ? eq(reservations.seriesId, result.reservation.seriesId)
+              : eq(reservations.id, result.reservation.id);
+            const previousRows = await tx
+              .select({ id: reservations.id, status: reservations.status })
+              .from(reservations)
+              .where(occurrenceFilter);
+            const updatedRows = await tx
               .update(reservations)
               .set({ status: "approved" })
-              .where(eq(reservations.seriesId, result.reservation.seriesId));
-          }
+              .where(occurrenceFilter)
+              .returning({ id: reservations.id });
+            for (const row of updatedRows) {
+              const previousStatus = previousRows.find(
+                (previous) => previous.id === row.id,
+              )?.status;
+              if (previousStatus !== "approved") {
+                await recordReservationHistory(tx, {
+                  reservationId: row.id,
+                  action: "approved",
+                  actorRole: "admin",
+                  actorAdminId: adminId || null,
+                  changes: {
+                    status: { from: previousStatus, to: "approved" },
+                  },
+                });
+              }
+            }
+          });
+          result.reservation.status = "approved";
         } catch (err: any) {
           // Exclusion constraint violation → slot is already booked
           if (
@@ -4824,6 +4882,7 @@ router.post(
             SELECT 
               r.id, 
               r.service_name, 
+              r.status,
               lower(r.time_range) as start_time, 
               upper(r.time_range) as end_time, 
               i.name as instrument_name,
@@ -4848,6 +4907,21 @@ router.post(
                     rejectionReason: "Service access revoked",
                   })
                   .where(inArray(reservations.id, resIds));
+                for (const reservation of cancelledRows) {
+                  await recordReservationHistory(tx, {
+                    reservationId: reservation.id,
+                    action: "cancelled",
+                    actorRole: "admin",
+                    actorAdminId: adminId || null,
+                    reason: "Service access revoked",
+                    changes: {
+                      status: {
+                        from: reservation.status,
+                        to: "cancelled",
+                      },
+                    },
+                  });
+                }
               }
 
               // Log in audit log

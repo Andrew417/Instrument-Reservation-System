@@ -11,8 +11,14 @@ import {
   getHardLimits,
 } from "../services/reservation-logic.js";
 import { db } from "../db/index.js";
-import { reservations, users, admins, messages } from "../db/schema.js";
-import { eq, sql } from "drizzle-orm";
+import {
+  reservations,
+  users,
+  admins,
+  messages,
+  reservationHistory,
+} from "../db/schema.js";
+import { asc, eq, sql } from "drizzle-orm";
 import { validateSession } from "./session-manager.js";
 import {
   getCairoDateString,
@@ -389,7 +395,7 @@ router.put(
         res.status(404).json({ success: false, error: "Reservation not found" });
         return;
       }
-      const { status, notes, photoUrl, tags, checkedBy } = req.body;
+      const { notes, tags, checkedBy } = req.body;
 
       const lookup = await db.execute(sql`
         SELECT id, user_id, admin_id, musician_name, service_name, instrument_id
@@ -435,20 +441,47 @@ router.put(
         return;
       }
 
-      const cleanCheckedBy = (
-        checkedBy ||
-        resRecord.musician_name ||
-        "Musician"
+      const cleanNotes = typeof notes === "string" ? notes.trim() : "";
+      const validConditionTags = new Set([
+        "scratches_dents",
+        "broken_missing_string",
+        "sticky_key_loose_knob",
+        "missing_pedal_stand",
+        "pedal_not_working",
+        "power_adapter_not_working",
+        "power_adapter_missing",
+        "damaged_cable",
+        "case_torn_zipper_broken",
+        "stand_damaged_unstable",
+        "loose_broken_part",
+        "audio_jack_noise",
+        "drum_skin_cymbal",
+      ]);
+      const cleanTags =
+        typeof tags === "string"
+          ? tags
+              .split(",")
+              .map((tag: string) => tag.trim())
+              .filter((tag: string) => validConditionTags.has(tag))
+              .join(",")
+          : "";
+      if (!cleanNotes && !cleanTags) {
+        res.status(400).json({
+          success: false,
+          error: "Select a problem or describe it before submitting.",
+        });
+        return;
+      }
+
+      const cleanCheckedBy = String(
+        checkedBy || resRecord.musician_name || "Musician",
       ).trim();
-      const cleanStatus =
-        status === "reported_issues" ? "reported_issues" : "pristine";
 
       const updateRes = await db.execute(sql`
         UPDATE reservations
-        SET condition_status = ${cleanStatus},
-            condition_notes = ${notes ? String(notes).trim() : null},
-            condition_photo_url = ${photoUrl || null},
-            condition_tags = ${tags ? String(tags).trim() : null},
+        SET condition_status = 'reported_issues',
+            condition_notes = ${cleanNotes || null},
+            condition_tags = ${cleanTags || null},
             condition_checked_at = NOW(),
             condition_checked_by = ${cleanCheckedBy}
         WHERE id = ${id}
@@ -2073,6 +2106,77 @@ router.get("/", async (req: Request, res: Response): Promise<void> => {
     sendSafeErrorResponse(res, "Reservations list error:", err);
   }
 });
+
+/**
+ * Reservation history is private to the reservation owner and full admins.
+ */
+router.get(
+  "/:id/history",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { id } = req.params;
+      if (!isValidUuid(id)) {
+        res.status(404).json({ success: false, error: "Reservation not found" });
+        return;
+      }
+
+      const identity = await extractSessionIdentity(req);
+      if (!identity) {
+        res.status(401).json({ success: false, error: "Authentication required" });
+        return;
+      }
+
+      const [reservation] = await db
+        .select({
+          id: reservations.id,
+          userId: reservations.userId,
+          adminId: reservations.adminId,
+        })
+        .from(reservations)
+        .where(eq(reservations.id, id))
+        .limit(1);
+      if (!reservation) {
+        res.status(404).json({ success: false, error: "Reservation not found" });
+        return;
+      }
+
+      const isOwner =
+        (identity.userId && reservation.userId === identity.userId) ||
+        (identity.adminId && reservation.adminId === identity.adminId);
+      if (!identity.isAdminPrivilege && !isOwner) {
+        res.status(403).json({ success: false, error: "Not authorized" });
+        return;
+      }
+
+      const history = await db
+        .select({
+          id: reservationHistory.id,
+          action: reservationHistory.action,
+          actorRole: reservationHistory.actorRole,
+          reason: reservationHistory.reason,
+          changes: reservationHistory.changes,
+          createdAt: reservationHistory.createdAt,
+          actorUserName: users.name,
+          actorAdminName: admins.name,
+        })
+        .from(reservationHistory)
+        .leftJoin(users, eq(reservationHistory.actorUserId, users.id))
+        .leftJoin(admins, eq(reservationHistory.actorAdminId, admins.id))
+        .where(eq(reservationHistory.reservationId, id))
+        .orderBy(asc(reservationHistory.createdAt), asc(reservationHistory.id));
+
+      res.json({
+        success: true,
+        history: history.map((entry) => ({
+          ...entry,
+          actorName: entry.actorUserName || entry.actorAdminName || null,
+        })),
+      });
+    } catch (err: any) {
+      sendSafeErrorResponse(res, "[Reservations] History fetch error:", err);
+    }
+  },
+);
 
 /**
  * 17. Get single reservation detail (registered after all literal GET routes)

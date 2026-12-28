@@ -39,6 +39,10 @@ import { classifyError } from "../server/error-response.js";
 import { isFlexibleTimeEnabled } from "../server/dev-flags.js";
 import { FLEXIBLE_MIN_DURATION_MINUTES } from "../constants/reservationTimes.js";
 import {
+  getReservationHistoryActor,
+  recordReservationHistory,
+} from "./reservation-history.js";
+import {
   isReassignmentReason,
   REASSIGNMENT_REASON_PRESETS,
   type ReassignmentReason,
@@ -866,8 +870,24 @@ export async function autoRejectOverlappingPending(
     RETURNING id, user_id, service_name, time_range;
   `;
 
-  const result = await executor.execute(query);
-  const autoRejectedRows = (result as any).rows || [];
+  const rejectAndRecord = async (tx: DatabaseExecutor) => {
+    const result = await tx.execute(query);
+    const rows = (result as any).rows || [];
+    for (const row of rows) {
+      await recordReservationHistory(tx, {
+        reservationId: row.id,
+        action: "auto_rejected",
+        actorRole: "system",
+        reason: "Another reservation was approved for this time slot",
+        changes: { status: { from: "pending", to: "auto_rejected" } },
+      });
+    }
+    return rows;
+  };
+  const autoRejectedRows =
+    executor === db
+      ? await db.transaction(rejectAndRecord)
+      : await rejectAndRecord(executor);
 
   // Notify affected users in-app
   for (const row of autoRejectedRows) {
@@ -1151,11 +1171,45 @@ export async function createReservation(input: ReservationSubmissionInput) {
         ? JSON.stringify(evalResult.exceededLimits)
         : null,
   };
+  const [historyInstrument] = input.instrumentId
+    ? await db
+        .select({ name: instruments.name })
+        .from(instruments)
+        .where(eq(instruments.id, input.instrumentId))
+        .limit(1)
+    : [];
 
-  const [newReservation] = await db
-    .insert(reservations)
-    .values(reservationParams)
-    .returning();
+  const [newReservation] = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(reservations)
+      .values(reservationParams)
+      .returning();
+    await recordReservationHistory(tx, {
+      reservationId: created.id,
+      action: "created",
+      ...getReservationHistoryActor({
+        userId: cleanUserId,
+        adminId: cleanAdminId,
+        isAdminPrivilege: isAdmin,
+      }),
+      changes: {
+        instrument: {
+          to: input.isTypeRequest
+            ? input.requestedType?.trim() || "Requested instrument"
+            : historyInstrument?.name || "Assigned instrument",
+        },
+        serviceName: { to: cleanServiceName },
+        serviceLocation: { to: toNullableString(input.serviceLocation) },
+        musicianName: { to: cleanMusicianName },
+        date: { to: getCairoDateString(evalResult.startTimeUtc) },
+        startTime: { to: getCairoTimeString(evalResult.startTimeUtc) },
+        duration: { to: String(input.duration) },
+        reservationType: { to: input.reservationType },
+        status: { to: evalResult.status },
+      },
+    });
+    return [created];
+  });
 
   // If requester provided a note, also record it as the initial message in the reservation thread
   if (cleanNote) {
@@ -1764,6 +1818,13 @@ export async function createReservationSeries(input: SeriesSubmissionInput) {
 
   const cleanNote = toNullableString(input.note);
   const isBookedByAdminOnBehalf = Boolean(cleanAdminId && isAdmin && cleanUserId);
+  const [historyInstrument] = input.isTypeRequest || !instrumentId
+    ? []
+    : await db
+        .select({ name: instruments.name })
+        .from(instruments)
+        .where(eq(instruments.id, instrumentId))
+        .limit(1);
 
   // 6 & 7: Atomic Transaction for Series and all Occurrences
   const { newSeries, createdOccurrences } = await db.transaction(async (tx) => {
@@ -1847,6 +1908,32 @@ export async function createReservationSeries(input: SeriesSubmissionInput) {
         .insert(reservations)
         .values(occurrenceParams)
         .returning();
+      await recordReservationHistory(tx, {
+        reservationId: resRow.id,
+        action: "created",
+        ...getReservationHistoryActor({
+          userId: cleanUserId,
+          adminId: cleanAdminId,
+          isAdminPrivilege: isAdmin,
+        }),
+        changes: {
+          instrument: {
+            to: input.isTypeRequest
+              ? cleanRequestedType || "Requested instrument"
+              : historyInstrument?.name || "Assigned instrument",
+          },
+          serviceName: {
+            to: (input.serviceName || "").trim() || "Not specified",
+          },
+          serviceLocation: { to: toNullableString(input.serviceLocation) },
+          musicianName: { to: (input.musicianName || "").trim() },
+          date: { to: occ.date },
+          startTime: { to: occ.startTime },
+          duration: { to: String(occ.duration) },
+          reservationType: { to: reservationType },
+          status: { to: occurrenceStatus },
+        },
+      });
 
       // If requester provided a note, also record it as the initial message in this occurrence's thread
       if (cleanNote) {
@@ -2374,6 +2461,11 @@ export async function editReservation(
     updates.date || updates.startTime || updates.duration !== undefined,
   );
 
+  const boundsRes: any = await db.execute(
+    sql`SELECT lower(time_range) as start_time, upper(time_range) as end_time FROM reservations WHERE id = ${reservationId}`,
+  );
+  const existingStart = new Date(boundsRes.rows[0].start_time);
+  const existingEnd = new Date(boundsRes.rows[0].end_time);
   let start: Date;
   let end: Date;
 
@@ -2396,11 +2488,8 @@ export async function editReservation(
     start = tr.start;
     end = tr.end;
   } else {
-    const boundsRes: any = await db.execute(
-      sql`SELECT lower(time_range) as start_time, upper(time_range) as end_time FROM reservations WHERE id = ${reservationId}`,
-    );
-    start = new Date(boundsRes.rows[0].start_time);
-    end = new Date(boundsRes.rows[0].end_time);
+    start = existingStart;
+    end = existingEnd;
   }
 
   validateWorkingHours(start, end);
@@ -2573,23 +2662,85 @@ export async function editReservation(
     throw new Error("Musician name is required.");
   }
 
-  const [updated] = await db
-    .update(reservations)
-    .set({
-      instrumentId: finalInstrumentId,
-      serviceName: cleanServiceName,
-      serviceLocation: cleanServiceLocation,
-      musicianName: cleanMusicianName,
-      note: cleanNote,
-      timeRange:
-        sql`tstzrange(${start.toISOString()}, ${end.toISOString()}, '[)')` as any,
-      reservationType: resType,
-      feeSnapshot: cleanFee,
-      status: newStatus,
-      rejectionReason: null,
-    })
-    .where(eq(reservations.id, reservationId))
-    .returning();
+  const instrumentIdsForHistory = [
+    existing.instrumentId,
+    finalInstrumentId,
+  ].filter((id): id is string => Boolean(id));
+  const historyInstrumentRows =
+    existing.instrumentId !== finalInstrumentId && instrumentIdsForHistory.length
+      ? await db
+          .select({ id: instruments.id, name: instruments.name })
+          .from(instruments)
+          .where(inArray(instruments.id, instrumentIdsForHistory))
+      : [];
+  const historyInstrumentNames = new Map(
+    historyInstrumentRows.map((instrument) => [instrument.id, instrument.name]),
+  );
+
+  const [updated] = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(reservations)
+      .set({
+        instrumentId: finalInstrumentId,
+        serviceName: cleanServiceName,
+        serviceLocation: cleanServiceLocation,
+        musicianName: cleanMusicianName,
+        note: cleanNote,
+        timeRange:
+          sql`tstzrange(${start.toISOString()}, ${end.toISOString()}, '[)')` as any,
+        reservationType: resType,
+        feeSnapshot: cleanFee,
+        status: newStatus,
+        rejectionReason: null,
+      })
+      .where(eq(reservations.id, reservationId))
+      .returning();
+    const changes: Record<string, { from?: string | null; to?: string | null }> =
+      {};
+    const addChange = (
+      key: string,
+      from: string | null | undefined,
+      to: string | null | undefined,
+    ) => {
+      if ((from ?? null) !== (to ?? null)) changes[key] = { from: from ?? null, to: to ?? null };
+    };
+    addChange(
+      "instrument",
+      existing.instrumentId
+        ? historyInstrumentNames.get(existing.instrumentId) ||
+            existing.instrumentId
+        : null,
+      finalInstrumentId
+        ? historyInstrumentNames.get(finalInstrumentId) || finalInstrumentId
+        : null,
+    );
+    addChange("serviceName", existing.serviceName, cleanServiceName);
+    addChange("serviceLocation", existing.serviceLocation, cleanServiceLocation);
+    addChange("musicianName", existing.musicianName, cleanMusicianName);
+    addChange("note", existing.note, cleanNote);
+    addChange("date", getCairoDateString(existingStart), getCairoDateString(start));
+    addChange("startTime", getCairoTimeString(existingStart), getCairoTimeString(start));
+    addChange(
+      "duration",
+      String((existingEnd.getTime() - existingStart.getTime()) / 3600000),
+      String((end.getTime() - start.getTime()) / 3600000),
+    );
+    addChange("reservationType", existing.reservationType, resType);
+    addChange("status", existing.status, newStatus);
+    if (Object.keys(changes).length > 0) {
+      await recordReservationHistory(tx, {
+        reservationId: row.id,
+        action: "edited",
+        ...getReservationHistoryActor({
+          userId: cleanCallerUserId,
+          adminId: cleanCallerAdminId,
+          isAdminPrivilege: callerIsAdmin,
+        }),
+        changes,
+      });
+    }
+    return [row];
+  });
 
   if (newStatus === "approved" && finalInstrumentId) {
     await autoRejectOverlappingPending(
@@ -2869,6 +3020,11 @@ export async function editReservationSeries(
       currentStatus: occ.status,
       currentFeeSnapshot: occ.fee_snapshot,
       currentInstrumentId: occ.instrument_id,
+      currentServiceName: occ.service_name,
+      currentMusicianName: occ.musician_name,
+      currentServiceLocation: occ.service_location,
+      currentNote: occ.note,
+      currentReservationType: occ.reservation_type,
       newDate,
       newStartTime,
       newDuration,
@@ -3004,6 +3160,26 @@ export async function editReservationSeries(
       feeSnapshot,
     };
   });
+  const previousInstrumentIds = Array.from(
+    new Set<string>(
+      evaluatedOccurrences
+        .map((occ: any) => occ.currentInstrumentId)
+        .filter(
+          (id: unknown): id is string =>
+            typeof id === "string" && id !== targetInstrumentId,
+        ),
+    ),
+  );
+  const previousInstruments =
+    previousInstrumentIds.length > 0
+      ? await db
+          .select({ id: instruments.id, name: instruments.name })
+          .from(instruments)
+          .where(inArray(instruments.id, previousInstrumentIds))
+      : [];
+  const previousInstrumentNames = new Map(
+    previousInstruments.map((instrument) => [instrument.id, instrument.name]),
+  );
 
   // Step 5: Execute atomic transaction
   try {
@@ -3047,6 +3223,56 @@ export async function editReservationSeries(
             rejectionReason: null,
           })
           .where(eq(reservations.id, occ.id));
+        const changes: Record<
+          string,
+          { from?: string | null; to?: string | null }
+        > = {};
+        const addChange = (
+          key: string,
+          from: string | null | undefined,
+          to: string | null | undefined,
+        ) => {
+          if ((from ?? null) !== (to ?? null)) {
+            changes[key] = { from: from ?? null, to: to ?? null };
+          }
+        };
+        addChange(
+          "instrument",
+          occ.currentInstrumentId
+            ? previousInstrumentNames.get(occ.currentInstrumentId) ||
+                occ.currentInstrumentId
+            : null,
+          targetInstrument.name,
+        );
+        addChange("date", occ.oldDate, occ.newDate);
+        addChange("startTime", occ.oldStartTime, occ.newStartTime);
+        addChange("duration", String(occ.oldDuration), String(occ.newDuration));
+        addChange("serviceName", occ.currentServiceName, occ.newServiceName);
+        addChange("musicianName", occ.currentMusicianName, occ.newMusicianName);
+        addChange(
+          "serviceLocation",
+          occ.currentServiceLocation,
+          occ.newServiceLocation,
+        );
+        addChange("note", occ.currentNote, occ.newNote);
+        addChange(
+          "reservationType",
+          occ.currentReservationType,
+          occ.newReservationType,
+        );
+        addChange("status", occ.currentStatus, occ.newStatus);
+        if (Object.keys(changes).length > 0) {
+          await recordReservationHistory(tx, {
+            reservationId: occ.id,
+            action: "edited",
+            ...getReservationHistoryActor({
+              userId: cleanCallerUserId,
+              adminId: cleanCallerAdminId,
+              isAdminPrivilege: isAdmin,
+            }),
+            changes,
+          });
+        }
       }
     });
   } catch (err: any) {
@@ -3217,16 +3443,48 @@ export async function cancelReservation(
 
   if (options.cancelMode === "series" && target.seriesId) {
     // Cancel all active/pending/approved occurrences in this series
-    const cancelled = await db
-      .update(reservations)
-      .set({ status: "cancelled", cancellationReason: cleanReason })
-      .where(
-        and(
-          eq(reservations.seriesId, target.seriesId),
-          inArray(reservations.status, ["pending", "approved", "ongoing"]),
-        ),
-      )
-      .returning();
+    const cancelled = await db.transaction(async (tx) => {
+      const activeStatuses = await tx
+        .select({ id: reservations.id, status: reservations.status })
+        .from(reservations)
+        .where(
+          and(
+            eq(reservations.seriesId, target.seriesId!),
+            inArray(reservations.status, ["pending", "approved", "ongoing"]),
+          ),
+        );
+      const rows = await tx
+        .update(reservations)
+        .set({ status: "cancelled", cancellationReason: cleanReason })
+        .where(
+          and(
+            eq(reservations.seriesId, target.seriesId),
+            inArray(reservations.status, ["pending", "approved", "ongoing"]),
+          ),
+        )
+        .returning();
+      const actor = getReservationHistoryActor({
+        userId: cleanCallerUserId,
+        adminId: cleanCallerAdminId,
+        isAdminPrivilege: callerIsAdmin,
+      });
+      for (const reservation of rows) {
+        await recordReservationHistory(tx, {
+          reservationId: reservation.id,
+          action: "cancelled",
+          ...actor,
+          reason: cleanReason,
+          changes: {
+            status: {
+              from: activeStatuses.find((item) => item.id === reservation.id)
+                ?.status,
+              to: "cancelled",
+            },
+          },
+        });
+      }
+      return rows;
+    });
 
     if (callerIsAdmin && cleanCallerAdminId) {
       const userIds = Array.from(
@@ -3267,11 +3525,25 @@ export async function cancelReservation(
   }
 
   // Cancel single occurrence
-  const [cancelled] = await db
-    .update(reservations)
-    .set({ status: "cancelled", cancellationReason: cleanReason })
-    .where(eq(reservations.id, reservationId))
-    .returning();
+  const [cancelled] = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(reservations)
+      .set({ status: "cancelled", cancellationReason: cleanReason })
+      .where(eq(reservations.id, reservationId))
+      .returning();
+    await recordReservationHistory(tx, {
+      reservationId: row.id,
+      action: "cancelled",
+      ...getReservationHistoryActor({
+        userId: cleanCallerUserId,
+        adminId: cleanCallerAdminId,
+        isAdminPrivilege: callerIsAdmin,
+      }),
+      reason: cleanReason,
+      changes: { status: { from: target.status, to: "cancelled" } },
+    });
+    return [row];
+  });
 
   if (
     callerIsAdmin &&
@@ -3365,6 +3637,20 @@ export async function adminApproveReservation(
   }
 
   const cleanAdminId = toNullableString(adminId);
+  const [targetInstrumentInfo] = targetInstrumentId
+    ? await db
+        .select({ name: instruments.name })
+        .from(instruments)
+        .where(eq(instruments.id, targetInstrumentId))
+        .limit(1)
+    : [];
+  const [currentInstrumentInfo] = res.instrumentId
+    ? await db
+        .select({ name: instruments.name })
+        .from(instruments)
+        .where(eq(instruments.id, res.instrumentId))
+        .limit(1)
+    : [];
 
   const updateFields: any = {
     instrumentId: targetInstrumentId,
@@ -3377,11 +3663,47 @@ export async function adminApproveReservation(
     updateFields.serviceLocation = toNullableString(options.serviceLocation);
   }
 
-  const [approved] = await db
-    .update(reservations)
-    .set(updateFields)
-    .where(eq(reservations.id, reservationId))
-    .returning();
+  const [approved] = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(reservations)
+      .set(updateFields)
+      .where(eq(reservations.id, reservationId))
+      .returning();
+    const changes: Record<
+      string,
+      { from?: string | null; to?: string | null }
+    > = {};
+    if (res.status !== "approved") {
+      changes.status = { from: res.status, to: "approved" };
+    }
+    if (targetInstrumentId !== res.instrumentId) {
+      changes.instrument = {
+        from: currentInstrumentInfo?.name || res.instrumentId || null,
+        to: targetInstrumentInfo?.name || targetInstrumentId || null,
+      };
+    }
+    if (
+      options?.serviceLocation !== undefined &&
+      toNullableString(options.serviceLocation) !== res.serviceLocation
+    ) {
+      changes.serviceLocation = {
+        from: res.serviceLocation,
+        to: toNullableString(options.serviceLocation),
+      };
+    }
+    if (Object.keys(changes).length > 0) {
+      await recordReservationHistory(tx, {
+        reservationId: row.id,
+        action: "approved",
+        ...getReservationHistoryActor({
+          adminId: cleanAdminId,
+          isAdminPrivilege: Boolean(cleanAdminId),
+        }),
+        changes,
+      });
+    }
+    return [row];
+  });
 
   // Auto-reject other pending overlapping on target instrument
   await autoRejectOverlappingPending(
@@ -3514,6 +3836,7 @@ export async function adminTransformToFullDay(
     throw new Error("Could not determine reservation time boundaries.");
   }
   const currentStart = new Date(boundsRes.rows[0].start_time);
+  const currentEnd = new Date(boundsRes.rows[0].end_time);
   const dateStr = getCairoDateString(currentStart);
 
   // Full day window: 09:00 to 22:00 Cairo time (13 hours)
@@ -3559,18 +3882,42 @@ export async function adminTransformToFullDay(
     }
   }
 
-  const [transformed] = await db
-    .update(reservations)
-    .set({
-      timeRange:
-        sql`tstzrange(${fullDayStart.toISOString()}, ${fullDayEnd.toISOString()}, '[)')` as any,
-      status: "approved",
-      rejectionReason: null,
-      adminId: cleanAdminId || res.adminId,
-      feeSnapshot: outsideFee,
-    })
-    .where(eq(reservations.id, reservationId))
-    .returning();
+  const [transformed] = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(reservations)
+      .set({
+        timeRange:
+          sql`tstzrange(${fullDayStart.toISOString()}, ${fullDayEnd.toISOString()}, '[)')` as any,
+        status: "approved",
+        rejectionReason: null,
+        adminId: cleanAdminId || res.adminId,
+        feeSnapshot: outsideFee,
+      })
+      .where(eq(reservations.id, reservationId))
+      .returning();
+    await recordReservationHistory(tx, {
+      reservationId: row.id,
+      action: "edited",
+      ...getReservationHistoryActor({
+        adminId: cleanAdminId,
+        isAdminPrivilege: Boolean(cleanAdminId),
+      }),
+      changes: {
+        startTime: {
+          from: getCairoTimeString(currentStart),
+          to: getCairoTimeString(fullDayStart),
+        },
+        duration: {
+          from: String((currentEnd.getTime() - currentStart.getTime()) / 3600000),
+          to: "13",
+        },
+        ...(res.status !== "approved"
+          ? { status: { from: res.status, to: "approved" } }
+          : {}),
+      },
+    });
+    return [row];
+  });
 
   // Auto-reject any overlapping pending requests on this day
   await autoRejectOverlappingPending(
@@ -3692,15 +4039,28 @@ export async function adminRejectReservation(
 
   const cleanAdminId = toNullableString(adminId);
 
-  const [rejected] = await db
-    .update(reservations)
-    .set({
-      status: "rejected",
-      rejectionReason: reason.trim(),
-      adminId: cleanAdminId,
-    })
-    .where(eq(reservations.id, reservationId))
-    .returning();
+  const [rejected] = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(reservations)
+      .set({
+        status: "rejected",
+        rejectionReason: reason.trim(),
+        adminId: cleanAdminId,
+      })
+      .where(eq(reservations.id, reservationId))
+      .returning();
+    await recordReservationHistory(tx, {
+      reservationId: row.id,
+      action: "rejected",
+      ...getReservationHistoryActor({
+        adminId: cleanAdminId,
+        isAdminPrivilege: Boolean(cleanAdminId),
+      }),
+      reason: reason.trim(),
+      changes: { status: { from: res.status, to: "rejected" } },
+    });
+    return [row];
+  });
 
   if (res.userId) {
     await db.insert(notifications).values({
@@ -3933,20 +4293,40 @@ export async function adminRejectSeries(
       ),
     );
 
-  const rejectedList = await db
-    .update(reservations)
-    .set({
-      status: "rejected",
-      rejectionReason: reason.trim(),
-      adminId: cleanAdminId,
-    })
-    .where(
-      and(
-        eq(reservations.seriesId, seriesId),
-        inArray(reservations.status, ["pending", "approved", "ongoing"]),
-      ),
-    )
-    .returning();
+  const rejectedList = await db.transaction(async (tx) => {
+    const rows = await tx
+      .update(reservations)
+      .set({
+        status: "rejected",
+        rejectionReason: reason.trim(),
+        adminId: cleanAdminId,
+      })
+      .where(
+        and(
+          eq(reservations.seriesId, seriesId),
+          inArray(reservations.status, ["pending", "approved", "ongoing"]),
+        ),
+      )
+      .returning();
+    for (const row of rows) {
+      const oldReservation = seriesOccurrences.find(
+        (occurrence) => occurrence.id === row.id,
+      );
+      await recordReservationHistory(tx, {
+        reservationId: row.id,
+        action: "rejected",
+        ...getReservationHistoryActor({
+          adminId: cleanAdminId,
+          isAdminPrivilege: Boolean(cleanAdminId),
+        }),
+        reason: reason.trim(),
+        changes: {
+          status: { from: oldReservation?.status, to: "rejected" },
+        },
+      });
+    }
+    return rows;
+  });
 
   // Notify user in-app
   const userId = seriesOccurrences[0]?.userId;
@@ -4093,20 +4473,50 @@ export async function adminBulkReject(
 
   const cleanAdminId = toNullableString(adminId);
 
-  const rejectedList = await db
-    .update(reservations)
-    .set({
-      status: "rejected",
-      rejectionReason: reason.trim(),
-      adminId: cleanAdminId,
-    })
-    .where(
-      and(
-        inArray(reservations.id, reservationIds),
-        inArray(reservations.status, ["pending", "approved", "ongoing"]),
-      ),
-    )
-    .returning();
+  const rejectedList = await db.transaction(async (tx) => {
+    const previousRows = await tx
+      .select({ id: reservations.id, status: reservations.status })
+      .from(reservations)
+      .where(
+        and(
+          inArray(reservations.id, reservationIds),
+          inArray(reservations.status, ["pending", "approved", "ongoing"]),
+        ),
+      );
+    const rows = await tx
+      .update(reservations)
+      .set({
+        status: "rejected",
+        rejectionReason: reason.trim(),
+        adminId: cleanAdminId,
+      })
+      .where(
+        and(
+          inArray(reservations.id, reservationIds),
+          inArray(reservations.status, ["pending", "approved", "ongoing"]),
+        ),
+      )
+      .returning();
+    for (const row of rows) {
+      await recordReservationHistory(tx, {
+        reservationId: row.id,
+        action: "rejected",
+        ...getReservationHistoryActor({
+          adminId: cleanAdminId,
+          isAdminPrivilege: Boolean(cleanAdminId),
+        }),
+        reason: reason.trim(),
+        changes: {
+          status: {
+            from: previousRows.find((previous) => previous.id === row.id)
+              ?.status,
+            to: "rejected",
+          },
+        },
+      });
+    }
+    return rows;
+  });
 
   // Group notifications by userId
   const userIds = Array.from(
@@ -4195,6 +4605,10 @@ export const NO_SHOW_WINDOW_HOURS = 48;
 export async function ensureCurrentReservationStatuses(
   executor: DatabaseExecutor = db,
 ) {
+  if (executor === db) {
+    return db.transaction((tx) => ensureCurrentReservationStatuses(tx));
+  }
+
   // 0. Auto-reject unassigned type requests whose start time has arrived
   // Spec: "If nobody assigns an instrument before the start time, the request is automatically rejected with the reason 'Not assigned before the start time', and the user is notified. For a series, only the dates already in the past are affected."
   const unassignedTypeReqs = await executor.execute(sql`
@@ -4208,6 +4622,15 @@ export async function ensureCurrentReservationStatuses(
   `);
 
   const rejectedTypeRows = (unassignedTypeReqs as any).rows || [];
+  for (const row of rejectedTypeRows) {
+    await recordReservationHistory(executor, {
+      reservationId: row.id,
+      action: "auto_rejected",
+      actorRole: "system",
+      reason: "Not assigned before the start time",
+      changes: { status: { from: "pending", to: "rejected" } },
+    });
+  }
   for (const row of rejectedTypeRows) {
     if (row.user_id) {
       await executor
@@ -4241,6 +4664,14 @@ export async function ensureCurrentReservationStatuses(
       AND lower(time_range) <= NOW()
     RETURNING id;
   `);
+  for (const row of (toExpiredRes as any).rows || []) {
+    await recordReservationHistory(executor, {
+      reservationId: row.id,
+      action: "status_changed",
+      actorRole: "system",
+      changes: { status: { from: "pending", to: "expired" } },
+    });
+  }
 
   // 2. Ongoing: Approved reservations whose start time has arrived and end time is in future
   const toOngoingRes = await executor.execute(sql`
@@ -4251,6 +4682,14 @@ export async function ensureCurrentReservationStatuses(
       AND upper(time_range) > NOW()
     RETURNING id;
   `);
+  for (const row of (toOngoingRes as any).rows || []) {
+    await recordReservationHistory(executor, {
+      reservationId: row.id,
+      action: "status_changed",
+      actorRole: "system",
+      changes: { status: { from: "approved", to: "ongoing" } },
+    });
+  }
 
   // 3. Completed: Ongoing or approved reservations whose end time has passed
   const toCompletedRes = await executor.execute(sql`
@@ -4260,6 +4699,14 @@ export async function ensureCurrentReservationStatuses(
       AND upper(time_range) <= NOW()
     RETURNING id;
   `);
+  for (const row of (toCompletedRes as any).rows || []) {
+    await recordReservationHistory(executor, {
+      reservationId: row.id,
+      action: "status_changed",
+      actorRole: "system",
+      changes: { status: { from: "ongoing / approved", to: "completed" } },
+    });
+  }
 
   const expiredCount = ((toExpiredRes as any).rows || []).length;
   const ongoingCount = ((toOngoingRes as any).rows || []).length;
@@ -4408,20 +4855,39 @@ export async function removeInstrumentWithConfirmation(
 
   // Cancel all future active reservations
   if (futureActive.length > 0) {
-    await db
-      .update(reservations)
-      .set({
-        status: "cancelled",
-        rejectionReason: "Instrument removed by administration",
-        adminId: cleanAdminId,
-      })
-      .where(
-        and(
-          eq(reservations.instrumentId, instrumentId),
-          inArray(reservations.status, ["approved", "pending"]),
-          sql`upper(${reservations.timeRange}) > NOW()`,
-        ),
-      );
+    await db.transaction(async (tx) => {
+      const rows = await tx
+        .update(reservations)
+        .set({
+          status: "cancelled",
+          rejectionReason: "Instrument removed by administration",
+          cancellationReason: "Instrument removed by administration",
+          adminId: cleanAdminId,
+        })
+        .where(
+          and(
+            eq(reservations.instrumentId, instrumentId),
+            inArray(reservations.status, ["approved", "pending"]),
+            sql`upper(${reservations.timeRange}) > NOW()`,
+          ),
+        )
+        .returning({ id: reservations.id });
+      for (const row of rows) {
+        const previous = futureActive.find(
+          (reservation) => reservation.id === row.id,
+        );
+        await recordReservationHistory(tx, {
+          reservationId: row.id,
+          action: "cancelled",
+          ...getReservationHistoryActor({
+            adminId: cleanAdminId,
+            isAdminPrivilege: Boolean(cleanAdminId),
+          }),
+          reason: "Instrument removed by administration",
+          changes: { status: { from: previous?.status, to: "cancelled" } },
+        });
+      }
+    });
 
     // Notify all affected users
     for (const res of futureActive) {
@@ -4926,16 +5392,34 @@ export async function adminAssignTypeRequest(
 
   const cleanAdminId = toNullableString(adminId);
 
-  const [approved] = await db
-    .update(reservations)
-    .set({
-      instrumentId,
-      status: "approved",
-      rejectionReason: null,
-      adminId: cleanAdminId || res.adminId,
-    })
-    .where(eq(reservations.id, reservationId))
-    .returning();
+  const [approved] = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(reservations)
+      .set({
+        instrumentId,
+        status: "approved",
+        rejectionReason: null,
+        adminId: cleanAdminId || res.adminId,
+      })
+      .where(eq(reservations.id, reservationId))
+      .returning();
+    await recordReservationHistory(tx, {
+      reservationId: row.id,
+      action: "approved",
+      ...getReservationHistoryActor({
+        adminId: cleanAdminId,
+        isAdminPrivilege: Boolean(cleanAdminId),
+      }),
+      changes: {
+        instrument: {
+          from: res.instrumentId || res.requestedType || null,
+          to: instrument.name,
+        },
+        status: { from: res.status, to: "approved" },
+      },
+    });
+    return [row];
+  });
 
   // Auto-reject other pending direct requests for this instrument and time
   await autoRejectOverlappingPending(instrumentId, start, end, reservationId);
@@ -5078,15 +5562,28 @@ export async function adminAssignSeriesTypeRequest(
         const reason =
           options.conflictRejectionReason ||
           `Conflicted with approved reservation ("${conflicts[0].serviceName}") on ${instrument.name}`;
-        const [rej] = await db
-          .update(reservations)
-          .set({
-            status: "rejected",
-            rejectionReason: reason,
-            adminId: cleanAdminId || occ.adminId,
-          })
-          .where(eq(reservations.id, occ.id))
-          .returning();
+        const [rej] = await db.transaction(async (tx) => {
+          const [row] = await tx
+            .update(reservations)
+            .set({
+              status: "rejected",
+              rejectionReason: reason,
+              adminId: cleanAdminId || occ.adminId,
+            })
+            .where(eq(reservations.id, occ.id))
+            .returning();
+          await recordReservationHistory(tx, {
+            reservationId: row.id,
+            action: "rejected",
+            ...getReservationHistoryActor({
+              adminId: cleanAdminId,
+              isAdminPrivilege: Boolean(cleanAdminId),
+            }),
+            reason,
+            changes: { status: { from: occ.status, to: "rejected" } },
+          });
+          return [row];
+        });
         rejectedList.push(rej);
       } else {
         conflictList.push({
@@ -5096,16 +5593,34 @@ export async function adminAssignSeriesTypeRequest(
         });
       }
     } else {
-      const [app] = await db
-        .update(reservations)
-        .set({
-          instrumentId,
-          status: "approved",
-          rejectionReason: null,
-          adminId: cleanAdminId || occ.adminId,
-        })
-        .where(eq(reservations.id, occ.id))
-        .returning();
+      const [app] = await db.transaction(async (tx) => {
+        const [row] = await tx
+          .update(reservations)
+          .set({
+            instrumentId,
+            status: "approved",
+            rejectionReason: null,
+            adminId: cleanAdminId || occ.adminId,
+          })
+          .where(eq(reservations.id, occ.id))
+          .returning();
+        await recordReservationHistory(tx, {
+          reservationId: row.id,
+          action: "approved",
+          ...getReservationHistoryActor({
+            adminId: cleanAdminId,
+            isAdminPrivilege: Boolean(cleanAdminId),
+          }),
+          changes: {
+            instrument: {
+              from: occ.instrumentId || occ.requestedType || null,
+              to: instrument.name,
+            },
+            status: { from: occ.status, to: "approved" },
+          },
+        });
+        return [row];
+      });
 
       await autoRejectOverlappingPending(instrumentId, start, end, occ.id);
       approvedList.push(app);
@@ -5250,14 +5765,35 @@ export async function adminReassignReservation(
 
   const cleanAdminId = toNullableString(adminId);
 
-  const [reassigned] = await db
-    .update(reservations)
-    .set({
-      instrumentId: newInstrumentId,
-      adminId: cleanAdminId || res.adminId,
-    })
-    .where(eq(reservations.id, reservationId))
-    .returning();
+  const [reassigned] = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(reservations)
+      .set({
+        instrumentId: newInstrumentId,
+        adminId: cleanAdminId || res.adminId,
+      })
+      .where(eq(reservations.id, reservationId))
+      .returning();
+    await recordReservationHistory(tx, {
+      reservationId: row.id,
+      action: "reassigned",
+      ...getReservationHistoryActor({
+        adminId: cleanAdminId,
+        isAdminPrivilege: Boolean(cleanAdminId),
+      }),
+      reason,
+      changes: {
+        instrument: {
+          from: currentInstrument?.name || "previous instrument",
+          to: newInstrument.name,
+        },
+        ...(cleanReasonDetails
+          ? { reasonDetails: { to: cleanReasonDetails } }
+          : {}),
+      },
+    });
+    return [row];
+  });
 
   await autoRejectOverlappingPending(
     newInstrumentId,

@@ -4,6 +4,7 @@ import {
   check,
   customType,
   integer,
+  jsonb,
   numeric,
   pgTable,
   primaryKey,
@@ -255,6 +256,47 @@ export const reservations = pgTable(
     check(
       "reservations_door_access_type_check",
       sql`${table.doorAccessType} IN ('fingerprint', 'passcode', 'temp_code', 'opener')`,
+    ),
+  ],
+);
+
+// Reservation History Table
+export const reservationHistory = pgTable(
+  "reservation_history",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reservationId: uuid("reservation_id")
+      .references(() => reservations.id, { onDelete: "cascade" })
+      .notNull(),
+    action: text("action").notNull(),
+    actorRole: text("actor_role").notNull(),
+    actorUserId: uuid("actor_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    actorAdminId: uuid("actor_admin_id").references(() => admins.id, {
+      onDelete: "set null",
+    }),
+    reason: text("reason"),
+    changes: jsonb("changes")
+      .$type<Record<string, { from?: string | null; to?: string | null }>>()
+      .default({})
+      .notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("reservation_history_reservation_created_idx").on(
+      table.reservationId,
+      table.createdAt,
+    ),
+    check(
+      "reservation_history_action_check",
+      sql`${table.action} IN ('created', 'approved', 'rejected', 'cancelled', 'reassigned', 'edited', 'auto_rejected', 'status_changed')`,
+    ),
+    check(
+      "reservation_history_actor_role_check",
+      sql`${table.actorRole} IN ('user', 'admin', 'room_servant', 'system')`,
     ),
   ],
 );
@@ -578,6 +620,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   serviceAuditLogs: many(serviceAssignmentAuditLog),
   userServices: many(userServices),
   messages: many(messages),
+  history: many(reservationHistory),
   pushSubscriptions: many(pushSubscriptions),
 }));
 
@@ -585,6 +628,7 @@ export const adminsRelations = relations(admins, ({ one, many }) => ({
   reservations: many(reservations),
   series: many(reservationSeries),
   messages: many(messages),
+  history: many(reservationHistory),
   grantedAudits: many(trustedStatusAuditLog),
   grantedMusicianAudits: many(musicianStatusAuditLog),
   grantedServiceAudits: many(serviceAssignmentAuditLog),
@@ -644,6 +688,25 @@ export const reservationsRelations = relations(
       references: [doorPasscodes.id],
     }),
     messages: many(messages),
+    history: many(reservationHistory),
+  }),
+);
+
+export const reservationHistoryRelations = relations(
+  reservationHistory,
+  ({ one }) => ({
+    reservation: one(reservations, {
+      fields: [reservationHistory.reservationId],
+      references: [reservations.id],
+    }),
+    user: one(users, {
+      fields: [reservationHistory.actorUserId],
+      references: [users.id],
+    }),
+    admin: one(admins, {
+      fields: [reservationHistory.actorAdminId],
+      references: [admins.id],
+    }),
   }),
 );
 

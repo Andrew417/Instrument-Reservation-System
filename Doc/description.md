@@ -160,7 +160,7 @@ Bypassed for Admins, Trusted users, global `bypass_hard_limits`, and `service` +
 
 ## Pre-Handover Condition Check & No-Show Tracking
 
-- **Condition Check (`ConditionCheckModal`):** Open before start time and during the **first 30 minutes after start time** (`status IN ('approved', 'ongoing') AND NOW() < lower(time_range) + INTERVAL '30 minutes'`). Logs inspector name, `pristine` / `reported_issues`, quick condition tags, notes, Cairo timestamp, and up to **8MB** photo proof.
+- **Instrument Problem Report (`ConditionCheckModal`):** Users can report a problem with preset issue tags and/or free text; no "all clear" check is required or recorded. Open before start time and during the **first 30 minutes after start time** (`status IN ('approved', 'ongoing') AND NOW() < lower(time_range) + INTERVAL '30 minutes'`); records a Cairo timestamp.
 - **No-Show Tracking:** Admins can mark or unmark `completed` reservations as No-Show up to **48 hours** after `end_time` (`NO_SHOW_WINDOW_HOURS = 48`).
 
 ---

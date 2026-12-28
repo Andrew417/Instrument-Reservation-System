@@ -248,7 +248,47 @@
     "pendingSaveHint": "لم يتم الحفظ بعد — اضغط حفظ لرفع الصورة وإخطار الإدارة.",
     "title": "تفاصيل الحجز",
     "detailsTab": "التفاصيل",
+    "historyTab": "السجل",
     "chatTab": "المحادثة والملاحظات",
+    "history": {
+      "title": "سجل تغييرات الحجز",
+      "description": "تسلسل زمني للتحديثات المهمة على هذا الحجز.",
+      "loading": "جارٍ تحميل السجل...",
+      "loadError": "تعذر تحميل سجل الحجز.",
+      "retry": "حاول مرة أخرى",
+      "empty": "لا توجد تغييرات مسجلة بعد",
+      "emptyHint": "يبدأ السجل من الآن. لا تتوفر التغييرات التي حدثت قبل تفعيل هذه الميزة.",
+      "reason": "السبب",
+      "actions": {
+        "created": "تم إنشاء الحجز",
+        "approved": "تمت الموافقة على الحجز",
+        "rejected": "تم رفض الحجز",
+        "cancelled": "تم إلغاء الحجز",
+        "reassigned": "تم تغيير الآلة",
+        "edited": "تم تحديث الحجز",
+        "auto_rejected": "تم الرفض تلقائياً",
+        "status_changed": "تم تحديث الحالة"
+      },
+      "roles": {
+        "user": "عضو",
+        "admin": "الإدارة",
+        "room_servant": "خادم القاعة",
+        "system": "النظام"
+      },
+      "fields": {
+        "status": "الحالة",
+        "instrument": "الآلة",
+        "serviceName": "الخدمة",
+        "serviceLocation": "الموقع",
+        "musicianName": "العازف",
+        "note": "ملاحظة",
+        "date": "التاريخ",
+        "startTime": "وقت البدء",
+        "duration": "المدة (بالساعات)",
+        "reservationType": "نوع الحجز",
+        "reasonDetails": "تفاصيل إضافية للسبب"
+      }
+    },
     "reservationPurpose": "الغرض من الحجز",
     "musicianName": "اسم العازف",
     "reservedName": "اسم الحاجز",
