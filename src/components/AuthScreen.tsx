@@ -433,7 +433,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ installPrompt }) => {
     <div
       id="auth-screen-container"
       dir={isAr ? "rtl" : "ltr"}
-      className="min-h-[100svh] flex flex-col overflow-x-hidden bg-transparent px-3 py-2 font-sans sm:px-5 sm:py-4"
+      className="glass-app min-h-[100svh] flex flex-col overflow-x-hidden bg-transparent px-3 py-2 font-sans sm:px-5 sm:py-4"
       style={{
         paddingTop: "max(0.75rem, env(safe-area-inset-top))",
         paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",

@@ -184,14 +184,11 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
   } = installPrompt;
 
   // Enforce sequential popup display: PolicyExplainerModal -> InstallAppPrompt -> PushNotificationPrompt
-  const {
-    showInstallPrompt,
-    showPushPrompt,
-    handleInstallModalClose,
-  } = useAppModalSequence({
-    isPolicyModalOpen,
-    isInstallApplicable,
-  });
+  const { showInstallPrompt, showPushPrompt, handleInstallModalClose } =
+    useAppModalSequence({
+      isPolicyModalOpen,
+      isInstallApplicable,
+    });
 
   useEffect(() => {
     console.log("[InstallPrompt] sequence", {
@@ -201,10 +198,8 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
       installStepActive: showInstallPrompt,
       modalRendered:
         showInstallPrompt &&
-        (!isInstalled &&
-          (canPromptNatively ||
-            isIOSManualInstall ||
-            isAndroidManualInstall)),
+        !isInstalled &&
+        (canPromptNatively || isIOSManualInstall || isAndroidManualInstall),
     });
   }, [
     isInstalled,
@@ -541,7 +536,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
   return (
     <div
       id="user-portal-root"
-      className="min-h-screen bg-transparent font-sans flex flex-col relative"
+      className="glass-app min-h-screen bg-transparent font-sans flex flex-col relative"
     >
       {/* Top Application Header */}
       <header className="glass-chrome border-b sticky top-0 z-30">
@@ -576,7 +571,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
           </div>
 
           {/* Navigation View Switcher (Screen 2 vs Screen 5 vs Admin) */}
-          <div className="hidden lg:flex items-center bg-stone-100/60 backdrop-blur-md p-1 rounded-2xl border border-white/50 shrink-0">
+          <div className="hidden lg:flex items-center bg-stone-100/85 backdrop-blur-md p-1 rounded-2xl border border-white/70 shrink-0">
             <button
               id="nav-btn-calendar"
               type="button"
@@ -649,7 +644,9 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                 <Shield className="w-3.5 h-3.5 text-amber-800" />
                 <span>
                   {isRoomServant
-                    ? t("admin.roomServantTitle", { defaultValue: "Room Schedule" })
+                    ? t("admin.roomServantTitle", {
+                        defaultValue: "Room Schedule",
+                      })
                     : t("nav.adminPortal")}
                 </span>
               </button>
@@ -876,7 +873,9 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
           allInstruments={
             allInstruments.length > 0
               ? allInstruments
-              : (selectedSlot.instrument ? [selectedSlot.instrument] : [])
+              : selectedSlot.instrument
+                ? [selectedSlot.instrument]
+                : []
           }
           initialDate={selectedSlot.date}
           initialTimeHhmm={selectedSlot.timeHhmm}
@@ -1344,7 +1343,9 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                 }`}
               >
                 {isRoomServant
-                  ? t("admin.roomServantTitle", { defaultValue: "Room Schedule" })
+                  ? t("admin.roomServantTitle", {
+                      defaultValue: "Room Schedule",
+                    })
                   : t("nav.adminShort")}
               </span>
             </button>
@@ -1572,8 +1573,9 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               {/* Super Admin section */}
               {(profile?.role === "super_admin" || profile?.isSuperAdmin) &&
                 (() => {
-                  const filteredSuper = adminTabs
-                    .filter((tab) => tab.section === "super_admin");
+                  const filteredSuper = adminTabs.filter(
+                    (tab) => tab.section === "super_admin",
+                  );
 
                   return (
                     <div className="pt-1">
@@ -1672,7 +1674,6 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                     </div>
                   );
                 })()}
-
             </div>
 
             {/* Bottom Return to Member View quick link */}
@@ -1719,7 +1720,7 @@ export default function App() {
           <img
             src="/auth-bg.png"
             alt=""
-            className="h-full w-full object-cover object-center"
+            className="h-full w-full object-cover object-center opacity-60 blur-sm"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-stone-950/20 via-stone-950/10 to-stone-950/28" />
         </div>
@@ -1748,10 +1749,7 @@ const AppRoot: React.FC = () => {
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-stone-950/55"
-        />
+        <div aria-hidden="true" className="absolute inset-0 bg-stone-950/55" />
         <div className="relative flex flex-col items-center">
           <img
             src="/logo.png"

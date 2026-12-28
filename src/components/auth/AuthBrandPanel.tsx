@@ -7,6 +7,16 @@ export const AuthBrandPanel: React.FC = () => {
 
   return (
     <aside className="glass-brand-dark relative overflow-hidden border-b border-white/15 px-4 py-3.5 text-white sm:px-6 sm:py-5 lg:flex lg:flex-col lg:justify-between lg:border-b-0 lg:border-e lg:px-8 lg:py-9">
+      <img
+        src="/auth-bg.png"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-80"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-stone-950/50"
+      />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -end-24 -top-28 hidden h-80 w-80 rounded-full border border-amber-100/15 lg:block"
