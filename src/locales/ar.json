@@ -2154,6 +2154,7 @@
     "googlePendingNotice": "تم إرسال طلب حسابك. يمكنك تسجيل الدخول باستخدام Google بعد موافقة المسؤول.",
     "googleSignInError": "تعذر تسجيل الدخول باستخدام Google. يرجى المحاولة مرة أخرى.",
     "googleSignInErrorWithCode": "تعذر تسجيل الدخول باستخدام Google ({{code}}). يرجى التحقق من إعداد Google في Firebase.",
+    "googleServerResponseError": "تلقى تسجيل الدخول باستخدام Google استجابة غير متوقعة من الخادم. يرجى المحاولة لاحقًا.",
     "googleProviderDisabled": "تسجيل الدخول باستخدام Google غير مفعّل لهذا المشروع في Firebase. فعّله من Authentication > Sign-in method.",
     "googleDomainNotAuthorized": "نطاق التطبيق غير مصرح به لتسجيل الدخول باستخدام Google. أضفه من Firebase Authentication > Settings > Authorized domains.",
     "googleConfigInvalid": "إعداد تطبيق Firebase غير موجود أو غير صالح. تحقق من قيم VITE_FIREBASE_* ثم أعد البناء.",

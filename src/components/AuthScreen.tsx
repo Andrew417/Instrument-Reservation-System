@@ -296,7 +296,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ installPrompt }) => {
       const credential = await signInWithPopup(auth, new GoogleAuthProvider());
       const idToken = await credential.user.getIdToken();
       const result = await loginWithGoogle(idToken);
-      if (result && result.profileRequired) {
+      if (
+        result &&
+        "errorCode" in result &&
+        result.errorCode === "unexpected_response"
+      ) {
+        setGoogleError(t("auth.googleServerResponseError"));
+      } else if (result && result.profileRequired) {
         setPendingGoogleIdToken(idToken);
         setGoogleProfileEmail(result.email || credential.user.email || "");
         setName(result.suggestedName || credential.user.displayName || "");

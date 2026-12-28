@@ -56,6 +56,7 @@ interface AuthContextType {
   ) => Promise<
     | {
         profileRequired?: boolean;
+        errorCode?: string;
         email?: string;
         suggestedName?: string;
         pendingApproval?: boolean;
@@ -99,6 +100,21 @@ interface PendingRegistrationResult {
   pushSubscriptionSaved?: boolean;
   pendingPushToken?: string | null;
   pendingPushTokenExpiresAt?: string | null;
+}
+
+interface GoogleAuthResponse {
+  success?: boolean;
+  profileRequired?: boolean;
+  email?: string;
+  suggestedName?: string;
+  pendingApproval?: boolean;
+  message?: string;
+  pushSubscriptionSaved?: boolean;
+  pendingPushToken?: string | null;
+  pendingPushTokenExpiresAt?: string | null;
+  error?: string;
+  token?: string;
+  profile?: UserProfile;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -306,7 +322,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
           language,
         }),
       });
-      const data = await res.json();
+      const data: GoogleAuthResponse | null = await res
+        .json()
+        .catch(() => null);
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        console.error("[Auth] Google auth API returned a non-JSON response.", {
+          status: res.status,
+          contentType: res.headers.get("content-type"),
+        });
+        return { errorCode: "unexpected_response" };
+      }
 
       if (data.profileRequired) {
         return {

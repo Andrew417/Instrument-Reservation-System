@@ -2150,6 +2150,7 @@
     "googlePendingNotice": "Your account request was sent. You can sign in with Google after an admin approves it.",
     "googleSignInError": "Google sign-in couldn't be completed. Please try again.",
     "googleSignInErrorWithCode": "Google sign-in couldn't be completed ({{code}}). Check the Firebase Google sign-in setup.",
+    "googleServerResponseError": "Google sign-in received an unexpected response from the server. Please try again later.",
     "googleProviderDisabled": "Google sign-in isn't enabled for this Firebase project. Enable Google under Authentication > Sign-in method.",
     "googleDomainNotAuthorized": "This app domain isn't authorized for Google sign-in. Add it under Firebase Authentication > Settings > Authorized domains.",
     "googleConfigInvalid": "The Firebase web app configuration is missing or invalid. Check the VITE_FIREBASE_* values and rebuild.",
