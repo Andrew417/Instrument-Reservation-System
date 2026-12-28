@@ -38,6 +38,11 @@ import {
 import { classifyError } from "../server/error-response.js";
 import { isFlexibleTimeEnabled } from "../server/dev-flags.js";
 import { FLEXIBLE_MIN_DURATION_MINUTES } from "../constants/reservationTimes.js";
+import {
+  isReassignmentReason,
+  REASSIGNMENT_REASON_PRESETS,
+  type ReassignmentReason,
+} from "../constants/reservationPresets.js";
 
 export interface TimeSlot {
   date: string; // 'YYYY-MM-DD'
@@ -4672,6 +4677,8 @@ export async function getReassignCandidates(reservationId: string) {
   }> = [];
 
   for (const inst of allInstruments) {
+    if (inst.id === res.instrumentId) continue;
+
     let candidateStatus: "free" | "busy" | "out_of_service" = "free";
     let statusReason: string | null = null;
     let conflictDetails: any = null;
@@ -5173,7 +5180,8 @@ export async function adminReassignReservation(
   reservationId: string,
   newInstrumentId: string,
   adminId?: string | null,
-  reason?: string,
+  reason?: ReassignmentReason,
+  reasonDetails?: string,
 ) {
   const [res] = await db
     .select()
@@ -5182,6 +5190,22 @@ export async function adminReassignReservation(
     .limit(1);
 
   if (!res) throw new Error("Reservation not found.");
+  if (!res.instrumentId) {
+    throw new Error("This reservation does not have an instrument to replace.");
+  }
+  if (res.instrumentId === newInstrumentId) {
+    throw new Error("Choose a different instrument from the current one.");
+  }
+  if (!isReassignmentReason(reason)) {
+    throw new Error("Choose a valid reason for changing the instrument.");
+  }
+  const cleanReasonDetails = reasonDetails?.trim() || "";
+  if (reason === "other" && !cleanReasonDetails) {
+    throw new Error("Add details when selecting the Other reason.");
+  }
+  if (cleanReasonDetails.length > 300) {
+    throw new Error("Reason details cannot exceed 300 characters.");
+  }
 
   const [newInstrument] = await db
     .select()
@@ -5195,6 +5219,11 @@ export async function adminReassignReservation(
   if (newInstrument.isOutOfService) {
     throw new Error("Cannot reassign to an instrument marked Out of service.");
   }
+  const [currentInstrument] = await db
+    .select({ name: instruments.name })
+    .from(instruments)
+    .where(eq(instruments.id, res.instrumentId))
+    .limit(1);
 
   const boundsRes: any = await db.execute(
     sql`SELECT lower(time_range) as start_time, upper(time_range) as end_time FROM reservations WHERE id = ${reservationId}`,
@@ -5252,13 +5281,24 @@ export async function adminReassignReservation(
       adminId: cleanAdminId,
       senderRole: "admin",
       senderName: adminName,
-      content: `Reassignment notice: Allocated instrument updated to "${newInstrument.name}".${reason ? ` Reason: ${reason}` : ""}`,
+      content: `Reassignment notice: Allocated instrument changed from "${currentInstrument?.name || "previous instrument"}" to "${newInstrument.name}". Reason: ${REASSIGNMENT_REASON_PRESETS[reason].en}${cleanReasonDetails ? ` — ${cleanReasonDetails}` : ""}.`,
       isRead: false,
     });
-  } catch {}
+  } catch (error) {
+    console.error("[Admin] Failed to add the reassignment chat notice:", error);
+  }
 
   if (res.userId) {
-    const reassignedMsg = `Your reservation for "${res.serviceName}" has been reallocated to "${newInstrument.name}" by church administration.${reason ? ` (${reason})` : ""}`;
+    const reassignedMsg = JSON.stringify({
+      key: "notifications.msgReservationReassigned",
+      params: {
+        service: res.serviceName,
+        oldInstrument: currentInstrument?.name || "previous instrument",
+        newInstrument: newInstrument.name,
+        reason,
+        details: cleanReasonDetails ? ` — ${cleanReasonDetails}` : "",
+      },
+    });
     await db.insert(notifications).values({
       userId: res.userId,
       reservationId: res.id,
@@ -5266,11 +5306,12 @@ export async function adminReassignReservation(
       message: reassignedMsg,
     });
 
+    const reasonLabels = REASSIGNMENT_REASON_PRESETS[reason];
     sendPushToUser(res.userId, {
       titleAr: "تم تغيير الآلة المخصصة لحجزك 🔄",
       titleEn: "Reservation Instrument Reassigned 🔄",
-      bodyAr: `تم تحديث الآلة المخصصة لحجز "${res.serviceName}" لتصبح "${newInstrument.name}".`,
-      bodyEn: `Your reservation instrument for "${res.serviceName}" was changed to "${newInstrument.name}".`,
+      bodyAr: `تم تغيير آلة حجز "${res.serviceName}" من "${currentInstrument?.name || "الآلة السابقة"}" إلى "${newInstrument.name}". السبب: ${reasonLabels.ar}${cleanReasonDetails ? ` — ${cleanReasonDetails}` : ""}.`,
+      bodyEn: `Your reservation instrument for "${res.serviceName}" changed from "${currentInstrument?.name || "the previous instrument"}" to "${newInstrument.name}". Reason: ${reasonLabels.en}${cleanReasonDetails ? ` — ${cleanReasonDetails}` : ""}.`,
       tag: `res-reassigned-${res.id}`,
       url: `/?reservationId=${res.id}`,
       data: { reservationId: res.id, status: "approved" },

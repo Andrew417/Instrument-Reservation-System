@@ -792,6 +792,14 @@
     "extraCheckTitle": "فحص حالة الآلة",
     "extraCheckText": "سجّل أي ملاحظات أو صور سابقة قبل الاستلام لضمان حقك وراحة بالك."
   },
+  "reassignment": {
+    "reasons": {
+      "maintenance": "الآلة تحتاج إلى صيانة أو إصلاح",
+      "damaged": "تم الإبلاغ عن تلف أو مشكلة في الحالة",
+      "unavailable": "الآلة غير متاحة لهذا الحجز",
+      "other": "سبب آخر"
+    }
+  },
   "notifications": {
     "title": "الإشعارات",
     "subtitle": "آخر التحديثات حول حجوزاتك ورسائل الادمنين",
@@ -827,6 +835,7 @@
     "typeSeriesRequest": "طلب سلسلة دورية",
     "typeReservationRequest": "طلب حجز",
     "typeReservationApproved": "تم قبول الحجز",
+    "typeReservationReassigned": "تم تغيير الآلة",
     "typeReservationRejected": "تم رفض الحجز",
     "typeAutoRejected": "رفض تلقائي (تعارض)",
     "typeSeriesRejected": "تم رفض السلسلة",
@@ -864,6 +873,7 @@
     "typeCancelled": "تم إلغاء الحجز",
     "msgReservationApproved": "تم قبول حجزك بتاريخ {{date}} من {{startTime}} إلى {{endTime}}.",
     "msgReservationApprovedByAdmin": "تم قبول حجزك من قبل الادمن.",
+    "msgReservationReassigned": "تم تغيير الآلة في حجز {{service}} من {{oldInstrument}} إلى {{newInstrument}}. السبب: {{reason}}{{details}}.",
     "msgOutsideSubmitted": "تم إرسال طلب حجزك خارج الكنيسة. إذا تمت الموافقة، سيتواصل معك أحد الادمنين عبر واتساب لتأكيد التفاصيل وترتيب الدفع.",
     "msgReservationSubmittedUser": "تم إرسال طلب حجزك بتاريخ {{date}} الساعة {{startTime}} وهو الآن قيد مراجعة الادمن.",
     "msgReservationSubmittedAdmin": "{{instrument}} في {{date}}",

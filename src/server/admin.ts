@@ -43,6 +43,7 @@ import {
 } from "../lib/auth-helpers.js";
 import { sendAccountApprovedEmail, sendReservationRejectedEmail } from "../lib/mailer.js";
 import { sendPushToUser, safeWaitUntil } from "../lib/push-service.js";
+import { isReassignmentReason } from "../constants/reservationPresets.js";
 import {
   adminApproveReservation,
   adminTransformToFullDay,
@@ -1335,12 +1336,33 @@ router.post(
   async (req: Request, res: Response): Promise<void> => {
     try {
       const { id } = req.params;
-      const { newInstrumentId, instrumentId, reason } = req.body;
+      const { newInstrumentId, instrumentId, reason, reasonDetails } = req.body;
       const targetId = newInstrumentId || instrumentId;
       if (!targetId) {
         res
           .status(400)
           .json({ success: false, error: "Target instrument ID is required." });
+        return;
+      }
+      if (!isReassignmentReason(reason)) {
+        res.status(400).json({
+          success: false,
+          error: "Choose a valid reason for changing the instrument.",
+        });
+        return;
+      }
+      if (reason === "other" && !String(reasonDetails || "").trim()) {
+        res.status(400).json({
+          success: false,
+          error: "Add details when selecting the Other reason.",
+        });
+        return;
+      }
+      if (typeof reasonDetails === "string" && reasonDetails.length > 300) {
+        res.status(400).json({
+          success: false,
+          error: "Reason details cannot exceed 300 characters.",
+        });
         return;
       }
       const adminId =
@@ -1350,6 +1372,7 @@ router.post(
         targetId,
         adminId,
         reason,
+        typeof reasonDetails === "string" ? reasonDetails : undefined,
       );
       res.json({
         success: true,

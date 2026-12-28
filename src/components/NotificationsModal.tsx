@@ -455,6 +455,14 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
           typeTextColor: "text-emerald-950",
           typeLabel: t("notifications.typeReservationApproved"),
         };
+      case "reservation_reassigned":
+        return {
+          icon: <RefreshCw className="w-3.5 h-3.5 text-sky-700 shrink-0" />,
+          iconBg: "bg-sky-100/90 text-sky-800",
+          borderAccent: "border-s-sky-500",
+          typeTextColor: "text-sky-950",
+          typeLabel: t("notifications.typeReservationReassigned"),
+        };
       case "reservation_instant_approved":
         return {
           icon: <Zap className="w-3.5 h-3.5 text-sky-700 shrink-0" />,
@@ -827,6 +835,15 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
     try {
       const parsed = JSON.parse(notif.message);
       if (parsed && typeof parsed === "object" && parsed.key) {
+        if (
+          parsed.key === "notifications.msgReservationReassigned" &&
+          parsed.params?.reason
+        ) {
+          return t(parsed.key, {
+            ...parsed.params,
+            reason: t(`reassignment.reasons.${parsed.params.reason}`),
+          }) as string;
+        }
         return t(parsed.key, parsed.params || {}) as string;
       }
     } catch {

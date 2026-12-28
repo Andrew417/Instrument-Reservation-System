@@ -572,6 +572,14 @@
     "extraCheckTitle": "Condition Check",
     "extraCheckText": "Log pre-existing wear or snap a photo before pickup for peace of mind."
   },
+  "reassignment": {
+    "reasons": {
+      "maintenance": "the instrument needs maintenance or repair",
+      "damaged": "damage or a condition issue was reported",
+      "unavailable": "the instrument is unavailable for this reservation",
+      "other": "another reason"
+    }
+  },
   "notifications": {
     "title": "Notifications",
     "subtitle": "Updates regarding your bookings and messages",
@@ -607,6 +615,7 @@
     "typeSeriesRequest": "Series Request",
     "typeReservationRequest": "Reservation Request",
     "typeReservationApproved": "Reservation Approved",
+    "typeReservationReassigned": "Instrument Changed",
     "typeReservationRejected": "Reservation Rejected",
     "typeAutoRejected": "Auto-Rejected (Conflict)",
     "typeSeriesRejected": "Series Rejected",
@@ -644,6 +653,7 @@
     "typeCancelled": "Reservation Cancelled",
     "msgReservationApproved": "Your reservation on {{date}} ({{startTime}} - {{endTime}}) has been approved.",
     "msgReservationApprovedByAdmin": "Your reservation has been approved by an administrator.",
+    "msgReservationReassigned": "Your reservation for {{service}} has changed from {{oldInstrument}} to {{newInstrument}}. Reason: {{reason}}{{details}}.",
     "msgOutsideSubmitted": "Your outside-church reservation request has been submitted. If approved, an administrator will contact you on WhatsApp to confirm details and arrange payment.",
     "msgReservationSubmittedUser": "Your reservation request on {{date}} ({{startTime}}) has been submitted and is pending administrator review.",
     "msgReservationSubmittedAdmin": "{{instrument}} on {{date}}",

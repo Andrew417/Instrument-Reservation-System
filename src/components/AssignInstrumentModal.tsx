@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext.tsx";
 import { formatHhmmTo12Hour } from "../lib/date-utils";
+import { REASSIGNMENT_REASON_PRESETS } from "../constants/reservationPresets.ts";
 import {
   Music2,
   Calendar,
@@ -97,6 +98,8 @@ export const AssignInstrumentModal: React.FC<AssignInstrumentModalProps> = ({
   const [rejectConflicting, setRejectConflicting] = useState<boolean>(false);
   const [rejectionReason, setRejectionReason] = useState<string>("");
   const [reassignReason, setReassignReason] = useState<string>("");
+  const [reassignReasonDetails, setReassignReasonDetails] =
+    useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [submitting, setSubmitting] = useState<boolean>(false);
 
@@ -126,6 +129,7 @@ export const AssignInstrumentModal: React.FC<AssignInstrumentModalProps> = ({
     setErrorMsg(null);
     setSearchQuery("");
     setReassignReason("");
+    setReassignReasonDetails("");
     setRejectConflicting(false);
     setRejectionReason(
       isAr
@@ -235,6 +239,19 @@ export const AssignInstrumentModal: React.FC<AssignInstrumentModalProps> = ({
       return;
     }
 
+    if (
+      isReassign &&
+      (!reassignReason ||
+        (reassignReason === "other" && !reassignReasonDetails.trim()))
+    ) {
+      setErrorMsg(
+        isAr
+          ? "يرجى اختيار سبب للتغيير وإضافة التفاصيل عند اختيار سبب آخر."
+          : "Choose a reason for the change. Add details when selecting Other.",
+      );
+      return;
+    }
+
     if (!effectiveIsSeries) {
       const single = candidates.find((c) => c.instrument.id === selectedInstId);
       if (single?.status === "out_of_service") {
@@ -289,7 +306,9 @@ export const AssignInstrumentModal: React.FC<AssignInstrumentModalProps> = ({
         endpoint = `/api/admin/reservations/${reservation.id}/reassign`;
         payload = {
           newInstrumentId: selectedInstId,
-          reason: reassignReason.trim() || undefined,
+          reason: reassignReason,
+          reasonDetails:
+            reassignReason === "other" ? reassignReasonDetails.trim() : "",
         };
       } else if (effectiveIsSeries) {
         endpoint = `/api/admin/series/${seriesId}/assign`;
@@ -517,29 +536,77 @@ export const AssignInstrumentModal: React.FC<AssignInstrumentModalProps> = ({
               })()}
             </div>
 
-            {/* Reassign Reason Field */}
+            {/* Reassignment context and reason */}
             {isReassign && (
-              <div className="bg-white rounded-2xl border border-stone-200 p-3.5 sm:p-4 shadow-2xs space-y-1.5">
-                <label
-                  htmlFor="reassign-reason"
-                  className="block text-xs font-bold text-stone-800"
-                >
+              <div className="bg-white rounded-2xl border border-stone-200 p-3.5 sm:p-4 shadow-2xs space-y-3">
+                <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-[11px] leading-relaxed text-amber-950">
                   {isAr
-                    ? "سبب إعادة التخصيص للمستخدم:"
-                    : "Reason for Reassignment (sent to user):"}
-                </label>
-                <input
-                  id="reassign-reason"
-                  type="text"
-                  value={reassignReason}
-                  onChange={(e) => setReassignReason(e.target.value)}
-                  placeholder={
-                    isAr
-                      ? "مثال: صيانة مفاجئة للآلة السابقة، تم توفير بديل مكافئ..."
-                      : "e.g. Previous instrument undergoing maintenance, assigned equivalent model..."
-                  }
-                  className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-700/40"
-                />
+                    ? "سيتم تحديث الآلة في تفاصيل الحجز وإرسال إشعار للمستخدم بسبب التغيير."
+                    : "The reservation will show the replacement instrument, and the user will be notified with the reason."}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2">
+                    <span className="block text-[10px] font-bold uppercase tracking-wide text-stone-500">
+                      {isAr ? "الآلة الحالية" : "Current instrument"}
+                    </span>
+                    <span className="block truncate text-xs font-semibold text-stone-800">
+                      {reservation.instrument_name ||
+                        reservation.instrumentName ||
+                        (isAr ? "غير محددة" : "Not assigned")}
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2">
+                    <span className="block text-[10px] font-bold uppercase tracking-wide text-emerald-700">
+                      {isAr ? "الآلة البديلة" : "Replacement instrument"}
+                    </span>
+                    <span className="block truncate text-xs font-semibold text-emerald-900">
+                      {selectedCandidate?.instrument.name ||
+                        (isAr ? "اختر آلة أدناه" : "Select an instrument below")}
+                    </span>
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="reassign-reason"
+                    className="block text-xs font-bold text-stone-800"
+                  >
+                    {isAr
+                      ? "سبب تغيير الآلة (سيظهر في الإشعار):"
+                      : "Reason for changing the instrument (included in the notification):"}
+                  </label>
+                  <select
+                    id="reassign-reason"
+                    value={reassignReason}
+                    onChange={(e) => setReassignReason(e.target.value)}
+                    required
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2.5 text-xs font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-700/40"
+                  >
+                    <option value="" disabled>
+                      {isAr ? "اختر سبباً" : "Select a reason"}
+                    </option>
+                    {Object.entries(REASSIGNMENT_REASON_PRESETS).map(
+                      ([key, labels]) => (
+                        <option key={key} value={key}>
+                          {isAr ? labels.ar : labels.en}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                  {reassignReason === "other" && (
+                    <input
+                      type="text"
+                      value={reassignReasonDetails}
+                      onChange={(e) => setReassignReasonDetails(e.target.value)}
+                      maxLength={300}
+                      placeholder={
+                        isAr ? "اكتب سبب التغيير" : "Describe the reason"
+                      }
+                      aria-label={isAr ? "تفاصيل السبب" : "Reason details"}
+                      required
+                      className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-700/40"
+                    />
+                  )}
+                </div>
               </div>
             )}
 
@@ -786,6 +853,10 @@ export const AssignInstrumentModal: React.FC<AssignInstrumentModalProps> = ({
               disabled={
                 submitting ||
                 !selectedInstId ||
+                (isReassign &&
+                  (!reassignReason ||
+                    (reassignReason === "other" &&
+                      !reassignReasonDetails.trim()))) ||
                 (!effectiveIsSeries &&
                   candidates.find((c) => c.instrument.id === selectedInstId)
                     ?.status !== "free") ||
@@ -802,6 +873,10 @@ export const AssignInstrumentModal: React.FC<AssignInstrumentModalProps> = ({
               className={`min-h-[42px] px-5 py-2.5 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-[0.98] touch-manipulation ${
                 submitting ||
                 !selectedInstId ||
+                (isReassign &&
+                  (!reassignReason ||
+                    (reassignReason === "other" &&
+                      !reassignReasonDetails.trim()))) ||
                 (!effectiveIsSeries &&
                   candidates.find((c) => c.instrument.id === selectedInstId)
                     ?.status !== "free") ||
