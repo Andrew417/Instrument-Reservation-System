@@ -1716,18 +1716,32 @@ export default function App() {
 }
 
 const AppRoot: React.FC = () => {
-  const { t } = useTranslation();
   const { firebaseUser, loading } = useAuth();
   const installPrompt = useInstallPrompt();
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-stone-50 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-3 border-stone-300 border-t-amber-800 rounded-full animate-spin" />
-          <div className="text-xs font-semibold text-stone-600">
-            {t("common.loadingPortal")}
-          </div>
+      <div className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-stone-950 px-5 text-center text-white">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: "url('/auth-bg.png')" }}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-stone-950/55"
+        />
+        <div className="relative flex flex-col items-center">
+          <img
+            src="/logo.png"
+            alt=""
+            aria-hidden="true"
+            className="mb-6 h-28 w-28 rounded-3xl border border-white/20 object-cover shadow-2xl"
+          />
+          <p className="text-lg font-medium text-stone-200">Welcome to</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+            St. Mark Musicians
+          </h1>
         </div>
       </div>
     );

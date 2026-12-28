@@ -38,11 +38,6 @@ export const AuthBrandPanel: React.FC = () => {
           </p>
         </div>
       </div>
-
-      <div className="relative mt-4 hidden items-center gap-2 text-[11px] font-medium text-stone-300 lg:flex">
-        <CalendarCheck className="h-4 w-4 text-amber-300" aria-hidden="true" />
-        <span>{t("auth.securityFooter")}</span>
-      </div>
     </aside>
   );
 };

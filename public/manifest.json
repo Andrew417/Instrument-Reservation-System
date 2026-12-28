@@ -1,6 +1,6 @@
 {
-  "name": "حجز آلات كنيسة مارمرقس",
-  "short_name": "حجز الآلات",
+  "name": "Welcome to St. Mark Musicians",
+  "short_name": "St. Mark Musicians",
   "description": "نظام حجز آلات الكنيسة لخدمات القداسات والاجتماعات والكورال",
   "start_url": "/",
   "scope": "/",
@@ -8,8 +8,8 @@
   "orientation": "portrait",
   "background_color": "#1c1917",
   "theme_color": "#78350f",
-  "lang": "ar",
-  "dir": "rtl",
+  "lang": "en",
+  "dir": "ltr",
   "icons": [
     {
       "src": "/logo.png",

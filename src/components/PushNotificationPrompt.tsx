@@ -54,6 +54,7 @@ interface PushNotificationPromptProps {
   compact?: boolean;
   isPendingAccount?: boolean;
   pendingPushToken?: string | null;
+  keepUntilEnabled?: boolean;
   onSubscriptionSaved?: () => void;
   onResolved?: () => void;
 }
@@ -63,6 +64,7 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
   compact = false,
   isPendingAccount = false,
   pendingPushToken = null,
+  keepUntilEnabled = false,
   onSubscriptionSaved,
   onResolved,
 }) => {
@@ -77,7 +79,6 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
   >(() => getNotificationPermission());
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [showEnabledConfirmation, setShowEnabledConfirmation] = useState(false);
-  const [readyForAccount, setReadyForAccount] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isExpanded, setIsExpanded] = useState(autoExpand && !compact);
@@ -158,7 +159,7 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
       setIsDismissed(true);
       setShowEnabledConfirmation(false);
       onResolved?.();
-    }, 2000);
+    }, 3000);
 
     return () => {
       if (dismissTimerRef.current !== null) {
@@ -173,7 +174,7 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
   if (
     !isPendingMode &&
     getPushPromptStatus() !== null &&
-    !readyForAccount &&
+    (!keepUntilEnabled || getPushPromptStatus() === "enabled") &&
     !showEnabledConfirmation
   ) {
     return null;
@@ -185,7 +186,9 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
   const isAdmin = user?.role === "admin" || user?.role === "super_admin";
 
   const handleDismiss = () => {
-    markPushPromptHandled("dismissed");
+    if (!keepUntilEnabled) {
+      markPushPromptHandled("dismissed");
+    }
     setIsDismissed(true);
     onResolved?.();
   };
@@ -233,8 +236,8 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
         setShowEnabledConfirmation(true);
       } else {
         markPushPromptHandled("enabled");
-        setReadyForAccount(true);
-        onResolved?.();
+        setIsSubscribed(true);
+        setShowEnabledConfirmation(true);
       }
     } else {
       setPermission(getNotificationPermission());
@@ -247,19 +250,6 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
       }
     }
   };
-
-  if (readyForAccount) {
-    return (
-      <aside
-        dir={isRTL ? "rtl" : "ltr"}
-        className="w-full mb-3 rounded-2xl bg-emerald-50 border border-emerald-300 px-3.5 py-2.5"
-      >
-        <p className="text-xs font-semibold text-emerald-950">
-          {t("pushPrompt.signupReady")}
-        </p>
-      </aside>
-    );
-  }
 
   /* ---- Success confirmation ---- */
   if (showEnabledConfirmation) {
@@ -434,16 +424,18 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleDismiss();
-            }}
-            className={`rounded-md px-2 py-1 text-[11px] font-semibold ${tone.linkText} hover:bg-white/60 transition cursor-pointer touch-manipulation`}
-          >
-            {t("pushPrompt.later")}
-          </button>
+          {!keepUntilEnabled && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleDismiss();
+              }}
+              className={`rounded-md px-2 py-1 text-[11px] font-semibold ${tone.linkText} hover:bg-white/60 transition cursor-pointer touch-manipulation`}
+            >
+              {t("pushPrompt.later")}
+            </button>
+          )}
 
           {hasExpandableContent && (
             <div
