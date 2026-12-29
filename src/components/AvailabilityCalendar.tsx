@@ -876,7 +876,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
         <div
           id="date-chip-strip"
           ref={dateStripRef}
-          className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto py-0.5 scrollbar-hide scroll-smooth -mx-1 px-1"
+          className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pt-0.5 scroll-smooth -mx-1 px-1"
         >
           {dateChips.map((chip) => {
             const isSelected = chip.dateStr === selectedDate;

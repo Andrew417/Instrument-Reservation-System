@@ -5,8 +5,9 @@ import {
   signInWithPopup,
   signOut as firebaseSignOut,
 } from "firebase/auth";
-import { Globe, AlertTriangle, ShieldAlert, Clock } from "lucide-react";
+import { Globe, AlertTriangle, ShieldAlert, Clock, Moon, Sun } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
+import { useTheme } from "../contexts/ThemeContext";
 import { auth } from "../lib/firebase";
 import {
   getCurrentSubscription,
@@ -18,6 +19,7 @@ import { InstallAppPrompt } from "./InstallAppPrompt";
 import { PushNotificationPrompt } from "./PushNotificationPrompt";
 import { AuthBrandPanel } from "./auth/AuthBrandPanel";
 import { AuthEmailForm, type AuthMode } from "./auth/AuthEmailForm";
+import { ChristmasGlassBackdrop } from "./ChristmasGlassBackdrop.tsx";
 import { GoogleProfileCompletionForm } from "./auth/GoogleProfileCompletionForm";
 import { PasswordResetModal } from "./auth/PasswordResetModal";
 import { PendingApprovalScreen } from "./auth/PendingApprovalScreen";
@@ -95,6 +97,7 @@ export interface AuthScreenProps {
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({ installPrompt }) => {
   const { t, i18n } = useTranslation();
+  const { isDark, toggleTheme } = useTheme();
   const isAr = i18n.language === "ar";
   const {
     loginWithEmail,
@@ -433,14 +436,30 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ installPrompt }) => {
     <div
       id="auth-screen-container"
       dir={isAr ? "rtl" : "ltr"}
-      className="glass-app min-h-[100svh] flex flex-col overflow-x-hidden bg-transparent px-3 py-2 font-sans sm:px-5 sm:py-4"
+      className="glass-app christmas-portal-root relative min-h-[100svh] flex flex-col overflow-x-hidden px-3 py-2 font-sans sm:px-5 sm:py-4"
       style={{
         paddingTop: "max(0.75rem, env(safe-area-inset-top))",
         paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",
       }}
     >
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center">
-        <div className="mb-2 flex justify-end">
+      <ChristmasGlassBackdrop />
+      <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center">
+        <div className="mb-2 flex items-center justify-end gap-2">
+          <button
+            id="auth-theme-toggle-btn"
+            type="button"
+            onClick={toggleTheme}
+            className="glass-chrome flex min-h-9 min-w-9 items-center justify-center rounded-xl border px-2.5 text-xs font-semibold text-stone-800 transition hover:bg-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-800/50 cursor-pointer"
+            aria-label={isDark ? (isAr ? "تفعيل الوضع الفاتح" : "Switch to light mode") : (isAr ? "تفعيل الوضع الداكن" : "Switch to dark mode")}
+            title={isDark ? (isAr ? "الوضع الفاتح" : "Light mode") : (isAr ? "الوضع الداكن" : "Dark mode")}
+          >
+            {isDark ? (
+              <Sun className="h-4 w-4 text-amber-800" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4 text-amber-800" aria-hidden="true" />
+            )}
+          </button>
+
           <button
             type="button"
             onClick={toggleLanguage}

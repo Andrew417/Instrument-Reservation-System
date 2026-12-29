@@ -10,8 +10,11 @@ import {
   User,
   Award,
   Fingerprint,
+  Moon,
+  Sun,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.tsx";
+import { useTheme } from "../contexts/ThemeContext.tsx";
 import { isMobilePasskeyDevice } from "../lib/passkey-client";
 import { PasskeyManagementModal } from "./PasskeyManagementModal.tsx";
 
@@ -30,6 +33,7 @@ export const LanguageProfileDropdown: React.FC<
 }) => {
   const { t, i18n } = useTranslation();
   const { profile, logout } = useAuth();
+  const { isDark, setTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   const [isPasskeyModalOpen, setIsPasskeyModalOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -186,6 +190,43 @@ export const LanguageProfileDropdown: React.FC<
             <div className="mt-2 flex items-center gap-1.5">
               {getRoleBadge()}
             </div>
+          </div>
+
+          {/* Dark Mode Toggle — prominent right at the top of the profile menu */}
+          <div className="px-3 py-2 border-b border-stone-100">
+            <button
+              id="profile-dropdown-darkmode-toggle"
+              type="button"
+              role="switch"
+              aria-checked={isDark}
+              onClick={() => setTheme(isDark ? "light" : "dark")}
+              className="flex min-h-10 w-full items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-stone-800 transition hover:bg-amber-50 cursor-pointer"
+            >
+              <span className="flex items-center gap-2.5">
+                {isDark ? (
+                  <Moon className="h-4 w-4 shrink-0 text-amber-800" />
+                ) : (
+                  <Sun className="h-4 w-4 shrink-0 text-amber-800" />
+                )}
+                <span>{isAr ? "الوضع الداكن" : "Dark Mode"}</span>
+              </span>
+              <span
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
+                  isDark
+                    ? "bg-amber-800 border-amber-800"
+                    : "bg-stone-200 border-stone-300"
+                }`}
+                aria-hidden="true"
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                    isDark
+                      ? "translate-x-4 rtl:-translate-x-4"
+                      : "translate-x-0.5 rtl:-translate-x-0.5"
+                  }`}
+                />
+              </span>
+            </button>
           </div>
 
           {isMember && isMobilePasskeyDevice() && (

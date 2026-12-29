@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { AuthProvider, useAuth } from "./contexts/AuthContext.tsx";
+import { useTheme } from "./contexts/ThemeContext.tsx";
 import { LanguageProfileDropdown } from "./components/LanguageProfileDropdown.tsx";
 import { AuthScreen } from "./components/AuthScreen.tsx";
 import {
@@ -69,6 +70,8 @@ import {
   ChevronRight,
   ArrowLeft,
   KeyRound,
+  Moon,
+  Sun,
 } from "lucide-react";
 
 interface SelectedSlotInfo {
@@ -151,6 +154,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
   }, []);
   const { profile, logout, sessionToken } = useAuth();
   const { t, i18n } = useTranslation();
+  const { isDark, toggleTheme } = useTheme();
   const isRTL = i18n.language === "ar";
   const isAdminOrSuperAdmin =
     profile?.role === "admin" ||
@@ -699,6 +703,38 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                   ? `${unreadCount} ${t("nav.alerts")}`
                   : t("nav.alerts")}
               </span>
+            </button>
+
+            {/* Quick Dark / Light Mode Toggle (also available inside profile dropdown on mobile) */}
+            <button
+              id="header-theme-toggle-btn"
+              type="button"
+              onClick={toggleTheme}
+              className="hidden sm:flex p-2 rounded-xl border border-stone-200 text-stone-700 hover:bg-stone-50 transition items-center justify-center cursor-pointer shrink-0"
+              aria-label={
+                isDark
+                  ? isRTL
+                    ? "تفعيل الوضع الفاتح"
+                    : "Switch to light mode"
+                  : isRTL
+                    ? "تفعيل الوضع الداكن"
+                    : "Switch to dark mode"
+              }
+              title={
+                isDark
+                  ? isRTL
+                    ? "الوضع الفاتح"
+                    : "Light mode"
+                  : isRTL
+                    ? "الوضع الداكن"
+                    : "Dark mode"
+              }
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4 text-amber-800" />
+              ) : (
+                <Moon className="w-4 h-4 text-amber-800" />
+              )}
             </button>
 
             {/* Profile Dropdown with Arabic / English Language Toggle & Ministry Profile */}
