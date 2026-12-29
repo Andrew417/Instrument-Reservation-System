@@ -11,6 +11,7 @@ import { PromoteUserModal } from "./PromoteUserModal";
 import { HandoverSheetModal } from "../HandoverSheetModal";
 import { UserDetailModal } from "../UserDetailModal";
 import { AssignInstrumentModal } from "../AssignInstrumentModal";
+import { OutOfServiceImpactModal } from "./OutOfServiceImpactModal";
 
 export interface AdminModalsHostProps {
   admin: any;
@@ -32,6 +33,7 @@ export const AdminModalsHost: React.FC<AdminModalsHostProps> = ({
           admin.setEditingInstrument(null);
         }}
         onSave={admin.handleSaveInstrument}
+        onPreviewImpact={() => admin.handlePreviewOutOfServiceImpact()}
       />
       <RetireInstrumentModal
         instrument={admin.removingInstrument}
@@ -139,9 +141,27 @@ export const AdminModalsHost: React.FC<AdminModalsHostProps> = ({
             );
             admin.fetchReservations();
             admin.refreshAllStats();
+            if (admin.outOfServiceImpact?.isOpen) {
+              admin.handleRefreshOutOfServiceImpact?.();
+            }
           }}
         />
       )}
+      <OutOfServiceImpactModal
+        state={admin.outOfServiceImpact}
+        onClose={() => admin.setOutOfServiceImpact(null)}
+        onConfirmOutOfService={admin.handleConfirmOutOfServiceImpact}
+        onRefresh={admin.handleRefreshOutOfServiceImpact}
+        onMessageBooking={admin.handleMessageImpactBooking}
+        onReassignBooking={(booking) => {
+          admin.setAssignModal({
+            isOpen: true,
+            reservation: booking,
+            isSeries: false,
+            isReassign: true,
+          });
+        }}
+      />
     </>
   );
 };

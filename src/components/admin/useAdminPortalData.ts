@@ -27,6 +27,10 @@ import {
 } from "../../lib/push-client";
 import { adminFetch as baseAdminFetch } from "../../lib/auth-helpers";
 import type { AdminPushPreferences } from "./NotificationSettingsTab";
+import type {
+  AffectedReservation,
+  OutOfServiceImpactState,
+} from "./OutOfServiceImpactModal";
 
 export type AdminTab =
   | "dashboard"
@@ -324,6 +328,8 @@ export function useAdminPortalData({
     useState<boolean>(false);
   const [isDeletingInstrument, setIsDeletingInstrument] =
     useState<boolean>(false);
+  const [outOfServiceImpact, setOutOfServiceImpact] =
+    useState<OutOfServiceImpactState | null>(null);
 
   const [usersList, setUsersList] = useState<any[]>([]);
   const [loadingUsers, setLoadingUsers] = useState<boolean>(false);
@@ -1184,11 +1190,11 @@ export function useAdminPortalData({
     setShowInstrumentModal(true);
   };
 
-  const handleSaveInstrument = async (form: any) => {
+  const executeSaveInstrument = async (form: any, targetInstrument?: any) => {
     try {
       let res;
-      if (editingInstrument) {
-        res = await adminFetch(`/instruments/${editingInstrument.id}`, {
+      if (targetInstrument) {
+        res = await adminFetch(`/instruments/${targetInstrument.id}`, {
           method: "PUT",
           body: JSON.stringify(form),
         });
@@ -1201,13 +1207,13 @@ export function useAdminPortalData({
       const data = await res.json();
       if (data.success) {
         showNotice(
-          editingInstrument
+          targetInstrument
             ? "Instrument updated successfully"
             : "Instrument created successfully",
         );
         if (data.instrument) {
           setInstrumentsList((prev) =>
-            editingInstrument
+            targetInstrument
               ? prev.map((instrument) =>
                   instrument.id === data.instrument.id
                     ? { ...instrument, ...data.instrument }
@@ -1218,15 +1224,151 @@ export function useAdminPortalData({
         }
         setShowInstrumentModal(false);
         setEditingInstrument(null);
+        setOutOfServiceImpact(null);
         fetchInstruments();
         refreshAllStats();
         if (onInstrumentsChanged) onInstrumentsChanged();
       } else {
         showNotice(data.error || "Failed to save instrument", "error");
+        setOutOfServiceImpact((prev) =>
+          prev ? { ...prev, submitting: false, error: data.error || "Failed to save instrument" } : null,
+        );
       }
     } catch {
       showNotice("Failed to save instrument", "error");
+      setOutOfServiceImpact((prev) =>
+        prev ? { ...prev, submitting: false, error: "Failed to save instrument" } : null,
+      );
     }
+  };
+
+  const loadOutOfServiceImpactBookings = async (
+    instrument: { id: string; name: string; type?: string },
+    pendingForm: any | null,
+    isPreviewOnly = false,
+  ): Promise<AffectedReservation[] | null> => {
+    setOutOfServiceImpact({
+      isOpen: true,
+      instrument,
+      pendingForm,
+      bookings: [],
+      loading: true,
+      submitting: false,
+      error: null,
+      isPreviewOnly,
+    });
+
+    try {
+      const res = await adminFetch(
+        `/instruments/${instrument.id}/future-bookings`,
+      );
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        const msg =
+          data.error || "Failed to check upcoming reservations for this instrument.";
+        setOutOfServiceImpact((prev) =>
+          prev ? { ...prev, loading: false, error: msg } : null,
+        );
+        return null;
+      }
+
+      const bookings: AffectedReservation[] = Array.isArray(data.bookings)
+        ? data.bookings
+        : [];
+      setOutOfServiceImpact((prev) =>
+        prev ? { ...prev, loading: false, bookings, error: null } : null,
+      );
+      return bookings;
+    } catch {
+      const msg = "Failed to check upcoming reservations for this instrument.";
+      setOutOfServiceImpact((prev) =>
+        prev ? { ...prev, loading: false, error: msg } : null,
+      );
+      return null;
+    }
+  };
+
+  const handleSaveInstrument = async (form: any) => {
+    const wasOutOfService = Boolean(
+      editingInstrument?.isOutOfService ??
+        editingInstrument?.is_out_of_service,
+    );
+    const turningOutOfService = Boolean(
+      editingInstrument && !wasOutOfService && form?.isOutOfService,
+    );
+
+    if (turningOutOfService) {
+      const bookings = await loadOutOfServiceImpactBookings(
+        {
+          id: editingInstrument.id,
+          name: form.name || editingInstrument.name,
+          type: form.type || editingInstrument.type,
+        },
+        form,
+        false,
+      );
+      if (bookings && bookings.length === 0) {
+        setOutOfServiceImpact(null);
+        await executeSaveInstrument(form, editingInstrument);
+      }
+      return;
+    }
+
+    await executeSaveInstrument(form, editingInstrument);
+  };
+
+  const handlePreviewOutOfServiceImpact = async (
+    inst?: any,
+    pendingForm: any | null = null,
+    isPreviewOnly = true,
+  ) => {
+    const target = inst || editingInstrument;
+    if (!target?.id) return;
+    await loadOutOfServiceImpactBookings(
+      {
+        id: target.id,
+        name: target.name,
+        type: target.type,
+      },
+      pendingForm,
+      isPreviewOnly,
+    );
+  };
+
+  const handleRefreshOutOfServiceImpact = async () => {
+    if (!outOfServiceImpact?.instrument?.id) return;
+    await loadOutOfServiceImpactBookings(
+      outOfServiceImpact.instrument,
+      outOfServiceImpact.pendingForm,
+      Boolean(outOfServiceImpact.isPreviewOnly),
+    );
+  };
+
+  const handleConfirmOutOfServiceImpact = async () => {
+    if (!outOfServiceImpact?.instrument || !outOfServiceImpact.pendingForm) {
+      setOutOfServiceImpact(null);
+      return;
+    }
+    setOutOfServiceImpact((prev) =>
+      prev ? { ...prev, submitting: true, error: null } : null,
+    );
+    await executeSaveInstrument(
+      outOfServiceImpact.pendingForm,
+      outOfServiceImpact.instrument,
+    );
+  };
+
+  const handleMessageImpactBooking = (booking: AffectedReservation) => {
+    if (!booking?.id) return;
+    setOutOfServiceImpact(null);
+    setShowInstrumentModal(false);
+    setEditingInstrument(null);
+    setActiveTab("messaging");
+    const matched =
+      conversations.find((c) => c.id === booking.id) ||
+      messagingReservations.find((r) => r.id === booking.id) ||
+      booking;
+    selectConversation(matched);
   };
 
   const handleExecuteRemoveInstrument = async (inst: any) => {
@@ -2312,6 +2454,12 @@ export function useAdminPortalData({
     handleConfirmBulkCancel,
     handleTriggerBulkDelete,
     handleSaveInstrument,
+    outOfServiceImpact,
+    setOutOfServiceImpact,
+    handlePreviewOutOfServiceImpact,
+    handleRefreshOutOfServiceImpact,
+    handleConfirmOutOfServiceImpact,
+    handleMessageImpactBooking,
     handleExecuteRemoveInstrument,
     handleExecuteDeleteInstrument,
     handleRestoreInstrument,

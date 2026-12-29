@@ -5858,26 +5858,38 @@ export async function adminReassignReservation(
 }
 
 /**
- * Gets future approved and pending bookings for an instrument.
- * Used when an instrument is marked Out of Service so the admin sees affected bookings.
+ * Gets future approved, ongoing, and pending bookings for an instrument.
+ * Used when an instrument is marked Out of Service so the admin can review,
+ * reassign, or contact users for affected reservations.
  */
 export async function getFutureBookingsForInstrument(instrumentId: string) {
   const query = sql`
     SELECT
       r.id,
       r.user_id,
+      r.admin_id,
+      r.instrument_id,
+      r.series_id,
       r.service_name,
       r.musician_name,
       r.status,
       r.reservation_type,
+      i.name as instrument_name,
+      i.type as requested_type,
       lower(r.time_range) as start_time,
       upper(r.time_range) as end_time,
-      u.name as user_name,
-      u.phone_number as user_phone
+      to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') as reservation_date,
+      to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') as start_hhmm,
+      to_char(upper(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') as end_hhmm,
+      COALESCE(u.name, a.name, 'Member') as user_name,
+      COALESCE(u.phone_number, a.phone_number) as user_phone,
+      COALESCE(u.email, a.email) as user_email
     FROM reservations r
+    LEFT JOIN instruments i ON r.instrument_id = i.id
     LEFT JOIN users u ON r.user_id = u.id
-    WHERE r.instrument_id = ${instrumentId}
-      AND r.status IN ('pending', 'approved')
+    LEFT JOIN admins a ON r.admin_id = a.id
+    WHERE r.instrument_id = ${instrumentId}::uuid
+      AND r.status IN ('pending', 'approved', 'ongoing')
       AND upper(r.time_range) > NOW()
     ORDER BY lower(r.time_range) ASC;
   `;

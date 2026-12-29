@@ -2305,16 +2305,48 @@ router.post(
 );
 
 /**
- * Get future active and pending bookings for an instrument.
- * Used when toggling Out of Service to review affected bookings for reassignment or cancellation.
+ * Get future active, ongoing, and pending bookings for an instrument.
+ * Used when toggling Out of Service to preview impact and offer reassign or contact actions.
  */
 router.get(
   "/instruments/:id/future-bookings",
   async (req: Request, res: Response): Promise<void> => {
     try {
       const { id } = req.params;
+      if (!isValidUuid(id)) {
+        res.status(400).json({
+          success: false,
+          error: "Invalid instrument ID format.",
+        });
+        return;
+      }
+
+      const [inst] = await db
+        .select({
+          id: instruments.id,
+          name: instruments.name,
+          type: instruments.type,
+          isOutOfService: instruments.isOutOfService,
+        })
+        .from(instruments)
+        .where(eq(instruments.id, id))
+        .limit(1);
+
+      if (!inst) {
+        res.status(404).json({
+          success: false,
+          error: "Instrument not found.",
+        });
+        return;
+      }
+
       const bookings = await getFutureBookingsForInstrument(id);
-      res.json({ success: true, bookings, count: bookings.length });
+      res.json({
+        success: true,
+        instrument: inst,
+        bookings,
+        count: bookings.length,
+      });
     } catch (err: any) {
       sendSafeErrorResponse(res, "[Admin] Instruments fetch error:", err);
     }

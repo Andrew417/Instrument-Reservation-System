@@ -31,6 +31,7 @@ interface InstrumentFormModalProps {
   services?: Array<{ id: string; name: string; isArchived?: boolean }>;
   onClose: () => void;
   onSave: (form: InstrumentFormState) => void;
+  onPreviewImpact?: () => void;
 }
 
 const CATEGORIES = INSTRUMENT_CATEGORIES;
@@ -42,6 +43,7 @@ export const InstrumentFormModal: React.FC<InstrumentFormModalProps> = ({
   services: propServices,
   onClose,
   onSave,
+  onPreviewImpact,
 }) => {
   const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -451,6 +453,21 @@ export const InstrumentFormModal: React.FC<InstrumentFormModalProps> = ({
                     "Cannot be booked directly or assigned to requests.",
                 })}
               </p>
+              {editingInstrument && form.isOutOfService && onPreviewImpact && (
+                <button
+                  type="button"
+                  id="btn-preview-oos-impact"
+                  onClick={onPreviewImpact}
+                  className="mt-1.5 self-start inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 hover:text-amber-900 underline underline-offset-2 cursor-pointer"
+                >
+                  <AlertTriangle className="w-3 h-3 shrink-0" />
+                  <span>
+                    {t("admin.instruments.previewImpactLink", {
+                      defaultValue: "Preview affected upcoming reservations",
+                    })}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
 
