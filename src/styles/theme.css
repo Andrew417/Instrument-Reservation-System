@@ -260,3 +260,87 @@
   background-color: rgba(16, 12, 10, 0.62);
 }
 
+/* =====================================================================
+ * Unified Dark-Blue Christmas Background on #user-portal-root
+ * Exact selected color (#19304e) shared seamlessly across the full page
+ * with zero separation around <main>. Snow/glow layer uses position: fixed
+ * at z-index: 0 while <main> stays position: relative (z-index: auto) so
+ * fixed modals/sidebars continue stacking cleanly above the sticky header.
+ * ===================================================================== */
+
+.christmas-portal-root {
+  background-color: #19304e;
+}
+
+.christmas-glass-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: #19304e;
+  background-image: linear-gradient(
+    180deg,
+    rgba(10, 22, 42, 0.35) 0%,
+    rgba(25, 48, 78, 0.1) 50%,
+    rgba(8, 18, 36, 0.45) 100%
+  );
+}
+
+.christmas-glass-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 65% 42% at 18% 0%, rgba(125, 211, 252, 0.14), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 88% 8%, rgba(147, 197, 253, 0.10), transparent 68%),
+    radial-gradient(ellipse 50% 35% at 80% 100%, rgba(253, 224, 71, 0.05), transparent 70%),
+    radial-gradient(ellipse 45% 32% at 15% 100%, rgba(186, 230, 253, 0.08), transparent 72%);
+}
+
+.christmas-snow-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.christmas-snowflake {
+  position: absolute;
+  top: -16px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 35% 35%,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(224, 242, 254, 0.85) 55%,
+    rgba(186, 230, 253, 0) 100%
+  );
+  box-shadow: 0 0 6px rgba(224, 242, 254, 0.45);
+  will-change: transform;
+  animation-name: christmas-snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes christmas-snowfall {
+  0% {
+    transform: translate3d(0, -10px, 0);
+  }
+  25% {
+    transform: translate3d(calc(var(--snow-drift, 16px) * 0.5), 25vh, 0);
+  }
+  50% {
+    transform: translate3d(var(--snow-drift, 16px), 55vh, 0);
+  }
+  75% {
+    transform: translate3d(calc(var(--snow-drift, 16px) * 0.25), 85vh, 0);
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 16px) * 0.85), 115vh, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snowflake {
+    animation: none;
+    top: 12%;
+  }
+}

@@ -7,6 +7,7 @@ import {
   AvailabilityCalendar,
   Instrument,
 } from "./components/AvailabilityCalendar.tsx";
+import { ChristmasGlassBackdrop } from "./components/ChristmasGlassBackdrop.tsx";
 import { ReservationFormModal } from "./components/ReservationFormModal.tsx";
 import { InstrumentDetailModal } from "./components/InstrumentDetailModal.tsx";
 import { MyReservations } from "./components/MyReservations.tsx";
@@ -536,8 +537,9 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
   return (
     <div
       id="user-portal-root"
-      className="glass-app min-h-screen bg-transparent font-sans flex flex-col relative"
+      className="glass-app christmas-portal-root min-h-screen font-sans flex flex-col relative"
     >
+      <ChristmasGlassBackdrop />
       {/* Top Application Header */}
       <header className="glass-chrome border-b sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 lg:gap-1.5">
@@ -712,7 +714,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
 
       {/* Main Content Area — clean floating cards directly over the sanctuary backdrop */}
       <main
-        className={`flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 transition-[padding] duration-200 ${
+        className={`relative flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 transition-[padding] duration-200 ${
           isAdminOrSuperAdmin && currentView === "admin_portal"
             ? isRTL
               ? isSidebarCollapsed

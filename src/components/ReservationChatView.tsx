@@ -750,9 +750,9 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
   const selectedThreadStatus = getThreadClosureStatus(selectedReservation);
 
   return (
-    <div className="bg-white border border-stone-200 sm:rounded-2xl shadow-2xs overflow-hidden flex flex-col h-[calc(100dvh-130px)] sm:h-[calc(100dvh-150px)] min-h-[460px] sm:min-h-[520px] max-h-[920px] transition-all">
+    <div className="bg-white border border-stone-200 rounded-3xl shadow-xs overflow-hidden flex flex-col h-[calc(100dvh-176px)] sm:h-[calc(100dvh-150px)] min-h-[440px] sm:min-h-[520px] max-h-[920px] transition-all">
       {/* Top Header Bar */}
-      <div className="px-3 sm:px-5 py-2 sm:py-3.5 border-b border-stone-100 bg-stone-50/70 flex items-center justify-between gap-2 shrink-0">
+      <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-stone-200/80 bg-stone-50/60 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           {/* Mobile Back button in top Chat header so it never covers reservation user details */}
           {selectedReservation && (
@@ -824,7 +824,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
           } lg:col-span-5 flex-col bg-stone-50/40 min-h-0 h-full overflow-hidden`}
         >
           {/* Search & Filter Controls */}
-          <div className="p-3 border-b border-stone-200 bg-white space-y-2.5 shrink-0">
+          <div className="p-3 border-b border-stone-200/80 bg-stone-50/40 space-y-2.5 shrink-0">
             {/* Search Input */}
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-2.5 rtl:left-auto rtl:right-3 pointer-events-none" />
