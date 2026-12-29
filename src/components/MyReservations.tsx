@@ -581,7 +581,8 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
       )}
 
       {/* Main List Rendering */}
-      {loading ? (
+      <div key={activeTab} className="tab-panel-transition space-y-3">
+        {loading ? (
         <div className="bg-white rounded-3xl p-12 text-center border border-stone-200 shadow-2xs space-y-3">
           <div className="w-8 h-8 border-3 border-amber-800 border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-xs font-bold text-stone-600">
@@ -1358,6 +1359,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
           })}
         </div>
       )}
+      </div>
     </div>
   );
 };

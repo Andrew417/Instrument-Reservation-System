@@ -248,6 +248,17 @@ router.get(
         (upcomingApprovedRes as any).rows?.[0]?.count || 0,
       );
 
+      // 7. Open instrument issue reports
+      const openReportsRes = await db.execute(sql`
+        SELECT COUNT(*)::int as count
+        FROM reservations
+        WHERE condition_status = 'reported_issues'
+          AND condition_resolution_status = 'open'
+      `);
+      const openIssueReports = Number(
+        (openReportsRes as any).rows?.[0]?.count || 0,
+      );
+
       res.json({
         success: true,
         stats: {
@@ -257,6 +268,7 @@ router.get(
           activeUsers,
           pendingUserApprovals,
           upcomingApprovedCount,
+          openIssueReports,
           todayStr,
         },
       });
@@ -6004,6 +6016,244 @@ router.put(
         success: false,
         error: "Failed to update reservation door access.",
       });
+    }
+  },
+);
+
+/**
+ * 8. Instrument Issue Reports Queue (Admin & Super Admin)
+ */
+const ALLOWED_REPORT_RESOLUTION_STATUSES = new Set([
+  "open",
+  "acknowledged",
+  "resolved",
+  "dismissed",
+]);
+
+router.get(
+  "/issue-reports",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const rawStatus =
+        typeof req.query.status === "string"
+          ? req.query.status.trim().toLowerCase()
+          : "all";
+      const statusFilter = ALLOWED_REPORT_RESOLUTION_STATUSES.has(rawStatus)
+        ? rawStatus
+        : "all";
+
+      const countsRes = await db.execute(sql`
+        SELECT
+          COUNT(*) FILTER (WHERE condition_resolution_status = 'open')::int AS open_count,
+          COUNT(*) FILTER (WHERE condition_resolution_status = 'acknowledged')::int AS acknowledged_count,
+          COUNT(*) FILTER (WHERE condition_resolution_status = 'resolved')::int AS resolved_count,
+          COUNT(*) FILTER (WHERE condition_resolution_status = 'dismissed')::int AS dismissed_count,
+          COUNT(*)::int AS total_count
+        FROM reservations
+        WHERE condition_status = 'reported_issues'
+      `);
+      const countRow = (countsRes as any).rows?.[0] || {};
+
+      const reportsRes =
+        statusFilter === "all"
+          ? await db.execute(sql`
+              SELECT
+                r.id,
+                r.user_id,
+                r.admin_id,
+                r.instrument_id,
+                r.service_name,
+                r.musician_name,
+                r.status AS reservation_status,
+                r.reservation_type,
+                r.condition_status,
+                r.condition_tags,
+                r.condition_notes,
+                r.condition_photo_url,
+                r.condition_checked_at,
+                r.condition_checked_by,
+                r.condition_resolution_status,
+                r.condition_admin_notes,
+                r.condition_resolved_at,
+                r.condition_resolved_by,
+                lower(r.time_range) AS start_time,
+                upper(r.time_range) AS end_time,
+                to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS reservation_date,
+                to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') AS start_hhmm,
+                to_char(upper(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') AS end_hhmm,
+                i.name AS instrument_name,
+                i.alias AS instrument_alias,
+                i.type AS instrument_type,
+                i.photo_url AS instrument_photo_url,
+                i.is_out_of_service AS instrument_is_out_of_service,
+                i.is_removed AS instrument_is_removed,
+                COALESCE(u.name, a.name, r.condition_checked_by, r.musician_name, 'Member') AS reporter_name,
+                COALESCE(u.phone_number, a.phone_number) AS reporter_phone,
+                COALESCE(u.email, a.email) AS reporter_email
+              FROM reservations r
+              LEFT JOIN instruments i ON r.instrument_id = i.id
+              LEFT JOIN users u ON r.user_id = u.id
+              LEFT JOIN admins a ON r.admin_id = a.id
+              WHERE r.condition_status = 'reported_issues'
+              ORDER BY
+                CASE r.condition_resolution_status
+                  WHEN 'open' THEN 1
+                  WHEN 'acknowledged' THEN 2
+                  WHEN 'resolved' THEN 3
+                  ELSE 4
+                END,
+                COALESCE(r.condition_checked_at, r.created_at) DESC
+            `)
+          : await db.execute(sql`
+              SELECT
+                r.id,
+                r.user_id,
+                r.admin_id,
+                r.instrument_id,
+                r.service_name,
+                r.musician_name,
+                r.status AS reservation_status,
+                r.reservation_type,
+                r.condition_status,
+                r.condition_tags,
+                r.condition_notes,
+                r.condition_photo_url,
+                r.condition_checked_at,
+                r.condition_checked_by,
+                r.condition_resolution_status,
+                r.condition_admin_notes,
+                r.condition_resolved_at,
+                r.condition_resolved_by,
+                lower(r.time_range) AS start_time,
+                upper(r.time_range) AS end_time,
+                to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS reservation_date,
+                to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') AS start_hhmm,
+                to_char(upper(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') AS end_hhmm,
+                i.name AS instrument_name,
+                i.alias AS instrument_alias,
+                i.type AS instrument_type,
+                i.photo_url AS instrument_photo_url,
+                i.is_out_of_service AS instrument_is_out_of_service,
+                i.is_removed AS instrument_is_removed,
+                COALESCE(u.name, a.name, r.condition_checked_by, r.musician_name, 'Member') AS reporter_name,
+                COALESCE(u.phone_number, a.phone_number) AS reporter_phone,
+                COALESCE(u.email, a.email) AS reporter_email
+              FROM reservations r
+              LEFT JOIN instruments i ON r.instrument_id = i.id
+              LEFT JOIN users u ON r.user_id = u.id
+              LEFT JOIN admins a ON r.admin_id = a.id
+              WHERE r.condition_status = 'reported_issues'
+                AND r.condition_resolution_status = ${statusFilter}
+              ORDER BY COALESCE(r.condition_checked_at, r.created_at) DESC
+            `);
+
+      res.json({
+        success: true,
+        reports: (reportsRes as any).rows || [],
+        counts: {
+          open: Number(countRow.open_count || 0),
+          acknowledged: Number(countRow.acknowledged_count || 0),
+          resolved: Number(countRow.resolved_count || 0),
+          dismissed: Number(countRow.dismissed_count || 0),
+          total: Number(countRow.total_count || 0),
+        },
+      });
+    } catch (err: any) {
+      sendSafeErrorResponse(res, "[Admin] Issue reports fetch error:", err);
+    }
+  },
+);
+
+router.patch(
+  "/issue-reports/:id",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { id } = req.params;
+      if (!isValidUuid(id)) {
+        res.status(400).json({
+          success: false,
+          error: "Invalid report ID format.",
+        });
+        return;
+      }
+
+      const { resolutionStatus, adminNotes } = req.body || {};
+      const nextStatus =
+        typeof resolutionStatus === "string"
+          ? resolutionStatus.trim().toLowerCase()
+          : "";
+      if (!ALLOWED_REPORT_RESOLUTION_STATUSES.has(nextStatus)) {
+        res.status(400).json({
+          success: false,
+          error:
+            "resolutionStatus must be open, acknowledged, resolved, or dismissed.",
+        });
+        return;
+      }
+
+      const cleanAdminNotes =
+        typeof adminNotes === "string"
+          ? adminNotes.trim().slice(0, 1500)
+          : undefined;
+      const actorName = String(
+        (req as any).adminUser?.name ||
+          (req as any).adminSession?.user?.name ||
+          "Admin",
+      )
+        .trim()
+        .slice(0, 120);
+
+      const isTerminal = nextStatus === "resolved" || nextStatus === "dismissed";
+
+      const updateRes =
+        cleanAdminNotes !== undefined
+          ? await db.execute(sql`
+              UPDATE reservations
+              SET condition_resolution_status = ${nextStatus},
+                  condition_admin_notes = ${cleanAdminNotes || null},
+                  condition_resolved_at = ${isTerminal ? sql`NOW()` : sql`NULL`},
+                  condition_resolved_by = ${isTerminal ? actorName : null}
+              WHERE id = ${id}::uuid
+                AND condition_status = 'reported_issues'
+              RETURNING
+                id,
+                condition_status,
+                condition_resolution_status,
+                condition_admin_notes,
+                condition_resolved_at,
+                condition_resolved_by
+            `)
+          : await db.execute(sql`
+              UPDATE reservations
+              SET condition_resolution_status = ${nextStatus},
+                  condition_resolved_at = ${isTerminal ? sql`NOW()` : sql`NULL`},
+                  condition_resolved_by = ${isTerminal ? actorName : null}
+              WHERE id = ${id}::uuid
+                AND condition_status = 'reported_issues'
+              RETURNING
+                id,
+                condition_status,
+                condition_resolution_status,
+                condition_admin_notes,
+                condition_resolved_at,
+                condition_resolved_by
+            `);
+
+      const updated = (updateRes as any).rows?.[0];
+      if (!updated) {
+        res.status(404).json({
+          success: false,
+          error: "Issue report not found.",
+        });
+        return;
+      }
+
+      res.json({
+        success: true,
+        report: updated,
+      });
+    } catch (err: any) {
+      sendSafeErrorResponse(res, "[Admin] Issue report update error:", err);
     }
   },
 );

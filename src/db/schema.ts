@@ -221,6 +221,14 @@ export const reservations = pgTable(
       withTimezone: true,
     }),
     conditionCheckedBy: text("condition_checked_by"),
+    conditionResolutionStatus: text("condition_resolution_status")
+      .default("open")
+      .notNull(), // 'open' | 'acknowledged' | 'resolved' | 'dismissed'
+    conditionAdminNotes: text("condition_admin_notes"),
+    conditionResolvedAt: timestamp("condition_resolved_at", {
+      withTimezone: true,
+    }),
+    conditionResolvedBy: text("condition_resolved_by"),
     note: text("note"),
     isNoShow: boolean("is_no_show").default(false),
     noShowMarkedAt: timestamp("no_show_marked_at", { withTimezone: true }),
@@ -246,6 +254,10 @@ export const reservations = pgTable(
       table.status,
     ),
     index("reservations_user_status_idx").on(table.userId, table.status),
+    index("reservations_condition_queue_idx").on(
+      table.conditionStatus,
+      table.conditionResolutionStatus,
+    ),
     check(
       "reservation_type_check",
       sql`${table.reservationType} IN ('in_church', 'outside_church')`,
@@ -257,6 +269,10 @@ export const reservations = pgTable(
     check(
       "reservations_door_access_type_check",
       sql`${table.doorAccessType} IN ('fingerprint', 'passcode', 'temp_code', 'opener')`,
+    ),
+    check(
+      "reservations_condition_resolution_status_check",
+      sql`${table.conditionResolutionStatus} IN ('open', 'acknowledged', 'resolved', 'dismissed')`,
     ),
   ],
 );

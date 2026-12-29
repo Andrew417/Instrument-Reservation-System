@@ -272,134 +272,136 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           translateStatus={translateStatus}
         />
 
-        {dashboardSubTab === "today" ? (
-          loadingTodaysReservations ? (
-            <LoadingSpinner
-              centered
-              label={
-                t("admin.dashboard.loading") || "Loading today's schedule..."
-              }
-            />
-          ) : (
-            (() => {
-              const todayApproved = filterDashboardReservations(
-                todaysReservations,
-              )
-                .filter(
-                  (r) =>
-                    r.status === "approved" ||
-                    r.status === "ongoing" ||
-                    r.status === "completed",
+        <div key={dashboardSubTab} className="tab-panel-transition">
+          {dashboardSubTab === "today" ? (
+            loadingTodaysReservations ? (
+              <LoadingSpinner
+                centered
+                label={
+                  t("admin.dashboard.loading") || "Loading today's schedule..."
+                }
+              />
+            ) : (
+              (() => {
+                const todayApproved = filterDashboardReservations(
+                  todaysReservations,
                 )
-                .sort(
-                  (a, b) =>
-                    new Date(a.start_time).getTime() -
-                    new Date(b.start_time).getTime(),
-                );
-              if (todayApproved.length === 0) {
+                  .filter(
+                    (r) =>
+                      r.status === "approved" ||
+                      r.status === "ongoing" ||
+                      r.status === "completed",
+                  )
+                  .sort(
+                    (a, b) =>
+                      new Date(a.start_time).getTime() -
+                      new Date(b.start_time).getTime(),
+                  );
+                if (todayApproved.length === 0) {
+                  return (
+                    <EmptyStateCard description={t("admin.dashboard.empty")} />
+                  );
+                }
                 return (
-                  <EmptyStateCard description={t("admin.dashboard.empty")} />
-                );
-              }
-              return (
-                <div className="space-y-2">
-                  {todayApproved.map((r) => (
-                    <div
-                      key={r.id}
-                      role={onOpenReservationDetail ? "button" : undefined}
-                      tabIndex={onOpenReservationDetail ? 0 : undefined}
-                      onClick={
-                        onOpenReservationDetail
-                          ? () => onOpenReservationDetail(r.id)
-                          : undefined
-                      }
-                      onKeyDown={
-                        onOpenReservationDetail
-                          ? (e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
-                                onOpenReservationDetail(r.id);
+                  <div className="space-y-2">
+                    {todayApproved.map((r) => (
+                      <div
+                        key={r.id}
+                        role={onOpenReservationDetail ? "button" : undefined}
+                        tabIndex={onOpenReservationDetail ? 0 : undefined}
+                        onClick={
+                          onOpenReservationDetail
+                            ? () => onOpenReservationDetail(r.id)
+                            : undefined
+                        }
+                        onKeyDown={
+                          onOpenReservationDetail
+                            ? (e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  onOpenReservationDetail(r.id);
+                                }
                               }
-                            }
-                          : undefined
-                      }
-                      className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-stone-200/90 bg-stone-900/[0.025] transition ${
-                        onOpenReservationDetail
-                          ? "cursor-pointer hover:border-amber-400/80 hover:bg-amber-50/55 hover:shadow-xs active:scale-[0.995] focus:outline-none focus:ring-2 focus:ring-amber-600/30"
-                          : ""
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="font-semibold text-stone-900 text-xs truncate">
-                          {r.instrument_name} — {r.service_name}
-                        </div>
-                        <div className="text-[11px] text-stone-500 flex items-center gap-1.5 flex-wrap">
-                          {isReservationAdminBooked(r) ? (
-                            <span className="inline-flex items-center gap-1 font-bold text-amber-800">
-                              <Shield className="w-3 h-3 text-amber-700 shrink-0" />
-                              <span>{getAdminDisplayName(r)}</span>
-                            </span>
-                          ) : (
-                            <span>{r.user_name || "Member"}</span>
-                          )}
-                          <span className="text-stone-300">·</span>
-                          <span>
-                            {new Date(r.start_time).toLocaleTimeString([], {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}{" "}
-                            -{" "}
-                            {new Date(r.end_time).toLocaleTimeString([], {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </span>
-                        </div>
-                      </div>
-                      <span
-                        className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusColor(
-                          r.status,
-                        )}`}
+                            : undefined
+                        }
+                        className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-stone-200/90 bg-stone-900/[0.025] transition ${
+                          onOpenReservationDetail
+                            ? "cursor-pointer hover:border-amber-400/80 hover:bg-amber-50/55 hover:shadow-xs active:scale-[0.995] focus:outline-none focus:ring-2 focus:ring-amber-600/30"
+                            : ""
+                        }`}
                       >
-                        {translateStatus(r.status)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              );
-            })()
-          )
-        ) : dashboardSubTab === "upcoming" ? (
-          loadingUpcomingReservations ? (
+                        <div className="min-w-0">
+                          <div className="font-semibold text-stone-900 text-xs truncate">
+                            {r.instrument_name} — {r.service_name}
+                          </div>
+                          <div className="text-[11px] text-stone-500 flex items-center gap-1.5 flex-wrap">
+                            {isReservationAdminBooked(r) ? (
+                              <span className="inline-flex items-center gap-1 font-bold text-amber-800">
+                                <Shield className="w-3 h-3 text-amber-700 shrink-0" />
+                                <span>{getAdminDisplayName(r)}</span>
+                              </span>
+                            ) : (
+                              <span>{r.user_name || "Member"}</span>
+                            )}
+                            <span className="text-stone-300">·</span>
+                            <span>
+                              {new Date(r.start_time).toLocaleTimeString([], {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}{" "}
+                              -{" "}
+                              {new Date(r.end_time).toLocaleTimeString([], {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                          </div>
+                        </div>
+                        <span
+                          className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusColor(
+                            r.status,
+                          )}`}
+                        >
+                          {translateStatus(r.status)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()
+            )
+          ) : dashboardSubTab === "upcoming" ? (
+            loadingUpcomingReservations ? (
+              <LoadingSpinner
+                centered
+                label={
+                  t("admin.dashboard.loading") || "Loading upcoming schedule..."
+                }
+              />
+            ) : (
+              renderGroupedSchedule(
+                upcomingReservations,
+                t("admin.dashboard.emptyUpcoming"),
+                false,
+              )
+            )
+          ) : loadingPastReservations ? (
             <LoadingSpinner
               centered
-              label={
-                t("admin.dashboard.loading") || "Loading upcoming schedule..."
-              }
+              label={t("admin.dashboard.loadingPast", {
+                defaultValue: "Loading past schedule...",
+              })}
             />
           ) : (
             renderGroupedSchedule(
-              upcomingReservations,
-              t("admin.dashboard.emptyUpcoming"),
-              false,
+              pastReservations,
+              t("admin.dashboard.emptyPast", {
+                defaultValue: "No past approved reservations found.",
+              }),
+              true,
             )
-          )
-        ) : loadingPastReservations ? (
-          <LoadingSpinner
-            centered
-            label={t("admin.dashboard.loadingPast", {
-              defaultValue: "Loading past schedule...",
-            })}
-          />
-        ) : (
-          renderGroupedSchedule(
-            pastReservations,
-            t("admin.dashboard.emptyPast", {
-              defaultValue: "No past approved reservations found.",
-            }),
-            true,
-          )
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

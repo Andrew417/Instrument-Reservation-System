@@ -388,3 +388,162 @@
   margin-inline: 0.25rem;
 }
 
+/* =====================================================================
+   Screen, tab, drawer, and overlay UX transition utilities
+   ---------------------------------------------------------------------
+   - Pure CSS (no plugin dependency required, Tailwind v4 compatible).
+   - Uses `animation-fill-mode: backwards` so transform never lingers
+     after entrance and never traps `position: fixed` descendants.
+   - Outer view shells use opacity-only `.screen-transition-fade` so
+     fixed modals/drawers rendered inside views always anchor to viewport.
+   ===================================================================== */
+
+@keyframes app-enter {
+  from {
+    opacity: var(--tw-enter-opacity, 1);
+    transform: translate3d(
+        var(--tw-enter-translate-x, 0),
+        var(--tw-enter-translate-y, 0),
+        0
+      )
+      scale(var(--tw-enter-scale, 1));
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes app-screen-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes app-screen-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes app-tab-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes app-drawer-in-ltr {
+  from {
+    opacity: 0.85;
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes app-drawer-in-rtl {
+  from {
+    opacity: 0.85;
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-in {
+  animation-name: app-enter;
+  animation-duration: var(--tw-enter-duration, 180ms);
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: backwards;
+}
+
+.animate-in.duration-100 {
+  --tw-enter-duration: 100ms;
+}
+
+.animate-in.duration-150 {
+  --tw-enter-duration: 150ms;
+}
+
+.animate-in.duration-200 {
+  --tw-enter-duration: 200ms;
+}
+
+.animate-in.duration-500 {
+  --tw-enter-duration: 500ms;
+}
+
+.fade-in {
+  --tw-enter-opacity: 0;
+}
+
+.zoom-in-90 {
+  --tw-enter-scale: 0.9;
+}
+
+.zoom-in-95 {
+  --tw-enter-scale: 0.95;
+}
+
+.slide-in-from-top-1 {
+  --tw-enter-translate-y: -0.25rem;
+}
+
+.slide-in-from-top-2 {
+  --tw-enter-translate-y: -0.5rem;
+}
+
+.slide-in-from-bottom {
+  --tw-enter-translate-y: 1rem;
+}
+
+.screen-transition {
+  animation: app-screen-rise 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.screen-transition-fade {
+  animation: app-screen-fade 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.tab-panel-transition {
+  animation: app-tab-rise 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (max-width: 1023px) {
+  .drawer-slide-ltr {
+    animation: app-drawer-in-ltr 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .drawer-slide-rtl {
+    animation: app-drawer-in-rtl 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-in,
+  .screen-transition,
+  .screen-transition-fade,
+  .tab-panel-transition,
+  .drawer-slide-ltr,
+  .drawer-slide-rtl {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}

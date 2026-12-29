@@ -22,6 +22,7 @@ import { ServicesTab } from "./admin/tabs/ServicesTab";
 import { UsersTab } from "./admin/tabs/UsersTab";
 import { MessagingTab } from "./admin/tabs/MessagingTab";
 import { DoorPasscodesTab } from "./admin/tabs/DoorPasscodesTab";
+import { IssueReportsTab } from "./admin/tabs/IssueReportsTab";
 
 import { HardLimitsTab } from "./admin/HardLimitsTab";
 import { PaymentSettingsTab } from "./admin/PaymentSettingsTab";
@@ -188,6 +189,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
 
   const translateStatus = (status: string) => t(`common.${status}`, status);
 
+  const prevTabRef = React.useRef<AdminTab | null>(null);
+  useEffect(() => {
+    if (prevTabRef.current !== null && prevTabRef.current !== admin.activeTab) {
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+    prevTabRef.current = admin.activeTab;
+  }, [admin.activeTab]);
+
   return (
     <div
       id="admin-portal-root"
@@ -200,7 +209,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
       {/* Feedback Banner */}
       {admin.feedback && (
         <div
-          className={`p-3.5 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-2xs border transition ${
+          className={`p-3.5 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-2xs border transition animate-in fade-in slide-in-from-top-1 duration-150 ${
             admin.feedback.type === "success"
               ? "bg-emerald-50 border-emerald-200 text-emerald-900"
               : admin.feedback.type === "info"
@@ -319,8 +328,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
           </span>
         </div>
 
-        {(admin.activeTab === "dashboard" || admin.isRoomServant) && (
-          <DashboardTab
+        <div key={admin.activeTab} className="tab-panel-transition space-y-4">
+          {(admin.activeTab === "dashboard" || admin.isRoomServant) && (
+            <DashboardTab
             dashboardSubTab={admin.dashboardSubTab}
             setDashboardSubTab={admin.setDashboardSubTab}
             fetchTodaysReservations={admin.fetchTodaysReservations}
@@ -434,6 +444,17 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
             onRetireInstrument={handleRetireInstrument}
             onDeleteInstrument={handleDeleteInstrument}
             onRestoreInstrument={admin.handleRestoreInstrument}
+          />
+        )}
+
+        {!admin.isRoomServant && admin.activeTab === "issue_reports" && (
+          <IssueReportsTab
+            onOpenReservationDetail={props.onOpenReservationDetail}
+            onOpenUserProfile={admin.openUserProfile}
+            onInspectInstrumentImpact={(inst) =>
+              admin.handlePreviewOutOfServiceImpact(inst, null, true)
+            }
+            onStatsChanged={admin.refreshAllStats}
           />
         )}
 
@@ -589,6 +610,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
             onOpenReservationDetail={props.onOpenReservationDetail}
           />
         )}
+        </div>
       </main>
 
       {/* STICKY BOTTOM BAR — Bulk selection (mobile-first) */}

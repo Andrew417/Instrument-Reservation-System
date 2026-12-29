@@ -47,6 +47,7 @@ import {
   CheckCircle2,
   Bell,
   Guitar,
+  AlertTriangle,
   HelpCircle,
   Menu,
   LayoutDashboard,
@@ -106,6 +107,8 @@ const getAdminTabIcon = (
       return UserCheck;
     case "instruments":
       return Guitar;
+    case "issue_reports":
+      return AlertTriangle;
     case "services":
       return Church;
     case "users":
@@ -228,11 +231,20 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
       setActiveMobileTab(targetView);
     }
   }, [profile?.id, isAdminOrSuperAdmin]);
+
+  const prevViewRef = useRef<typeof currentView | null>(null);
+  useEffect(() => {
+    if (prevViewRef.current !== null && prevViewRef.current !== currentView) {
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+    prevViewRef.current = currentView;
+  }, [currentView]);
   const [initialAdminTab, setInitialAdminTab] = useState<
     | "dashboard"
     | "review"
     | "approvals"
     | "instruments"
+    | "issue_reports"
     | "users"
     | "analytics"
     | "messaging"
@@ -770,138 +782,140 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
           <PasskeyEnablePrompt />
         )}
 
-        {currentView === "calendar" && (
-          <AvailabilityCalendar
-            onSelectSlot={handleSelectSlot}
-            onSelectInstrument={handleSelectInstrument}
-            refreshTrigger={refreshTrigger}
-            onLoadedInstruments={(insts) => {
-              if (!isRoomServant) {
-                setAllInstruments(insts);
+        <div key={currentView} className="screen-transition-fade">
+          {currentView === "calendar" && (
+            <AvailabilityCalendar
+              onSelectSlot={handleSelectSlot}
+              onSelectInstrument={handleSelectInstrument}
+              refreshTrigger={refreshTrigger}
+              onLoadedInstruments={(insts) => {
+                if (!isRoomServant) {
+                  setAllInstruments(insts);
+                }
+              }}
+              onReservationSuccess={handleReservationSuccess}
+              onOpenReservationDetail={
+                canViewCalendarDetails
+                  ? (reservationId) => {
+                      setSelectedReservationDetailId(reservationId);
+                      setReservationDetailInitialTab("details");
+                      setReservationDetailFromNotifications(false);
+                      setReservationDetailFromUserProfile(false);
+                      setModalStackOrder("reservation_over_user");
+                    }
+                  : undefined
               }
-            }}
-            onReservationSuccess={handleReservationSuccess}
-            onOpenReservationDetail={
-              canViewCalendarDetails
-                ? (reservationId) => {
-                    setSelectedReservationDetailId(reservationId);
-                    setReservationDetailInitialTab("details");
-                    setReservationDetailFromNotifications(false);
-                    setReservationDetailFromUserProfile(false);
-                    setModalStackOrder("reservation_over_user");
-                  }
-                : undefined
-            }
-          />
-        )}
-        {currentView === "notifications" && (
-          <NotificationsModal
-            isOpen={true}
-            onClose={() => {
-              const defaultView = isAdminOrSuperAdmin
-                ? "calendar"
-                : "my_reservations";
-              setCurrentView(defaultView);
-              setActiveMobileTab(defaultView);
-            }}
-            onUnreadCountChange={(cnt) => setUnreadCount(cnt)}
-            onOpenAccountApprovals={
-              isRoomServant
-                ? undefined
-                : () => {
-                    setInitialAdminTab("approvals");
-                    setCurrentView("admin_portal");
-                  }
-            }
-            onSelectReservation={
-              isRoomServant
-                ? undefined
-                : (reservationId, initialTab) => {
-                    setSelectedReservationDetailId(reservationId);
-                    setReservationDetailInitialTab(initialTab || "details");
-                    setReservationDetailFromNotifications(true);
-                    setReservationDetailFromUserProfile(false);
-                    setModalStackOrder("reservation_over_user");
-                  }
-            }
-            onOpenUserProfile={
-              isAdminOrSuperAdmin ? handleOpenUserProfile : undefined
-            }
-          />
-        )}
-        {currentView === "my_reservations" && (
-          <MyReservations
-            allInstruments={allInstruments}
-            refreshTrigger={refreshTrigger}
-            onOpenConditionCheck={(res) => setConditionCheckReservation(res)}
-            onOpenNewReservation={() => {
-              setSelectedSlot({
-                instrument: null,
-                date: getTodayDateString(),
-                timeHhmm: "10:00",
-                duration: 2,
-              });
-            }}
-            onSelectReservationDetail={(id) => {
-              setSelectedReservationDetailId(id);
-              setReservationDetailFromNotifications(false);
-              setReservationDetailFromUserProfile(false);
-              setModalStackOrder("reservation_over_user");
-            }}
-            onEditReservation={(res) => {
-              setEditingReservation(res);
-              setReservationDetailFromNotifications(false);
-              setReservationDetailFromUserProfile(false);
-            }}
-          />
-        )}
-        {currentView === "chat" && (
-          <UserChatView
-            onOpenReservationDetail={
-              isRoomServant
-                ? undefined
-                : (reservationId) => {
-                    setSelectedReservationDetailId(reservationId);
-                    setReservationDetailInitialTab("details");
-                    setReservationDetailFromNotifications(false);
-                    setReservationDetailFromUserProfile(false);
-                    setModalStackOrder("reservation_over_user");
-                  }
-            }
-            onNavigateToCalendar={() => {
-              setCurrentView("calendar");
-              setActiveMobileTab("calendar");
-            }}
-            onUnreadChatCountChange={(cnt) => setUnreadChatCount(cnt)}
-            preselectedReservationId={selectedReservationDetailId}
-          />
-        )}
-        {currentView === "admin_portal" && hasAdminTabAccess && (
-          <AdminPortal
-            initialTab={isRoomServant ? "dashboard" : initialAdminTab}
-            initialReservationId={selectedReservationDetailId}
-            onBackToMemberView={() => setCurrentView("calendar")}
-            onOpenReservationDetail={
-              isRoomServant
-                ? undefined
-                : (id, initialTab) => {
-                    setSelectedReservationDetailId(id);
-                    setReservationDetailInitialTab(initialTab || "details");
-                    setReservationDetailFromNotifications(false);
-                    setReservationDetailFromUserProfile(false);
-                    setModalStackOrder("reservation_over_user");
-                  }
-            }
-            onEditReservation={(res) => {
-              setEditingReservation(res);
-              setReservationDetailFromNotifications(false);
-              setReservationDetailFromUserProfile(false);
-            }}
-            onInstrumentsChanged={() => {
-              setRefreshTrigger((prev) => prev + 1);
-            }}
-          />
-        )}
+            />
+          )}
+          {currentView === "notifications" && (
+            <NotificationsModal
+              isOpen={true}
+              onClose={() => {
+                const defaultView = isAdminOrSuperAdmin
+                  ? "calendar"
+                  : "my_reservations";
+                setCurrentView(defaultView);
+                setActiveMobileTab(defaultView);
+              }}
+              onUnreadCountChange={(cnt) => setUnreadCount(cnt)}
+              onOpenAccountApprovals={
+                isRoomServant
+                  ? undefined
+                  : () => {
+                      setInitialAdminTab("approvals");
+                      setCurrentView("admin_portal");
+                    }
+              }
+              onSelectReservation={
+                isRoomServant
+                  ? undefined
+                  : (reservationId, initialTab) => {
+                      setSelectedReservationDetailId(reservationId);
+                      setReservationDetailInitialTab(initialTab || "details");
+                      setReservationDetailFromNotifications(true);
+                      setReservationDetailFromUserProfile(false);
+                      setModalStackOrder("reservation_over_user");
+                    }
+              }
+              onOpenUserProfile={
+                isAdminOrSuperAdmin ? handleOpenUserProfile : undefined
+              }
+            />
+          )}
+          {currentView === "my_reservations" && (
+            <MyReservations
+              allInstruments={allInstruments}
+              refreshTrigger={refreshTrigger}
+              onOpenConditionCheck={(res) => setConditionCheckReservation(res)}
+              onOpenNewReservation={() => {
+                setSelectedSlot({
+                  instrument: null,
+                  date: getTodayDateString(),
+                  timeHhmm: "10:00",
+                  duration: 2,
+                });
+              }}
+              onSelectReservationDetail={(id) => {
+                setSelectedReservationDetailId(id);
+                setReservationDetailFromNotifications(false);
+                setReservationDetailFromUserProfile(false);
+                setModalStackOrder("reservation_over_user");
+              }}
+              onEditReservation={(res) => {
+                setEditingReservation(res);
+                setReservationDetailFromNotifications(false);
+                setReservationDetailFromUserProfile(false);
+              }}
+            />
+          )}
+          {currentView === "chat" && (
+            <UserChatView
+              onOpenReservationDetail={
+                isRoomServant
+                  ? undefined
+                  : (reservationId) => {
+                      setSelectedReservationDetailId(reservationId);
+                      setReservationDetailInitialTab("details");
+                      setReservationDetailFromNotifications(false);
+                      setReservationDetailFromUserProfile(false);
+                      setModalStackOrder("reservation_over_user");
+                    }
+              }
+              onNavigateToCalendar={() => {
+                setCurrentView("calendar");
+                setActiveMobileTab("calendar");
+              }}
+              onUnreadChatCountChange={(cnt) => setUnreadChatCount(cnt)}
+              preselectedReservationId={selectedReservationDetailId}
+            />
+          )}
+          {currentView === "admin_portal" && hasAdminTabAccess && (
+            <AdminPortal
+              initialTab={isRoomServant ? "dashboard" : initialAdminTab}
+              initialReservationId={selectedReservationDetailId}
+              onBackToMemberView={() => setCurrentView("calendar")}
+              onOpenReservationDetail={
+                isRoomServant
+                  ? undefined
+                  : (id, initialTab) => {
+                      setSelectedReservationDetailId(id);
+                      setReservationDetailInitialTab(initialTab || "details");
+                      setReservationDetailFromNotifications(false);
+                      setReservationDetailFromUserProfile(false);
+                      setModalStackOrder("reservation_over_user");
+                    }
+              }
+              onEditReservation={(res) => {
+                setEditingReservation(res);
+                setReservationDetailFromNotifications(false);
+                setReservationDetailFromUserProfile(false);
+              }}
+              onInstrumentsChanged={() => {
+                setRefreshTrigger((prev) => prev + 1);
+              }}
+            />
+          )}
+        </div>
       </main>
 
       {/* Screen 3: Reservation Form Modal */}
@@ -1416,7 +1430,9 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                 : "lg:w-72 w-72 max-w-[85vw]"
             } ${
               isAdminSidebarOpen
-                ? "flex translate-x-0"
+                ? `flex translate-x-0 ${
+                    isRTL ? "drawer-slide-rtl" : "drawer-slide-ltr"
+                  }`
                 : `hidden lg:flex ${
                     isRTL
                       ? "translate-x-full lg:translate-x-0"
@@ -1765,9 +1781,10 @@ const AppRoot: React.FC = () => {
   if (loading) {
     return (
       <div
+        key="loading"
         dir="ltr"
         lang="en"
-        className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-stone-950 px-5 text-center text-white"
+        className="screen-transition-fade relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-stone-950 px-5 text-center text-white"
       >
         <img
           src="/auth-bg.png"
@@ -1792,8 +1809,16 @@ const AppRoot: React.FC = () => {
   }
 
   if (!firebaseUser) {
-    return <AuthScreen installPrompt={installPrompt} />;
+    return (
+      <div key="auth" className="screen-transition-fade">
+        <AuthScreen installPrompt={installPrompt} />
+      </div>
+    );
   }
 
-  return <UserPortalMain installPrompt={installPrompt} />;
+  return (
+    <div key="portal" className="screen-transition-fade">
+      <UserPortalMain installPrompt={installPrompt} />
+    </div>
+  );
 };

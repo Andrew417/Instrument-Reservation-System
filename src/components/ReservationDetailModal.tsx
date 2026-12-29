@@ -2650,13 +2650,33 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                       : "Instrument Problem Report"}
                   </span>
                 </div>
-                {reservation.condition_status === "pristine" ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600 border border-stone-200 shrink-0">
-                    {isRTL ? "لا توجد بلاغات" : "No problems reported"}
-                  </span>
-                ) : reservation.condition_status === "reported_issues" ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 shrink-0">
-                    {isRTL ? "🟡 توجد ملاحظات سابقة" : "🟡 Issues Logged"}
+                {reservation.condition_status === "reported_issues" ? (
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
+                      reservation.condition_resolution_status === "resolved"
+                        ? "bg-emerald-100 text-emerald-900 border-emerald-300"
+                        : reservation.condition_resolution_status === "acknowledged"
+                          ? "bg-sky-100 text-sky-900 border-sky-300"
+                          : reservation.condition_resolution_status === "dismissed"
+                            ? "bg-stone-100 text-stone-700 border-stone-300"
+                            : "bg-amber-100 text-amber-900 border-amber-300"
+                    }`}
+                  >
+                    {reservation.condition_resolution_status === "resolved"
+                      ? isRTL
+                        ? "تم الحل"
+                        : "Resolved"
+                      : reservation.condition_resolution_status === "acknowledged"
+                        ? isRTL
+                          ? "قيد المراجعة"
+                          : "In Review"
+                        : reservation.condition_resolution_status === "dismissed"
+                          ? isRTL
+                            ? "مغلق"
+                            : "Dismissed"
+                          : isRTL
+                            ? "بلاغ مفتوح"
+                            : "Open Report"}
                   </span>
                 ) : (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600 border border-stone-200 shrink-0">
@@ -2670,7 +2690,7 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                 <div className="p-2.5 bg-stone-50 rounded-xl border border-stone-200 space-y-2 text-[11px] sm:text-xs">
                   <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-stone-500 gap-2">
                     <span className="truncate">
-                      {isRTL ? "تم الفحص والتوثيق بواسطة:" : "Verified by:"}{" "}
+                      {isRTL ? "تم الإبلاغ بواسطة:" : "Reported by:"}{" "}
                       <strong className="text-stone-800">
                         {reservation.condition_checked_by ||
                           reservation.musician_name ||
@@ -2715,59 +2735,71 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                     </p>
                   )}
 
-                  {reservation.condition_photo_url && (
-                    <div className="pt-1">
-                      <a
-                        href={reservation.condition_photo_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-block relative rounded-lg overflow-hidden border border-stone-200 bg-white"
-                      >
-                        <img
-                          src={reservation.condition_photo_url}
-                          alt="Instrument condition verification"
-                          className="max-h-36 object-contain rounded-md"
-                        />
-                      </a>
+                  {reservation.condition_photo_url &&
+                    (/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(
+                      String(reservation.condition_photo_url),
+                    ) ||
+                      String(reservation.condition_photo_url).startsWith(
+                        "https://",
+                      )) && (
+                      <div className="pt-1">
+                        <div className="inline-block relative rounded-lg overflow-hidden border border-stone-200 bg-white">
+                          <img
+                            src={reservation.condition_photo_url}
+                            alt={
+                              isRTL
+                                ? "صورة المشكلة المبلغ عنها"
+                                : "Reported instrument issue photo"
+                            }
+                            className="max-h-40 object-contain rounded-md"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                  {reservation.condition_admin_notes && (
+                    <div className="p-2 rounded-lg bg-sky-50 border border-sky-200 text-sky-950 text-[11px] space-y-0.5">
+                      <div className="font-bold text-[10px] uppercase tracking-wider text-sky-800">
+                        {isRTL ? "رد الإدارة" : "Admin Note"}
+                        {reservation.condition_resolved_by
+                          ? ` • ${reservation.condition_resolved_by}`
+                          : ""}
+                      </div>
+                      <p className="leading-relaxed break-words">
+                        {reservation.condition_admin_notes}
+                      </p>
                     </div>
                   )}
 
-                  {canManageReservation &&
-                    conditionCheckWindowOpen &&
-                    !isCompleted && (
-                      <div className="pt-1 flex justify-end">
-                        <button
-                          type="button"
-                          onClick={() => setIsConditionModalOpen(true)}
-                          className="text-[11px] sm:text-xs font-bold text-emerald-800 hover:text-emerald-950 transition cursor-pointer"
-                        >
-                          {isRTL
-                            ? "تعديل البلاغ"
-                            : "Edit Problem Report"}
-                        </button>
-                      </div>
-                    )}
+                  {canManageReservation && conditionCheckWindowOpen && (
+                    <div className="pt-1 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setIsConditionModalOpen(true)}
+                        className="text-[11px] sm:text-xs font-bold text-amber-800 hover:text-amber-950 transition cursor-pointer"
+                      >
+                        {isRTL ? "تعديل البلاغ" : "Edit Problem Report"}
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="p-3 bg-amber-50/80 border-2 border-amber-200 rounded-2xl space-y-2 text-[11px] sm:text-xs">
                   <p className="text-amber-950 leading-relaxed font-medium">
                     {isRTL
-                      ? "هل لاحظت مشكلة في الآلة عند استلامها؟ أرسل بلاغاً باختيار المشكلة أو وصفها. لا حاجة للإبلاغ إذا لم توجد مشكلة."
-                      : "Notice a problem with the instrument at pickup? Report it by selecting an issue or describing it. No report is needed if everything is fine."}
+                      ? "هل لاحظت مشكلة في الآلة المخصصة لك؟ يمكنك الإبلاغ بإضافة ملاحظة أو صورة اختيارية."
+                      : "Notice a problem with your assigned instrument? Flag it below with an optional note or photo."}
                   </p>
-                  {canManageReservation &&
-                  conditionCheckWindowOpen &&
-                  !isCompleted ? (
+                  {canManageReservation && conditionCheckWindowOpen ? (
                     <button
                       type="button"
+                      id="btn-report-instrument-problem"
                       onClick={() => setIsConditionModalOpen(true)}
                       className="w-full py-2 px-3 bg-amber-700 hover:bg-amber-800 active:bg-amber-900 text-white rounded-xl text-[11px] sm:text-xs font-black transition flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-98"
                     >
                       <AlertTriangle className="w-4 h-4" />
                       <span>
-                        {isRTL
-                          ? "الإبلاغ عن مشكلة"
-                          : "Report a Problem"}
+                        {isRTL ? "الإبلاغ عن مشكلة" : "Report a Problem"}
                       </span>
                     </button>
                   ) : (
@@ -2776,13 +2808,13 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                         ? isRTL
                           ? "لا توجد بلاغات عن مشاكل."
                           : "No problems reported."
-                        : isCompleted
+                        : !reservation.instrument_id
                           ? isRTL
-                            ? "الحجز مكتمل — لا يمكن تعديل الفحص."
-                            : "Reservation completed — condition check is locked."
+                            ? "يتاح الإبلاغ بعد تخصيص آلة للحجز."
+                            : "Problem reporting is available once an instrument is assigned."
                           : isRTL
-                            ? "انتهت نافذة الإبلاغ بعد مرور 30 دقيقة من بدء الحجز."
-                            : "The problem-reporting window closed 30 minutes after the reservation started."}
+                            ? "انتهت نافذة الإبلاغ عن المشاكل لهذا الحجز."
+                            : "The problem-reporting window for this reservation has closed."}
                     </p>
                   )}
                 </div>

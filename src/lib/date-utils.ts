@@ -10,25 +10,39 @@ export const NO_SHOW_WINDOW_HOURS = 48;
 export function isConditionCheckWindowOpen(
   reservation: {
     status?: string | null;
+    instrument_id?: string | null;
+    instrumentId?: string | null;
     start_time?: string | null;
     startTime?: string | null;
+    end_time?: string | null;
+    endTime?: string | null;
   } | null | undefined,
   now = Date.now(),
 ): boolean {
+  if (!reservation) return false;
+  const hasInstrument = Boolean(
+    reservation.instrument_id || reservation.instrumentId,
+  );
+  if (!hasInstrument) return false;
+
   if (
-    !reservation ||
-    (reservation.status !== "approved" && reservation.status !== "ongoing")
+    reservation.status === "approved" ||
+    reservation.status === "ongoing"
   ) {
-    return false;
+    return true;
   }
 
-  const startTime = new Date(
-    reservation.start_time || reservation.startTime || "",
-  ).getTime();
-  return (
-    Number.isFinite(startTime) &&
-    now < startTime + 30 * 60 * 1000
-  );
+  if (reservation.status === "completed") {
+    const endTime = new Date(
+      reservation.end_time || reservation.endTime || "",
+    ).getTime();
+    return (
+      Number.isFinite(endTime) &&
+      now <= endTime + NO_SHOW_WINDOW_HOURS * 60 * 60 * 1000
+    );
+  }
+
+  return false;
 }
 
 export function isNoShowWindowOpen(

@@ -395,11 +395,33 @@ router.put(
         res.status(404).json({ success: false, error: "Reservation not found" });
         return;
       }
-      const { notes, tags, checkedBy } = req.body;
+
+      const sessionIdentity = await extractSessionIdentity(req);
+      if (!sessionIdentity) {
+        res.status(401).json({
+          success: false,
+          error: "Authentication required. Please sign in.",
+        });
+        return;
+      }
+
+      const { notes, tags, checkedBy, photoUrl, removePhoto } = req.body || {};
 
       const lookup = await db.execute(sql`
-        SELECT id, user_id, admin_id, musician_name, service_name, instrument_id
-        FROM reservations WHERE id = ${id} LIMIT 1
+        SELECT
+          r.id,
+          r.user_id,
+          r.admin_id,
+          r.musician_name,
+          r.service_name,
+          r.instrument_id,
+          r.status,
+          r.condition_photo_url,
+          i.name as instrument_name
+        FROM reservations r
+        LEFT JOIN instruments i ON r.instrument_id = i.id
+        WHERE r.id = ${id}
+        LIMIT 1
       `);
       const rows = (lookup as any).rows || [];
       if (rows.length === 0) {
@@ -410,38 +432,48 @@ router.put(
       }
 
       const resRecord = rows[0];
-      const sessionIdentity = await extractSessionIdentity(req);
-      if (sessionIdentity) {
-        const isAdminActor = Boolean(sessionIdentity.isAdminPrivilege);
-        const isOwner =
-          (sessionIdentity.userId &&
-            resRecord.user_id === sessionIdentity.userId) ||
-          (sessionIdentity.adminId &&
-            resRecord.admin_id === sessionIdentity.adminId &&
-            !resRecord.user_id);
-        if (!isAdminActor && !isOwner) {
-          res.status(403).json({ success: false, error: "Not authorized" });
-          return;
-        }
+      const isAdminActor = Boolean(sessionIdentity.isAdminPrivilege);
+      const isOwner =
+        (sessionIdentity.userId &&
+          resRecord.user_id === sessionIdentity.userId) ||
+        (sessionIdentity.adminId &&
+          resRecord.admin_id === sessionIdentity.adminId &&
+          !resRecord.user_id);
+      if (!isAdminActor && !isOwner) {
+        res.status(403).json({ success: false, error: "Not authorized" });
+        return;
       }
+
+      if (!resRecord.instrument_id) {
+        res.status(400).json({
+          success: false,
+          error:
+            "A problem can only be reported once an instrument is assigned to this reservation.",
+        });
+        return;
+      }
+
       const windowCheck = await db.execute(sql`
         SELECT status
         FROM reservations
         WHERE id = ${id}
-          AND status IN ('approved', 'ongoing')
-          AND NOW() < lower(time_range) + INTERVAL '30 minutes'
+          AND (
+            status IN ('approved', 'ongoing')
+            OR (status = 'completed' AND NOW() <= upper(time_range) + INTERVAL '48 hours')
+          )
         LIMIT 1
       `);
       if (((windowCheck as any).rows || []).length === 0) {
         res.status(400).json({
           success: false,
           error:
-            "Condition check is available before the reservation and during its first 30 minutes. The window closes 30 minutes after the reservation starts.",
+            "Problem reporting is available for active reservations and up to 48 hours after completion.",
         });
         return;
       }
 
-      const cleanNotes = typeof notes === "string" ? notes.trim() : "";
+      const cleanNotes =
+        typeof notes === "string" ? notes.trim().slice(0, 2000) : "";
       const validConditionTags = new Set([
         "scratches_dents",
         "broken_missing_string",
@@ -465,30 +497,89 @@ router.put(
               .filter((tag: string) => validConditionTags.has(tag))
               .join(",")
           : "";
-      if (!cleanNotes && !cleanTags) {
+
+      let nextPhotoUrl: string | null = resRecord.condition_photo_url || null;
+      if (removePhoto === true) {
+        nextPhotoUrl = null;
+      } else if (typeof photoUrl === "string" && photoUrl.trim()) {
+        const rawPhoto = photoUrl.trim();
+        const isSafeDataImage =
+          /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(
+            rawPhoto,
+          );
+        const isSafeHttpsUrl = (() => {
+          try {
+            const parsed = new URL(rawPhoto);
+            return parsed.protocol === "https:";
+          } catch {
+            return false;
+          }
+        })();
+        if (!isSafeDataImage && !isSafeHttpsUrl) {
+          res.status(400).json({
+            success: false,
+            error:
+              "Invalid photo format. Please upload a PNG, JPG, WebP, or GIF image.",
+          });
+          return;
+        }
+        if (isSafeDataImage && rawPhoto.length > 4_500_000) {
+          res.status(400).json({
+            success: false,
+            error: "Photo is too large. Please choose a smaller image.",
+          });
+          return;
+        }
+        nextPhotoUrl = rawPhoto;
+      }
+
+      if (!cleanNotes && !cleanTags && !nextPhotoUrl) {
         res.status(400).json({
           success: false,
-          error: "Select a problem or describe it before submitting.",
+          error:
+            "Select a problem, add a note, or attach a photo before submitting.",
         });
         return;
       }
 
       const cleanCheckedBy = String(
         checkedBy || resRecord.musician_name || "Musician",
-      ).trim();
+      )
+        .trim()
+        .slice(0, 120);
 
       const updateRes = await db.execute(sql`
         UPDATE reservations
         SET condition_status = 'reported_issues',
             condition_notes = ${cleanNotes || null},
             condition_tags = ${cleanTags || null},
+            condition_photo_url = ${nextPhotoUrl},
             condition_checked_at = NOW(),
-            condition_checked_by = ${cleanCheckedBy}
+            condition_checked_by = ${cleanCheckedBy},
+            condition_resolution_status = 'open',
+            condition_resolved_at = NULL,
+            condition_resolved_by = NULL
         WHERE id = ${id}
         RETURNING *
       `);
 
       const updated = (updateRes as any).rows?.[0];
+
+      // Notify admins in-app (non-blocking)
+      if (!isAdminActor) {
+        try {
+          const instLabel = resRecord.instrument_name || "an instrument";
+          const alertMsg = `${cleanCheckedBy} reported an issue with ${instLabel} (${resRecord.service_name || "Reservation"}).`;
+          await db.execute(sql`
+            INSERT INTO notifications (admin_id, reservation_id, type, message, is_read, created_at)
+            SELECT a.id, ${id}::uuid, 'instrument_issue_reported', ${alertMsg}, false, NOW()
+            FROM admins a
+            WHERE a.role IN ('admin', 'super_admin') OR a.is_super_admin = true
+          `);
+        } catch {
+          // Non-fatal
+        }
+      }
 
       res.json({
         success: true,
@@ -2241,6 +2332,10 @@ router.get("/:id", async (req: Request, res: Response): Promise<void> => {
         r.condition_tags,
         r.condition_checked_at,
         r.condition_checked_by,
+        r.condition_resolution_status,
+        r.condition_admin_notes,
+        r.condition_resolved_at,
+        r.condition_resolved_by,
         r.created_at,
         r.is_no_show,
         r.no_show_marked_at,

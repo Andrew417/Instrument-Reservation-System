@@ -37,6 +37,7 @@ export type AdminTab =
   | "review"
   | "approvals"
   | "instruments"
+  | "issue_reports"
   | "services"
   | "users"
   | "analytics"
@@ -132,6 +133,7 @@ export function useAdminPortalData({
     activeUsers: number;
     pendingUserApprovals?: number;
     upcomingApprovedCount?: number;
+    openIssueReports?: number;
   }>({
     totalInstruments: 0,
     pendingRequests: 0,
@@ -139,6 +141,7 @@ export function useAdminPortalData({
     activeUsers: 0,
     pendingUserApprovals: 0,
     upcomingApprovedCount: 0,
+    openIssueReports: 0,
   });
 
   const [reservations, setReservations] = useState<any[]>([]);
@@ -2171,6 +2174,13 @@ export function useAdminPortalData({
               id: "instruments" as const,
               label: t("admin.tabInstruments"),
               count: stats.totalInstruments,
+            },
+            {
+              id: "issue_reports" as const,
+              label: t("admin.tabIssueReports", {
+                defaultValue: "Issue Reports",
+              }),
+              count: stats.openIssueReports || 0,
             },
             {
               id: "services" as const,
