@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { AuthProvider, useAuth } from "./contexts/AuthContext.tsx";
-import { useTheme } from "./contexts/ThemeContext.tsx";
+import { ThemeProvider, useTheme } from "./contexts/ThemeContext.tsx";
 import { LanguageProfileDropdown } from "./components/LanguageProfileDropdown.tsx";
 import { AuthScreen } from "./components/AuthScreen.tsx";
 import {
@@ -1749,9 +1749,11 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
 export default function App() {
   return (
     <AuthProvider>
-      <div className="min-h-[100svh] w-full bg-white">
-        <AppRoot />
-      </div>
+      <ThemeProvider>
+        <div className="min-h-[100svh] w-full bg-white">
+          <AppRoot />
+        </div>
+      </ThemeProvider>
     </AuthProvider>
   );
 }
