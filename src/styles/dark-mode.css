@@ -11,47 +11,47 @@ html.dark {
   color-scheme: dark;
 
   /* ── Main Midnight-Blue Background Palette ── */
-  --dm-bg: #19304e;
-  --dm-bg-deep: #102036;
-  --dm-bg-chrome: rgba(17, 34, 56, 0.86);
+  --dm-bg: #0f1c2d;
+  --dm-bg-deep: #0a1422;
+  --dm-bg-chrome: rgba(15, 28, 45, 0.86);
 
   /* ── Card & Panel Surfaces ── */
   --dm-surface: rgba(22, 43, 71, 0.86);
-  --dm-surface-nested: rgba(28, 54, 88, 0.80);
-  --dm-surface-sunken: rgba(15, 30, 52, 0.82);
-  --dm-surface-strong: rgba(34, 62, 98, 0.88);
-  --dm-surface-hover: rgba(42, 74, 114, 0.72);
-  --dm-surface-active: rgba(52, 89, 134, 0.82);
+  --dm-surface-nested: rgba(24, 46, 74, 0.8);
+  --dm-surface-sunken: rgba(15, 28, 45, 0.82);
+  --dm-surface-strong: rgba(29, 53, 84, 0.88);
+  --dm-surface-hover: rgba(35, 61, 92, 0.72);
+  --dm-surface-active: rgba(43, 72, 106, 0.82);
   --dm-surface-dark-badge: #0d1b2f;
   --dm-modal: rgba(16, 32, 54, 0.96);
-  --dm-input: rgba(12, 24, 42, 0.88);
-  --dm-input-focus: rgba(10, 21, 38, 0.96);
+  --dm-input: rgba(10, 18, 30, 0.88);
+  --dm-input-focus: rgba(8, 15, 26, 0.96);
 
   /* ── Primary Yellow / Gold Accent Palette ── */
-  --dm-accent: #f5b800;
-  --dm-accent-hover: #facc15;
-  --dm-accent-text: #fcd34d;
-  --dm-accent-text-bright: #fde047;
-  --dm-accent-on-solid: #0f1f35;
-  --dm-accent-soft: rgba(250, 204, 21, 0.14);
-  --dm-accent-soft-strong: rgba(250, 204, 21, 0.22);
-  --dm-accent-soft-deep: rgba(250, 204, 21, 0.30);
-  --dm-accent-border: rgba(250, 204, 21, 0.38);
-  --dm-accent-border-strong: rgba(250, 204, 21, 0.58);
+  --dm-accent: #846f46;
+  --dm-accent-hover: #9b8353;
+  --dm-accent-text: #d2b778;
+  --dm-accent-text-bright: #e4c985;
+  --dm-accent-on-solid: #ffffff;
+  --dm-accent-soft: rgba(132, 111, 70, 0.14);
+  --dm-accent-soft-strong: rgba(132, 111, 70, 0.22);
+  --dm-accent-soft-deep: rgba(132, 111, 70, 0.3);
+  --dm-accent-border: rgba(132, 111, 70, 0.48);
+  --dm-accent-border-strong: rgba(132, 111, 70, 0.7);
 
   /* ── Typography Colors ── */
   --dm-text: #f1f5f9;
   --dm-text-bright: #ffffff;
-  --dm-text-secondary: #cbd5e1;
-  --dm-text-body: #a3b8d1;
-  --dm-text-muted: #8aa3c2;
-  --dm-text-subtle: #6e88a8;
+  --dm-text-secondary: #d6d3d1;
+  --dm-text-body: #b8b5b2;
+  --dm-text-muted: #908f8d;
+  --dm-text-subtle: #777573;
 
   /* ── Borders & Dividers ── */
-  --dm-border-subtle: rgba(162, 198, 238, 0.12);
-  --dm-border: rgba(162, 198, 238, 0.19);
-  --dm-border-strong: rgba(162, 198, 238, 0.30);
-  --dm-border-input: rgba(162, 198, 238, 0.26);
+  --dm-border-subtle: rgba(144, 143, 141, 0.12);
+  --dm-border: rgba(144, 143, 141, 0.2);
+  --dm-border-strong: rgba(144, 143, 141, 0.32);
+  --dm-border-input: rgba(144, 143, 141, 0.28);
 
   /* ── Semantic Status Colors (Harmonized for Dark Blue) ── */
   --dm-emerald-bg: rgba(16, 185, 129, 0.18);
@@ -82,20 +82,26 @@ html.dark {
 
   --dm-indigo-bg: rgba(99, 102, 241, 0.22);
   --dm-indigo-text: #c7d2fe;
-  --dm-indigo-border: rgba(129, 140, 248, 0.40);
+  --dm-indigo-border: rgba(129, 140, 248, 0.4);
 
   --dm-slate-bg: rgba(148, 163, 184, 0.18);
   --dm-slate-text: #cbd5e1;
-  --dm-slate-border: rgba(148, 163, 184, 0.30);
+  --dm-slate-border: rgba(148, 163, 184, 0.3);
 
   --dm-orange-bg: rgba(251, 146, 60, 0.18);
   --dm-orange-text: #fdba74;
   --dm-orange-border: rgba(251, 146, 60, 0.38);
 
   /* ── Effects ── */
-  --dm-shadow-card: 0 12px 32px -12px rgba(3, 8, 18, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  --dm-shadow-modal: 0 28px 72px -12px rgba(2, 6, 16, 0.80), inset 0 1px 0 rgba(255, 255, 255, 0.09);
-  --dm-shadow-chrome: 0 6px 28px -6px rgba(4, 10, 22, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --dm-shadow-card:
+    0 12px 32px -12px rgba(3, 8, 18, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --dm-shadow-modal:
+    0 28px 72px -12px rgba(2, 6, 16, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --dm-shadow-chrome:
+    0 6px 28px -6px rgba(4, 10, 22, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 
   background-color: var(--dm-bg-deep);
 }
@@ -118,28 +124,57 @@ html.dark .christmas-glass-backdrop {
 html.dark #auth-screen-container {
   background-color: var(--dm-bg);
   background-image:
-    radial-gradient(ellipse 65% 45% at 15% 0%, rgba(125, 211, 252, 0.14), transparent 70%),
-    radial-gradient(ellipse 55% 40% at 90% 100%, rgba(250, 204, 21, 0.08), transparent 70%),
-    linear-gradient(180deg, var(--dm-bg-deep) 0%, var(--dm-bg) 55%, #0e1c30 100%);
+    radial-gradient(
+      ellipse 65% 45% at 15% 0%,
+      rgba(125, 211, 252, 0.14),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 55% 40% at 90% 100%,
+      rgba(132, 111, 70, 0.12),
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      var(--dm-bg-deep) 0%,
+      var(--dm-bg) 55%,
+      var(--dm-bg-deep) 100%
+    );
 }
 
 html.dark .christmas-glass-glow {
   background:
-    radial-gradient(ellipse 65% 42% at 18% 0%, rgba(125, 211, 252, 0.16), transparent 70%),
-    radial-gradient(ellipse 55% 40% at 88% 8%, rgba(147, 197, 253, 0.11), transparent 68%),
-    radial-gradient(ellipse 50% 35% at 80% 100%, rgba(250, 204, 21, 0.09), transparent 70%),
-    radial-gradient(ellipse 45% 32% at 15% 100%, rgba(186, 230, 253, 0.09), transparent 72%);
+    radial-gradient(
+      ellipse 65% 42% at 18% 0%,
+      rgba(125, 211, 252, 0.16),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 55% 40% at 88% 8%,
+      rgba(147, 197, 253, 0.11),
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 50% 35% at 80% 100%,
+      rgba(132, 111, 70, 0.12),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 45% 32% at 15% 100%,
+      rgba(186, 230, 253, 0.09),
+      transparent 72%
+    );
 }
 
 /* Slim rounded scrollbars across the entire app in dark mode */
 html.dark * {
-  scrollbar-color: rgba(162, 198, 238, 0.32) rgba(15, 30, 52, 0.25);
+  scrollbar-color: rgba(144, 143, 141, 0.32) rgba(15, 28, 45, 0.25);
 }
 html.dark *::-webkit-scrollbar-track {
-  background: rgba(15, 30, 52, 0.28);
+  background: rgba(15, 28, 45, 0.28);
 }
 html.dark *::-webkit-scrollbar-thumb {
-  background-color: rgba(162, 198, 238, 0.30);
+  background-color: rgba(144, 143, 141, 0.3);
 }
 html.dark *::-webkit-scrollbar-thumb:hover {
   background-color: var(--dm-accent);
@@ -156,6 +191,11 @@ html.dark select:focus-visible,
 html.dark textarea:focus-visible,
 html.dark [tabindex]:focus-visible {
   outline-color: var(--dm-accent-hover);
+}
+
+html.dark ::selection {
+  background-color: #362130;
+  color: var(--dm-text-bright);
 }
 
 /* ── Glass Surface Hierarchy ── */
@@ -298,7 +338,7 @@ html.dark thead.bg-stone-50,
 html.dark thead .bg-stone-50,
 html.dark th.bg-stone-50,
 html.dark th.bg-white {
-  background-color: rgba(15, 30, 52, 0.95);
+  background-color: rgba(15, 28, 45, 0.95);
   backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
 }
@@ -340,7 +380,7 @@ html.dark .text-stone-900 {
 }
 
 html.dark .text-stone-800 {
-  color: #e2e8f0;
+  color: #d6d3d1;
 }
 
 html.dark .text-stone-700 {
@@ -360,7 +400,7 @@ html.dark .text-stone-400 {
 }
 
 html.dark .text-stone-300 {
-  color: #537096;
+  color: #777573;
 }
 
 /* Keep AuthBrandPanel text crisp over the photo */
@@ -434,7 +474,7 @@ html.dark .bg-amber-200\/60 {
 
 html.dark .bg-amber-900\/\[0\.06\],
 html.dark .bg-amber-900\/\[0\.09\] {
-  background-color: rgba(250, 204, 21, 0.11);
+  background-color: var(--dm-accent-soft);
 }
 
 html.dark .from-amber-50 {
@@ -462,7 +502,7 @@ html.dark .border-amber-900 {
 
 html.dark .border-amber-800\/20,
 html.dark .border-amber-800\/25 {
-  border-color: rgba(250, 204, 21, 0.24);
+  border-color: rgba(132, 111, 70, 0.24);
 }
 
 html.dark .border-amber-800\/40,
@@ -563,12 +603,16 @@ html.dark textarea {
   color: var(--dm-text);
 }
 
-html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"])::placeholder,
+html.dark
+  input:not([type="checkbox"]):not([type="radio"]):not(
+    [type="range"]
+  )::placeholder,
 html.dark textarea::placeholder {
-  color: #7c97b8;
+  color: var(--dm-text-muted);
 }
 
-html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+html.dark
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
 html.dark select:focus,
 html.dark textarea:focus {
   background-color: var(--dm-input-focus);
@@ -576,7 +620,7 @@ html.dark textarea:focus {
 }
 
 html.dark .ring-white {
-  --tw-ring-color: #112238;
+  --tw-ring-color: #0f1c2d;
 }
 
 /* ── Semantic Status Tints (INCLUDING ALL OPACITY VARIANTS) ── */
