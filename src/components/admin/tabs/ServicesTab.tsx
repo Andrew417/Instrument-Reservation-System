@@ -290,14 +290,14 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
         />
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-stone-300/60">
-          <table className="w-full text-left text-xs border-collapse min-w-[600px]">
+          <table className="w-full text-start text-xs border-collapse min-w-[600px]">
             <thead>
               <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
                 <th className="py-2.5 px-3">{t("admin.services.colName", { defaultValue: "Service Name" })}</th>
                 <th className="py-2.5 px-3">{t("admin.services.colStatus", { defaultValue: "Status" })}</th>
                 <th className="py-2.5 px-3">{t("admin.services.colMembers", { defaultValue: "Assigned Members" })}</th>
                 <th className="py-2.5 px-3">{t("admin.services.colInstruments", { defaultValue: "Instruments" })}</th>
-                <th className="py-2.5 px-3 text-right rtl:text-left">
+                <th className="py-2.5 px-3 text-end">
                   {t("common.actions", { defaultValue: "Actions" })}
                 </th>
               </tr>
@@ -310,7 +310,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                       <button
                         type="button"
                         onClick={() => setSelectedServiceForUsers(srv)}
-                        className="font-bold text-stone-900 hover:text-amber-900 hover:underline text-xs sm:text-sm cursor-pointer flex items-center gap-1.5 group text-left rtl:text-right"
+                        className="font-bold text-stone-900 hover:text-amber-900 hover:underline text-xs sm:text-sm cursor-pointer flex items-center gap-1.5 group text-start"
                         title={t("admin.services.manageUsersTooltip", {
                           defaultValue: "Click to choose users to assign to this service",
                         })}
@@ -368,7 +368,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                     </span>
                   </td>
 
-                  <td className="py-3 px-3 text-right rtl:text-left">
+                  <td className="py-3 px-3 text-end">
                     <div className="inline-flex items-center gap-1.5">
                       <button
                         type="button"

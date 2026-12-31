@@ -305,7 +305,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => openUserProfile(u.id)}
-                        className="font-bold text-stone-900 hover:text-amber-900 text-left text-[13px] cursor-pointer truncate flex items-center gap-1 group min-w-0"
+                        className="font-bold text-stone-900 hover:text-amber-900 text-start text-[13px] cursor-pointer truncate flex items-center gap-1 group min-w-0"
                       >
                         <span className="truncate">{u.name}</span>
                         <ExternalLink className="w-2.5 h-2.5 text-stone-400 group-hover:text-amber-800 transition shrink-0" />
@@ -439,7 +439,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
 
             {/* Desktop table (≥ sm) */}
             <div className="hidden sm:block overflow-x-auto rounded-2xl border border-stone-300/60 mt-3">
-              <table className="w-full text-left text-xs border-collapse">
+              <table className="w-full text-start text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
                     <th className="py-2.5 px-3">
@@ -454,7 +454,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                     <th className="py-2.5 px-3 w-[110px]">
                       {t("admin.approvals.colApprovalStatus")}
                     </th>
-                    <th className="py-2.5 px-3 text-right w-[200px]">
+                    <th className="py-2.5 px-3 text-end w-[200px]">
                       {t("common.actions")}
                     </th>
                   </tr>
@@ -485,7 +485,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                                 e.stopPropagation();
                                 openUserProfile(u.id);
                               }}
-                              className="font-semibold text-stone-900 hover:text-amber-900 hover:underline text-left cursor-pointer transition flex items-center gap-1 group whitespace-nowrap"
+                              className="font-semibold text-stone-900 hover:text-amber-900 hover:underline text-start cursor-pointer transition flex items-center gap-1 group whitespace-nowrap"
                             >
                               <span className="truncate max-w-[200px]">
                                 {u.name}
@@ -559,7 +559,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                           )}
                         </td>
 
-                        <td className="py-3 px-3 text-right">
+                        <td className="py-3 px-3 text-end">
                           <div className="flex items-center justify-end gap-1.5 flex-nowrap">
                             {status === "pending" && (
                               <>

@@ -733,9 +733,9 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                           aria-label={t("admin.instruments.outsideFlatFee", {
                             defaultValue: "Outside Fee",
                           })}
-                          className="w-20 pl-2 pr-7 py-1 bg-white border border-stone-200 rounded-md text-[11px] font-semibold text-stone-900 tabular-nums text-left focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-100 disabled:opacity-60"
+                          className="w-20 ps-2 pe-7 py-1 bg-white border border-stone-200 rounded-md text-[11px] font-semibold text-stone-900 tabular-nums text-start focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-100 disabled:opacity-60"
                         />
-                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-bold text-stone-400 pointer-events-none">
+                        <span className="absolute end-2 top-1/2 -translate-y-1/2 text-[9px] font-bold text-stone-400 pointer-events-none">
                           EGP
                         </span>
                       </div>

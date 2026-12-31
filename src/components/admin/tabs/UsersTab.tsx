@@ -476,7 +476,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
 
           {/* Desktop table (≥ md) */}
           <div className="hidden md:block overflow-x-auto rounded-2xl border border-stone-300/60">
-            <table className="w-full text-left text-xs border-collapse min-w-[680px]">
+            <table className="w-full text-start text-xs border-collapse min-w-[680px]">
             <thead>
               <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
                 <th className="py-2.5 px-2.5 whitespace-nowrap w-[180px]">
@@ -494,7 +494,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                 <th className="py-2.5 px-2.5 whitespace-nowrap min-w-[140px]">
                   {t("admin.users.colServices", { defaultValue: "Services" })}
                 </th>
-                <th className="py-2.5 px-2.5 text-right whitespace-nowrap w-[160px]">
+                <th className="py-2.5 px-2.5 text-end whitespace-nowrap w-[160px]">
                   {t("admin.users.colActions")}
                 </th>
               </tr>
@@ -516,7 +516,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                           e.stopPropagation();
                           openUserProfile(u.id);
                         }}
-                        className="font-semibold text-stone-900 hover:text-amber-900 hover:underline text-left cursor-pointer transition flex items-center gap-1.5 group whitespace-nowrap"
+                        className="font-semibold text-stone-900 hover:text-amber-900 hover:underline text-start cursor-pointer transition flex items-center gap-1.5 group whitespace-nowrap"
                         title={
                           t("admin.userDetail.viewProfile") ||
                           "View Member Profile"
@@ -648,7 +648,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                     </td>
 
                     {/* Actions */}
-                    <td className="py-3 px-2.5 text-right">
+                    <td className="py-3 px-2.5 text-end">
                       <div className="flex items-center justify-end gap-1.5 flex-nowrap">
                         {(u.approval_status === "pending" ||
                           u.approvalStatus === "pending") && (

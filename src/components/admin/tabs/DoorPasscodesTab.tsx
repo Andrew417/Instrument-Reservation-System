@@ -449,7 +449,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                   value={selectedLength}
                   onChange={(e) => setSelectedLength(Number(e.target.value))}
                   disabled={submitting || allSlotsUsed}
-                  className="appearance-none h-8 sm:h-9 px-3 pr-8 rtl:pr-3 rtl:pl-8 text-xs font-medium bg-stone-50 border border-stone-200 rounded-xl text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-600/20 focus:border-amber-600 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="appearance-none h-8 sm:h-9 ps-3 pe-8 text-xs font-medium bg-stone-50 border border-stone-200 rounded-xl text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-600/20 focus:border-amber-600 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {LENGTH_OPTIONS.map((len) => (
                     <option key={len} value={len}>
@@ -457,7 +457,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                     </option>
                   ))}
                 </select>
-                <ChevronRight className="w-3 h-3 text-stone-500 pointer-events-none absolute top-1/2 -translate-y-1/2 right-2.5 rtl:right-auto rtl:left-2.5 rotate-90 rtl:-rotate-90" />
+                <ChevronRight className="w-3 h-3 text-stone-500 pointer-events-none absolute top-1/2 -translate-y-1/2 end-2.5 rotate-90 rtl:-rotate-90" />
               </div>
 
               <button
@@ -491,11 +491,10 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
               }}
               className="flex items-center gap-2 sm:gap-2.5 w-full sm:flex-1 sm:max-w-sm min-w-0"
             >
-              <div className="relative flex-1 min-w-0">
+              <div dir="ltr" className="relative flex-1 min-w-0">
                 <input
                   id="input-custom-door-passcode"
                   type="text"
-                  dir="ltr"
                   inputMode="numeric"
                   autoComplete="off"
                   maxLength={12}
@@ -510,12 +509,11 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                     setCustomCode(digitsOnly);
                     if (error) setError(null);
                   }}
-                  className="w-full min-w-0 font-mono tracking-wider [unicode-bidi:isolate] px-3 pr-11 py-1.5 text-xs sm:text-[13px] font-medium bg-stone-50 border border-stone-300 rounded-xl text-stone-900 placeholder:font-sans placeholder:tracking-normal placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full min-w-0 font-mono tracking-wider [unicode-bidi:isolate] ps-3 pe-11 py-1.5 text-xs sm:text-[13px] font-medium bg-stone-50 border border-stone-300 rounded-xl text-stone-900 placeholder:font-sans placeholder:tracking-normal placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-600/20 focus:border-amber-600 transition disabled:opacity-60 disabled:cursor-not-allowed"
                 />
                 {customCode.length > 0 && (
                   <span
-                    dir="ltr"
-                    className={`absolute top-1/2 -translate-y-1/2 right-2 text-[10px] font-bold px-1.5 py-0.5 rounded-full pointer-events-none ${
+                    className={`absolute top-1/2 -translate-y-1/2 end-2 text-[10px] font-bold px-1.5 py-0.5 rounded-full pointer-events-none ${
                       customLengthValid
                         ? "bg-emerald-50 text-emerald-700"
                         : "bg-stone-200/80 text-stone-500"
@@ -731,7 +729,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                           e.currentTarget.blur();
                         }
                       }}
-                      className="w-full min-w-0 px-2.5 sm:px-3 py-1.5 pr-7 rtl:pr-2.5 rtl:pl-7 text-xs sm:text-[13px] font-medium bg-stone-50 border border-stone-300 rounded-xl text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition"
+                      className="w-full min-w-0 ps-2.5 sm:ps-3 pe-7 py-1.5 text-xs sm:text-[13px] font-medium bg-stone-50 border border-stone-300 rounded-xl text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition"
                     />
                     {status && (
                       <span
@@ -741,7 +739,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                             ? t("admin.doorPasscodes.savingLabel")
                             : t("admin.doorPasscodes.savedLabel")
                         }
-                        className="absolute top-1/2 -translate-y-1/2 right-2 rtl:right-auto rtl:left-2 pointer-events-none flex items-center"
+                        className="absolute top-1/2 -translate-y-1/2 end-2 pointer-events-none flex items-center"
                       >
                         {status === "saving" ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin text-stone-400" />
@@ -794,7 +792,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                 {/* Linked Reservations Strip */}
                 <div
                   data-linked-reservations-slot={item.slotNumber}
-                  className="pl-9 rtl:pl-0 rtl:pr-9 sm:pl-11 sm:rtl:pr-11 flex flex-wrap items-center gap-1.5 min-w-0"
+                  className="ps-9 sm:ps-11 flex flex-wrap items-center gap-1.5 min-w-0"
                 >
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold text-stone-400 shrink-0">
                     <Calendar className="w-3 h-3 shrink-0" aria-hidden="true" />
