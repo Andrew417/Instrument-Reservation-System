@@ -1798,7 +1798,7 @@ const AppRoot: React.FC = () => {
           <img
             src="/logo.png"
             alt="St. Mark Musicians"
-            className="mb-6 h-28 w-28 rounded-3xl border border-white/20 bg-white object-contain p-1.5 shadow-2xl"
+            className="mb-6 h-28 w-28 rounded-3xl bg-white object-contain p-1.5 shadow-2xl"
           />
           <p className="text-lg font-medium text-stone-200">Welcome to</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
