@@ -1143,7 +1143,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                         isHourStart
                           ? "bg-stone-900/[0.025] border-t border-stone-200/80"
                           : "bg-transparent border-t border-stone-100"
-                      } ${isCurrentSlot ? "border-t-2 border-amber-700" : ""} first:border-t-0`}
+                      } ${isCurrentSlot ? "calendar-now-row" : ""} first:border-t-0`}
                     >
                       {/* Sticky Time Label Column */}
                       <td
@@ -1157,12 +1157,19 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                             : "text-stone-700 bg-stone-100/65 font-medium"
                         }`}
                       >
+                        {isCurrentSlot && (
+                          <span
+                            aria-hidden="true"
+                            className={`calendar-now-dot pointer-events-none absolute top-0 h-2 w-2 rounded-full -translate-y-[3px] z-20 ${
+                              isAr
+                                ? "left-0 -translate-x-1/2"
+                                : "right-0 translate-x-1/2"
+                            }`}
+                          />
+                        )}
                         <div className="flex flex-col items-center gap-0.5">
-                          <span>
-                            {formatHhmmTo12Hour(slotHhmm, isAr ? "ar" : "en")}
-                          </span>
                           {isCurrentSlot && (
-                            <span className="rounded-md bg-stone-900 px-1.5 py-0.5 text-[9px] font-bold leading-none text-white whitespace-nowrap">
+                            <span className="calendar-now-badge rounded-md px-1.5 py-0.5 text-[9px] font-bold leading-none whitespace-nowrap shadow-2xs">
                               {t("common.now")}{" "}
                               {formatHhmmTo12Hour(
                                 currentTimeHhmm,
@@ -1170,6 +1177,15 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                               )}
                             </span>
                           )}
+                          <span
+                            className={
+                              isCurrentSlot
+                                ? "calendar-now-time-label"
+                                : undefined
+                            }
+                          >
+                            {formatHhmmTo12Hour(slotHhmm, isAr ? "ar" : "en")}
+                          </span>
                         </div>
                       </td>
 
