@@ -268,10 +268,10 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
   const renderOwner = (r: any, onSelectionClick: () => void) => {
     if (isReservationAdminBooked(r)) {
       return (
-        <div className="text-xs font-bold text-amber-800 py-0.5 inline-flex items-center gap-1">
+        <span className="text-[11px] font-bold text-amber-800 inline-flex items-center gap-1 min-w-0 max-w-full">
           <Shield className="w-3 h-3 text-amber-700 shrink-0" />
-          <span>{getAdminDisplayName(r)}</span>
-        </div>
+          <span className="truncate">{getAdminDisplayName(r)}</span>
+        </span>
       );
     }
     if (r.user_id) {
@@ -286,36 +286,36 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
             }
             openUserProfile(r.user_id);
           }}
-          className={`text-xs font-medium flex items-center gap-1 group py-0.5 ${
+          className={`text-[11px] font-medium inline-flex items-center gap-0.5 group min-w-0 max-w-full leading-tight ${
             isSelectionMode
               ? "text-stone-600 cursor-pointer"
               : "text-stone-600 hover:text-amber-900 hover:underline cursor-pointer"
           }`}
         >
-          <span className="font-semibold text-stone-700">
+          <span className="font-semibold text-stone-700 truncate">
             {r.user_name || "Member"}
           </span>
           {!isSelectionMode && (
-            <ExternalLink className="w-3 h-3 text-stone-400 group-hover:text-amber-800 transition" />
+            <ExternalLink className="w-2.5 h-2.5 text-stone-400 group-hover:text-amber-800 transition shrink-0" />
           )}
         </button>
       );
     }
     return (
-      <div className="text-xs font-semibold text-stone-700 py-0.5">
+      <span className="text-[11px] font-semibold text-stone-700 truncate">
         {r.user_name || "Member"}
-      </div>
+      </span>
     );
   };
 
   const renderTypeBadge = (r: any) => (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold whitespace-nowrap ${getReservationTypeColor(
+      className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap leading-none ${getReservationTypeColor(
         r.reservation_type || "in_church",
       )}`}
     >
       {r.reservation_type === "outside_church" && (
-        <DollarSign className="w-3 h-3 shrink-0" />
+        <DollarSign className="w-2.5 h-2.5 shrink-0" />
       )}
       {r.reservation_type === "outside_church"
         ? t("admin.review.outsideBadge")
@@ -325,27 +325,33 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
 
   const renderLocationBadge = (r: any) =>
     r.service_location && (
-      <>
-        <span className="text-stone-300">•</span>
-        <span className="inline-flex items-center gap-1 font-semibold text-amber-950 bg-amber-50/90 border border-amber-200/80 px-2 py-0.5 rounded-lg text-[11px] truncate max-w-[200px]">
-          <Church className="w-3 h-3 text-amber-800 shrink-0" />
-          <span className="truncate">{r.service_location}</span>
-        </span>
-      </>
+      <span className="inline-flex items-center gap-1 font-medium text-amber-900 text-[11px] min-w-0 max-w-[180px]">
+        <Church className="w-3 h-3 text-amber-700 shrink-0" />
+        <span className="truncate">{r.service_location}</span>
+      </span>
     );
 
   const renderMusician = (r: any) =>
     r.musician_name && (
-      <>
-        <span className="text-stone-300">•</span>
-        <span className="truncate text-stone-700">
-          <span className="text-stone-400 text-[10px] me-1">
-            {t("admin.review.colMusicianName")}:
-          </span>
-          <span className="font-medium">{r.musician_name}</span>
+      <span className="inline-flex items-center gap-1 text-[11px] text-stone-600 min-w-0 max-w-[180px]">
+        <span className="text-stone-400 text-[10px] shrink-0">
+          {t("admin.review.colMusicianName")}:
         </span>
-      </>
+        <span className="font-medium text-stone-700 truncate">
+          {r.musician_name}
+        </span>
+      </span>
     );
+
+  const getStatusStripeClass = (status: string, isSelected: boolean) => {
+    if (isSelected) return "border-s-amber-500";
+    if (status === "pending") return "border-s-amber-500";
+    if (status === "approved" || status === "ongoing")
+      return "border-s-emerald-600";
+    if (status === "rejected" || status === "cancelled")
+      return "border-s-rose-400";
+    return "border-s-stone-300";
+  };
 
   const renderDetailsButton = (id: string, title: string) =>
     !isSelectionMode &&
@@ -356,10 +362,10 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
           e.stopPropagation();
           onOpenReservationDetail(id, "details");
         }}
-        className="flex-1 sm:flex-initial sm:ms-auto min-w-0 min-h-[36px] sm:min-h-[34px] px-2.5 sm:px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white transition-all duration-150 cursor-pointer text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs hover:shadow touch-manipulation active:scale-[0.98] whitespace-nowrap"
+        className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white transition-all duration-150 cursor-pointer text-[11px] font-bold flex items-center justify-center gap-1 shadow-2xs touch-manipulation active:scale-[0.98] whitespace-nowrap"
         title={title}
       >
-        <FileText className="w-3.5 h-3.5 shrink-0" />
+        <FileText className="w-3 h-3 shrink-0" />
         <span className="truncate">{t("admin.review.detailsChatBtn")}</span>
       </button>
     );
@@ -405,14 +411,15 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
     return (
       <div
         key={`series-${seriesId}`}
-        className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
-          isSelectionMode ? "cursor-pointer" : ""
-        } ${
+        className={`rounded-xl border border-s-[3px] transition-all duration-150 overflow-hidden ${getStatusStripeClass(
+          activeStatus,
+          allOccsSelected,
+        )} ${isSelectionMode ? "cursor-pointer" : ""} ${
           allOccsSelected
-            ? "border-amber-500 bg-amber-50/50 ring-2 ring-amber-400/40 shadow-sm"
+            ? "border-amber-400 bg-amber-50/50 ring-1 ring-amber-400/40 shadow-2xs"
             : hasPending
-              ? "border-amber-300/80 bg-amber-50/35 hover:border-amber-400 hover:shadow-xs"
-              : "border-stone-300/60 bg-stone-900/[0.025] hover:bg-white/55 hover:border-stone-300 hover:shadow-xs"
+              ? "border-amber-200/90 bg-amber-50/25 hover:border-amber-300"
+              : "border-stone-200/90 bg-stone-50/40 hover:bg-stone-50/80 hover:border-stone-300"
         }`}
         onClick={
           isSelectionMode
@@ -420,36 +427,57 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
             : undefined
         }
       >
-        <div className="p-3.5 sm:p-4 flex items-start gap-3">
-          {isSelectionMode && (
-            <span
-              onClick={(e) => e.stopPropagation()}
-              className="mt-0.5 -ml-1 p-2 flex items-center justify-center shrink-0"
-            >
-              <input
-                id={`select-series-${seriesId}`}
-                type="checkbox"
-                aria-label={`Select recurring series for ${primary.instrument_name || "Instrument"}`}
-                checked={allOccsSelected}
-                ref={(el) => {
-                  if (el)
-                    el.indeterminate = someOccsSelected && !allOccsSelected;
-                }}
-                onChange={() => handleToggleSelectSeries(occurrences)}
-                className="w-5 h-5 sm:w-4 sm:h-4 rounded text-amber-800 border-stone-300 focus:ring-amber-700/20 cursor-pointer"
-              />
-            </span>
-          )}
+        <div className="px-2.5 py-2 sm:px-3 sm:py-2 flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-3">
+          {/* Left: Checkbox + compact 2-line info */}
+          <div className="flex items-start md:items-center gap-2 min-w-0 flex-1">
+            {isSelectionMode && (
+              <span
+                onClick={(e) => e.stopPropagation()}
+                className="p-1 flex items-center justify-center shrink-0"
+              >
+                <input
+                  id={`select-series-${seriesId}`}
+                  type="checkbox"
+                  aria-label={`Select recurring series for ${primary.instrument_name || "Instrument"}`}
+                  checked={allOccsSelected}
+                  ref={(el) => {
+                    if (el)
+                      el.indeterminate = someOccsSelected && !allOccsSelected;
+                  }}
+                  onChange={() => handleToggleSelectSeries(occurrences)}
+                  className="w-4 h-4 rounded text-amber-800 border-stone-300 focus:ring-amber-700/20 cursor-pointer"
+                />
+              </span>
+            )}
 
-          <div className="min-w-0 flex-1 space-y-2.5">
-            <div className="flex items-start justify-between gap-2.5 min-w-0">
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-bold text-stone-900 text-sm sm:text-base leading-snug truncate">
+            <div className="min-w-0 flex-1 space-y-1">
+              {/* Row 1: Title · Owner · Status & type chips */}
+              <div className="flex items-start md:items-center justify-between md:justify-start gap-x-2 gap-y-1 flex-wrap min-w-0">
+                <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap min-w-0 flex-1 md:flex-initial">
+                  <h3 className="font-bold text-stone-900 text-[13px] leading-tight truncate max-w-full">
                     {primary.service_name || "Recurring Series"}
                   </h3>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-900 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200 shrink-0">
-                    <Repeat className="w-3 h-3 text-amber-700 shrink-0" />
+                  <span className="text-stone-300 hidden sm:inline">·</span>
+                  {renderOwner(primary, () =>
+                    handleToggleSelectSeries(occurrences),
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1 flex-wrap shrink-0">
+                  <span
+                    className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide whitespace-nowrap leading-none ${
+                      hasPending
+                        ? "bg-amber-100 text-amber-900 border border-amber-300"
+                        : getStatusColor(activeStatus)
+                    }`}
+                  >
+                    {hasPending
+                      ? `${translateStatus("pending")} (${pendingCount}/${totalCount})`
+                      : translateStatus(activeStatus)}
+                  </span>
+                  {renderTypeBadge(primary)}
+                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-900 bg-amber-50 px-1.5 py-0.5 rounded-md border border-amber-200 whitespace-nowrap leading-none">
+                    <Repeat className="w-2.5 h-2.5 text-amber-700 shrink-0" />
                     <span>
                       {t("admin.review.datesCount", {
                         count: occurrences.length,
@@ -457,166 +485,157 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                       })}
                     </span>
                   </span>
+                  {primary.series_pattern_type && (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-200 text-[10px] font-bold capitalize leading-none">
+                      {primary.series_pattern_type}
+                    </span>
+                  )}
                   {primary.is_type_request && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-purple-900 bg-purple-50 px-2 py-0.5 rounded-lg border border-purple-200 shrink-0">
-                      <Sparkles className="w-3 h-3 text-purple-700 shrink-0" />
+                    <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-purple-900 bg-purple-50 px-1.5 py-0.5 rounded-md border border-purple-200 whitespace-nowrap leading-none">
+                      <Sparkles className="w-2.5 h-2.5 text-purple-700 shrink-0" />
                       <span>{isAr ? "طلب حسب النوع" : "Type request"}</span>
                     </span>
                   )}
                 </div>
-                {renderOwner(primary, () =>
-                  handleToggleSelectSeries(occurrences),
-                )}
               </div>
 
-              <div className="shrink-0 flex items-center gap-1.5 flex-wrap justify-end">
-                <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap shadow-2xs ${
-                    hasPending
-                      ? "bg-amber-100 text-amber-900 border border-amber-300"
-                      : getStatusColor(
-                          (item as any).activeStatus || primary.status,
-                        )
-                  }`}
-                >
-                  {hasPending
-                    ? `${translateStatus("pending")} (${pendingCount}/${totalCount})`
-                    : translateStatus(
-                        (item as any).activeStatus || primary.status,
-                      )}
+              {/* Row 2: Instrument · Date/Time · Location · Musician */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-stone-600 leading-snug">
+                <span className="font-semibold text-stone-800 inline-flex items-center gap-1 min-w-0 max-w-full">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-700 shrink-0" />
+                  <span className="truncate">
+                    {primary.instrument_name ||
+                      (isAr
+                        ? `نوع الآلة: ${primary.requested_type || "غير محدد"}`
+                        : `Type: ${primary.requested_type || "Any"}`)}
+                  </span>
                 </span>
-                {renderTypeBadge(primary)}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-stone-600 bg-stone-50/70 rounded-xl px-2.5 py-1.5 border border-stone-100">
-              <span className="font-bold text-stone-900 flex items-center gap-1.5 truncate">
-                <span className="w-2 h-2 rounded-full bg-amber-700 shrink-0"></span>
-                <span>
-                  {primary.instrument_name ||
-                    (isAr
-                      ? `نوع الآلة: ${primary.requested_type || "غير محدد"}`
-                      : `Type: ${primary.requested_type || "Any"}`)}
+                <span className="text-stone-300">•</span>
+                <span className="inline-flex items-center gap-1 font-medium text-stone-700 whitespace-nowrap tabular-nums">
+                  <CalendarDays className="w-3 h-3 text-stone-400 shrink-0" />
+                  <span>{dateSpanText}</span>
+                  <span className="text-stone-500 font-normal">
+                    ({timeFormatted})
+                  </span>
                 </span>
-              </span>
-              {renderMusician(primary)}
-              <span className="text-stone-300">•</span>
-              <span className="whitespace-nowrap font-medium text-stone-700 flex items-center gap-1">
-                <CalendarDays className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                <span>{dateSpanText}</span>
-                <span className="text-stone-500 font-normal">
-                  ({timeFormatted})
-                </span>
-              </span>
-              {renderLocationBadge(primary)}
-            </div>
-
-            {primary.series_pattern_type && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-100 text-stone-700 border border-stone-200 text-[10px] font-bold capitalize">
-                  {primary.series_pattern_type}
-                </span>
-              </div>
-            )}
-
-            {!isSelectionMode && (
-              <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 pt-0.5 w-full">
-                {hasPending && (
+                {primary.service_location && (
                   <>
-                    {primary.is_type_request && !primary.instrument_id ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openAssignModal &&
-                          openAssignModal(primary, true, false)
-                        }
-                        className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 active:bg-purple-900 text-white text-[11px] sm:text-xs font-bold transition-all duration-150 cursor-pointer shadow-xs hover:shadow flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
-                        title="Assign instrument to this recurring series"
-                      >
-                        <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.2]" />
-                        <span className="truncate">
-                          {isAr ? "تخصيص آلة" : "Assign Gear"}
-                        </span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleApproveSeries(seriesId)}
-                        className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-[11px] sm:text-xs font-bold transition-all duration-150 cursor-pointer shadow-xs hover:shadow flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
-                        title="Approve all future pending occurrences in this recurring series"
-                      >
-                        <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.5]" />
-                        <span className="truncate">
-                          {t("admin.review.approveSeriesBtn", {
-                            defaultValue: "Approve All",
-                          })}
-                        </span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        openRejectModal(primary, true, occurrences.length)
-                      }
-                      className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-white hover:bg-red-50 active:bg-red-100 text-red-700 border border-stone-300 hover:border-red-300 text-[11px] sm:text-xs font-bold transition-all duration-150 cursor-pointer shadow-2xs hover:shadow-sm flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
-                      title="Reject all occurrences in this recurring series"
-                    >
-                      <X className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.5]" />
-                      <span className="truncate">
-                        {t("admin.review.rejectSeriesBtn", {
-                          defaultValue: "Reject All",
-                        })}
-                      </span>
-                    </button>
+                    <span className="text-stone-300">•</span>
+                    {renderLocationBadge(primary)}
                   </>
                 )}
-                {renderDetailsButton(
-                  primary.id,
-                  "View details and conversation for this series",
+                {primary.musician_name && (
+                  <>
+                    <span className="text-stone-300">•</span>
+                    {renderMusician(primary)}
+                  </>
                 )}
               </div>
+            </div>
+          </div>
+
+          {/* Right: Compact inline action strip + occurrences toggle */}
+          <div className="flex items-center gap-1.5 shrink-0 pt-1.5 md:pt-0 border-t border-stone-200/60 md:border-t-0">
+            {!isSelectionMode && hasPending && (
+              <>
+                {primary.is_type_request && !primary.instrument_id ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openAssignModal && openAssignModal(primary, true, false)
+                    }
+                    className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-purple-700 hover:bg-purple-800 active:bg-purple-900 text-white text-[11px] font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
+                    title="Assign instrument to this recurring series"
+                  >
+                    <Sparkles className="w-3 h-3 shrink-0" />
+                    <span className="truncate">
+                      {isAr ? "تخصيص آلة" : "Assign Gear"}
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleApproveSeries(seriesId)}
+                    className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-[11px] font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
+                    title="Approve all future pending occurrences in this recurring series"
+                  >
+                    <Check className="w-3 h-3 shrink-0 stroke-[2.5]" />
+                    <span className="truncate">
+                      {t("admin.review.approveSeriesBtn", {
+                        defaultValue: "Approve All",
+                      })}
+                    </span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    openRejectModal(primary, true, occurrences.length)
+                  }
+                  className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-white hover:bg-red-50 active:bg-red-100 text-red-700 border border-stone-300 hover:border-red-300 text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
+                  title="Reject all occurrences in this recurring series"
+                >
+                  <X className="w-3 h-3 shrink-0 stroke-[2.5]" />
+                  <span className="truncate">
+                    {t("admin.review.rejectSeriesBtn", {
+                      defaultValue: "Reject All",
+                    })}
+                  </span>
+                </button>
+              </>
             )}
+
+            {renderDetailsButton(
+              primary.id,
+              "View details and conversation for this series",
+            )}
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleSeriesExpanded(seriesId);
+              }}
+              className={`h-8 md:h-7 px-2 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer shrink-0 whitespace-nowrap ${
+                isExpanded
+                  ? "bg-amber-100 border-amber-300 text-amber-900"
+                  : "bg-stone-100 hover:bg-stone-200 border-stone-200 text-stone-700"
+              }`}
+              title={
+                isExpanded
+                  ? t("admin.review.hideOccurrences", {
+                      defaultValue: "Hide occurrences",
+                    })
+                  : t("admin.review.showOccurrences", {
+                      defaultValue: `Show occurrences (${occurrences.length})`,
+                      count: occurrences.length,
+                    })
+              }
+              aria-expanded={isExpanded}
+            >
+              <span className="tabular-nums">{occurrences.length}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  isExpanded ? "rotate-180" : ""
+                }`}
+              />
+            </button>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => toggleSeriesExpanded(seriesId)}
-          className="w-full px-3.5 sm:px-4 py-2 bg-stone-50 hover:bg-stone-100 active:bg-stone-200/70 border-t border-stone-200/80 text-xs font-bold text-stone-700 flex items-center justify-between transition cursor-pointer"
-        >
-          <span className="flex items-center gap-2">
-            <CalendarDays className="w-3.5 h-3.5 text-stone-500 shrink-0" />
-            <span>
-              {isExpanded
-                ? t("admin.review.hideOccurrences", {
-                    defaultValue: "Hide occurrences",
-                  })
-                : t("admin.review.showOccurrences", {
-                    defaultValue: `Show occurrences (${occurrences.length})`,
-                    count: occurrences.length,
-                  })}
-            </span>
-          </span>
-          <ChevronDown
-            className={`w-4 h-4 text-stone-500 transition-transform duration-200 ${
-              isExpanded ? "rotate-180" : ""
-            }`}
-          />
-        </button>
-
         {isExpanded && (
-          <div className="border-t border-stone-200/70 bg-stone-50/40 divide-y divide-stone-200/60">
+          <div className="border-t border-stone-200/70 bg-stone-50/50 divide-y divide-stone-200/50">
             {occurrences.map((occ, idx) => {
               const isOccPending = occ.status === "pending";
               const isOccSelected = selectedReservationIds.includes(occ.id);
               return (
                 <div
                   key={occ.id}
-                  className={`p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 transition ${
-                    isOccSelected ? "bg-amber-100/40" : "hover:bg-stone-100/50"
+                  className={`px-2.5 py-1.5 sm:px-3 flex flex-wrap items-center justify-between gap-2 transition ${
+                    isOccSelected ? "bg-amber-100/40" : "hover:bg-stone-100/60"
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     {isSelectionMode && (
                       <input
                         id={`select-occ-${occ.id}`}
@@ -624,28 +643,28 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                         aria-label={`Select occurrence ${idx + 1}`}
                         checked={isOccSelected}
                         onChange={() => handleToggleSelectReservation(occ.id)}
-                        className="w-4 h-4 rounded text-amber-800 border-stone-300 focus:ring-amber-700/20 cursor-pointer shrink-0"
+                        className="w-3.5 h-3.5 rounded text-amber-800 border-stone-300 focus:ring-amber-700/20 cursor-pointer shrink-0"
                       />
                     )}
-                    <span className="shrink-0 w-6 h-6 rounded-md bg-stone-200/80 text-stone-700 text-[11px] font-bold flex items-center justify-center">
-                      #{idx + 1}
+                    <span className="shrink-0 w-5 h-5 rounded bg-stone-200/80 text-stone-700 text-[10px] font-bold flex items-center justify-center tabular-nums">
+                      {idx + 1}
                     </span>
-                    <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="text-xs font-semibold text-stone-900 whitespace-nowrap">
+                    <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span className="text-[11px] font-semibold text-stone-900 whitespace-nowrap tabular-nums">
                         {formatCompactOccurrenceDate(
                           occ.start_time,
                           occ.end_time,
                         )}
                       </span>
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase whitespace-nowrap ${getStatusColor(
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase whitespace-nowrap leading-none ${getStatusColor(
                           occ.status,
                         )}`}
                       >
                         {translateStatus(occ.status)}
                       </span>
                       {occ.is_no_show && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200 leading-none">
                           <AlertTriangle className="w-2.5 h-2.5 text-rose-600 shrink-0" />
                           <span>{t("common.noShow")}</span>
                         </span>
@@ -654,7 +673,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                   </div>
 
                   {!isSelectionMode && isOccPending && (
-                    <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                    <div className="flex items-center gap-1 shrink-0 ms-auto">
                       <button
                         type="button"
                         onClick={() =>
@@ -662,17 +681,17 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                             ? openAssignModal?.(occ, false, false)
                             : handleApprove(occ.id)
                         }
-                        className="min-h-[28px] px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-[11px] font-bold transition flex items-center gap-1 shadow-2xs cursor-pointer"
+                        className="h-6 px-2 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold transition flex items-center gap-1 cursor-pointer"
                         title={t("admin.review.approveDateOnly", {
                           defaultValue: "Approve this date only",
                         })}
                       >
-                        <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                        <Check className="w-3 h-3 stroke-[2.5]" />
                         <span>
                           {occ.is_type_request && !occ.instrument_id
                             ? isAr
                               ? "تخصيص آلة"
-                              : "Assign Instrument"
+                              : "Assign"
                             : t("admin.review.approveOccurrenceBtn", {
                                 defaultValue: "Approve",
                               })}
@@ -681,12 +700,12 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                       <button
                         type="button"
                         onClick={() => openRejectModal(occ, false)}
-                        className="min-h-[28px] px-2.5 py-1 rounded-lg bg-white hover:bg-red-50 text-red-700 border border-stone-300 hover:border-red-300 text-[11px] font-bold transition flex items-center gap-1 shadow-2xs cursor-pointer"
+                        className="h-6 px-2 rounded-md bg-white hover:bg-red-50 text-red-700 border border-stone-300 hover:border-red-300 text-[10px] font-bold transition flex items-center gap-1 cursor-pointer"
                         title={t("admin.review.rejectDateOnly", {
                           defaultValue: "Reject this date only",
                         })}
                       >
-                        <X className="w-3.5 h-3.5 stroke-[2.5]" />
+                        <X className="w-3 h-3 stroke-[2.5]" />
                         <span>
                           {t("admin.review.rejectOccurrenceBtn", {
                             defaultValue: "Reject",
@@ -710,6 +729,18 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
     const showNoShowActions =
       r.status === "completed" &&
       (r.is_no_show || isNoShowWindowOpen(r, noShowWindowNow));
+    const isFullDayRow =
+      r.is_full_day || (r.start_hhmm === "09:00" && r.end_hhmm === "22:00");
+    let limits: string[] = [];
+    try {
+      limits = Array.isArray(r.exceeded_limits)
+        ? r.exceeded_limits
+        : typeof r.exceeded_limits === "string"
+          ? JSON.parse(r.exceeded_limits)
+          : [];
+    } catch {
+      // ignore
+    }
 
     return (
       <div
@@ -719,231 +750,220 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
             ? () => handleToggleSelectReservation(r.id)
             : undefined
         }
-        className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
-          isSelectionMode ? "cursor-pointer" : ""
-        } ${
+        className={`rounded-xl border border-s-[3px] transition-all duration-150 overflow-hidden ${getStatusStripeClass(
+          r.status,
+          isSelected,
+        )} ${isSelectionMode ? "cursor-pointer" : ""} ${
           isSelected
-            ? "border-amber-500 bg-amber-50/50 ring-2 ring-amber-400/40 shadow-sm"
+            ? "border-amber-400 bg-amber-50/50 ring-1 ring-amber-400/40 shadow-2xs"
             : isPending
-              ? "border-amber-300/80 bg-amber-50/35 hover:border-amber-400 hover:shadow-xs"
-              : "border-stone-300/60 bg-stone-900/[0.025] hover:bg-white/55 hover:border-stone-300 hover:shadow-xs"
+              ? "border-amber-200/90 bg-amber-50/25 hover:border-amber-300"
+              : "border-stone-200/90 bg-stone-50/40 hover:bg-stone-50/80 hover:border-stone-300"
         }`}
       >
-        <div className="p-3.5 sm:p-4 flex items-start gap-3">
-          {isSelectionMode && (
-            <span
-              onClick={(e) => e.stopPropagation()}
-              className="mt-0.5 -ml-1 p-2 flex items-center justify-center shrink-0"
-            >
-              <input
-                id={`select-reservation-${r.id}`}
-                type="checkbox"
-                aria-label={`Select reservation for ${r.instrument_name || "Instrument"}`}
-                checked={isSelected}
-                onChange={() => handleToggleSelectReservation(r.id)}
-                className="w-5 h-5 sm:w-4 sm:h-4 rounded text-amber-800 border-stone-300 focus:ring-amber-700/20 cursor-pointer"
-              />
-            </span>
-          )}
+        <div className="px-2.5 py-2 sm:px-3 sm:py-2 flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-3">
+          {/* Left: Checkbox + compact 2-line info */}
+          <div className="flex items-start md:items-center gap-2 min-w-0 flex-1">
+            {isSelectionMode && (
+              <span
+                onClick={(e) => e.stopPropagation()}
+                className="p-1 flex items-center justify-center shrink-0"
+              >
+                <input
+                  id={`select-reservation-${r.id}`}
+                  type="checkbox"
+                  aria-label={`Select reservation for ${r.instrument_name || "Instrument"}`}
+                  checked={isSelected}
+                  onChange={() => handleToggleSelectReservation(r.id)}
+                  className="w-4 h-4 rounded text-amber-800 border-stone-300 focus:ring-amber-700/20 cursor-pointer"
+                />
+              </span>
+            )}
 
-          <div className="min-w-0 flex-1 space-y-2.5">
-            <div className="flex items-start justify-between gap-2.5 min-w-0">
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-bold text-stone-900 text-sm sm:text-base leading-snug truncate">
+            <div className="min-w-0 flex-1 space-y-1">
+              {/* Row 1: Service title · Owner · Status & chips */}
+              <div className="flex items-start md:items-center justify-between md:justify-start gap-x-2 gap-y-1 flex-wrap min-w-0">
+                <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap min-w-0 flex-1 md:flex-initial">
+                  <h3 className="font-bold text-stone-900 text-[13px] leading-tight truncate max-w-full">
                     {r.service_name || "Reservation"}
                   </h3>
+                  <span className="text-stone-300 hidden sm:inline">·</span>
+                  {renderOwner(r, () => handleToggleSelectReservation(r.id))}
+                </div>
+
+                <div className="flex items-center gap-1 flex-wrap shrink-0">
+                  <span
+                    className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide whitespace-nowrap leading-none ${getStatusColor(
+                      r.status,
+                    )}`}
+                  >
+                    {translateStatus(r.status)}
+                  </span>
+                  {renderTypeBadge(r)}
                   {r.is_type_request && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-900 border border-purple-200 shrink-0">
-                      <Sparkles className="w-2.5 h-2.5 text-purple-700" />
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-900 border border-purple-200 whitespace-nowrap leading-none">
+                      <Sparkles className="w-2.5 h-2.5 text-purple-700 shrink-0" />
                       <span>{isAr ? "طلب حسب النوع" : "Type request"}</span>
                     </span>
                   )}
-                </div>
-                {renderOwner(r, () => handleToggleSelectReservation(r.id))}
-              </div>
-
-              <div className="shrink-0 flex items-center gap-1.5 flex-wrap justify-end">
-                <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap shadow-2xs ${getStatusColor(
-                    r.status,
-                  )}`}
-                >
-                  {translateStatus(r.status)}
-                </span>
-                {renderTypeBadge(r)}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-stone-600 bg-stone-50/70 rounded-xl px-2.5 py-1.5 border border-stone-100">
-              <span className="font-bold text-stone-900 flex items-center gap-1.5 truncate">
-                <span className="w-2 h-2 rounded-full bg-amber-700 shrink-0"></span>
-                <span>
-                  {r.instrument_name ||
-                    (isAr
-                      ? `في انتظار تخصيص (${r.requested_type || "آلة"})`
-                      : `Awaiting assignment (${r.requested_type || "Instrument"})`)}
-                </span>
-              </span>
-              {renderMusician(r)}
-              <span className="text-stone-300">•</span>
-              <span className="whitespace-nowrap font-medium text-stone-700 flex items-center gap-1">
-                <CalendarDays className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                <span>
-                  {new Date(r.start_time).toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                  })}
-                </span>
-                <span className="text-stone-500 font-normal">
-                  ({new Date(r.start_time).toLocaleTimeString([], SHORT_TIME)}
-                  {" – "}
-                  {new Date(r.end_time).toLocaleTimeString([], SHORT_TIME)})
-                </span>
-              </span>
-              {renderLocationBadge(r)}
-            </div>
-
-            {(() => {
-              const isFullDayRow =
-                r.is_full_day ||
-                (r.start_hhmm === "09:00" && r.end_hhmm === "22:00");
-              let limits: string[] = [];
-              try {
-                limits = Array.isArray(r.exceeded_limits)
-                  ? r.exceeded_limits
-                  : typeof r.exceeded_limits === "string"
-                    ? JSON.parse(r.exceeded_limits)
-                    : [];
-              } catch {
-                // ignore
-              }
-              if (!isFullDayRow && (!limits || limits.length === 0) && !r.is_no_show) {
-                return null;
-              }
-              return (
-                <div className="flex flex-wrap items-center gap-1.5">
                   {isFullDayRow && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold">
-                      <Sun className="w-3 h-3 text-amber-700 shrink-0" />
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold whitespace-nowrap leading-none">
+                      <Sun className="w-2.5 h-2.5 text-amber-700 shrink-0" />
                       <span>{t("common.fullDay")}</span>
                     </span>
                   )}
                   {limits && limits.length > 0 && (
                     <span
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300"
+                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap leading-none"
                       title={limits.join(", ")}
                     >
-                      <AlertTriangle className="w-3 h-3 text-amber-700 shrink-0" />
+                      <AlertTriangle className="w-2.5 h-2.5 text-amber-700 shrink-0" />
                       <span>
                         {isAr
                           ? `تجاوز ${limits.length} حدود`
-                          : `${limits.length} limits exceeded`}
+                          : `${limits.length} limits`}
                       </span>
                     </span>
                   )}
                   {r.is_no_show && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
-                      <AlertTriangle className="w-3 h-3 text-rose-600 shrink-0" />
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200 whitespace-nowrap leading-none">
+                      <AlertTriangle className="w-2.5 h-2.5 text-rose-600 shrink-0" />
                       <span>{t("common.noShow")}</span>
                     </span>
                   )}
                 </div>
-              );
-            })()}
+              </div>
 
-            {!isSelectionMode && (
-              <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 pt-0.5 w-full">
-                {isPending && (
+              {/* Row 2: Instrument · Date/Time · Location · Musician */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-stone-600 leading-snug">
+                <span className="font-semibold text-stone-800 inline-flex items-center gap-1 min-w-0 max-w-full">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-700 shrink-0" />
+                  <span className="truncate">
+                    {r.instrument_name ||
+                      (isAr
+                        ? `في انتظار تخصيص (${r.requested_type || "آلة"})`
+                        : `Awaiting assignment (${r.requested_type || "Instrument"})`)}
+                  </span>
+                </span>
+                <span className="text-stone-300">•</span>
+                <span className="inline-flex items-center gap-1 font-medium text-stone-700 whitespace-nowrap tabular-nums">
+                  <CalendarDays className="w-3 h-3 text-stone-400 shrink-0" />
+                  <span>
+                    {new Date(r.start_time).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                    })}
+                  </span>
+                  <span className="text-stone-500 font-normal">
+                    ({new Date(r.start_time).toLocaleTimeString([], SHORT_TIME)}
+                    {" – "}
+                    {new Date(r.end_time).toLocaleTimeString([], SHORT_TIME)})
+                  </span>
+                </span>
+                {r.service_location && (
                   <>
-                    {r.is_type_request && !r.instrument_id ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openAssignModal &&
-                          openAssignModal(r, false, false)
-                        }
-                        className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 active:bg-purple-900 text-white text-[11px] sm:text-xs font-bold transition-all duration-150 cursor-pointer shadow-xs hover:shadow flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
-                        title="Allocate instrument & approve"
-                      >
-                        <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.2]" />
-                        <span className="truncate">
-                          {isAr ? "تخصيص آلة" : "Assign Gear"}
-                        </span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleApprove(r.id)}
-                        className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-[11px] sm:text-xs font-bold transition-all duration-150 cursor-pointer shadow-xs hover:shadow flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
-                        title="Approve request"
-                      >
-                        <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.5]" />
-                        <span className="truncate">
-                          {t("admin.review.approveBtn")}
-                        </span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => openRejectModal(r)}
-                      className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-white hover:bg-red-50 active:bg-red-100 text-red-700 border border-stone-300 hover:border-red-300 text-[11px] sm:text-xs font-bold transition-all duration-150 cursor-pointer shadow-2xs hover:shadow-xs flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation active:scale-[0.98] whitespace-nowrap"
-                      title="Reject request"
-                    >
-                      <X className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.5]" />
-                      <span className="truncate">
-                        {t("admin.review.rejectBtn")}
-                      </span>
-                    </button>
+                    <span className="text-stone-300">•</span>
+                    {renderLocationBadge(r)}
                   </>
                 )}
-
-                {r.status === "approved" && openAssignModal && (
-                  <button
-                    type="button"
-                    onClick={() => openAssignModal(r, false, true)}
-                    className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-stone-700 text-[11px] sm:text-xs font-bold transition-all duration-150 cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap"
-                    title="Move approved booking to a different instrument"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                    <span className="truncate">
-                      {isAr ? "تغيير الآلة" : "Reassign"}
-                    </span>
-                  </button>
-                )}
-
-                {r.status === "completed" &&
-                  (r.is_no_show ? (
-                    <button
-                      type="button"
-                      onClick={() => handleUnmarkNoShow(r.id)}
-                      className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 active:bg-stone-200 text-stone-700 border border-stone-300 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer shadow-2xs hover:shadow-xs touch-manipulation whitespace-nowrap"
-                      title={t("common.unmarkNoShow")}
-                    >
-                      <UserCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-stone-600 shrink-0" />
-                      <span className="truncate">{t("common.unmarkNoShow")}</span>
-                    </button>
-                  ) : (
-                    showNoShowActions && (
-                      <button
-                        type="button"
-                        onClick={() => handleMarkNoShow(r.id)}
-                        className="flex-1 sm:flex-initial min-w-0 min-h-[36px] sm:min-h-[34px] px-2 sm:px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-800 border border-rose-300 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer shadow-2xs hover:shadow-xs touch-manipulation whitespace-nowrap"
-                        title={t("common.markNoShow")}
-                      >
-                        <UserX className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-700 shrink-0" />
-                        <span className="truncate">{t("common.markNoShow")}</span>
-                      </button>
-                    )
-                  ))}
-
-                {renderDetailsButton(
-                  r.id,
-                  "View details and conversation",
+                {r.musician_name && (
+                  <>
+                    <span className="text-stone-300">•</span>
+                    {renderMusician(r)}
+                  </>
                 )}
               </div>
-            )}
+            </div>
           </div>
+
+          {/* Right: Compact inline action strip */}
+          {!isSelectionMode && (
+            <div className="flex items-center gap-1.5 shrink-0 pt-1.5 md:pt-0 border-t border-stone-200/60 md:border-t-0">
+              {isPending && (
+                <>
+                  {r.is_type_request && !r.instrument_id ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openAssignModal && openAssignModal(r, false, false)
+                      }
+                      className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-purple-700 hover:bg-purple-800 active:bg-purple-900 text-white text-[11px] font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
+                      title="Allocate instrument & approve"
+                    >
+                      <Sparkles className="w-3 h-3 shrink-0" />
+                      <span className="truncate">
+                        {isAr ? "تخصيص آلة" : "Assign Gear"}
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleApprove(r.id)}
+                      className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-[11px] font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
+                      title="Approve request"
+                    >
+                      <Check className="w-3 h-3 shrink-0 stroke-[2.5]" />
+                      <span className="truncate">
+                        {t("admin.review.approveBtn")}
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => openRejectModal(r)}
+                    className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-white hover:bg-red-50 active:bg-red-100 text-red-700 border border-stone-300 hover:border-red-300 text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
+                    title="Reject request"
+                  >
+                    <X className="w-3 h-3 shrink-0 stroke-[2.5]" />
+                    <span className="truncate">
+                      {t("admin.review.rejectBtn")}
+                    </span>
+                  </button>
+                </>
+              )}
+
+              {r.status === "approved" && openAssignModal && (
+                <button
+                  type="button"
+                  onClick={() => openAssignModal(r, false, true)}
+                  className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-stone-700 text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap"
+                  title="Move approved booking to a different instrument"
+                >
+                  <Sparkles className="w-3 h-3 text-amber-700 shrink-0" />
+                  <span className="truncate">
+                    {isAr ? "تغيير الآلة" : "Reassign"}
+                  </span>
+                </button>
+              )}
+
+              {r.status === "completed" &&
+                (r.is_no_show ? (
+                  <button
+                    type="button"
+                    onClick={() => handleUnmarkNoShow(r.id)}
+                    className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-[11px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer touch-manipulation whitespace-nowrap"
+                    title={t("common.unmarkNoShow")}
+                  >
+                    <UserCheck className="w-3 h-3 text-stone-600 shrink-0" />
+                    <span className="truncate">{t("common.unmarkNoShow")}</span>
+                  </button>
+                ) : (
+                  showNoShowActions && (
+                    <button
+                      type="button"
+                      onClick={() => handleMarkNoShow(r.id)}
+                      className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer touch-manipulation whitespace-nowrap"
+                      title={t("common.markNoShow")}
+                    >
+                      <UserX className="w-3 h-3 text-rose-700 shrink-0" />
+                      <span className="truncate">{t("common.markNoShow")}</span>
+                    </button>
+                  )
+                ))}
+
+              {renderDetailsButton(r.id, "View details and conversation")}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -957,8 +977,8 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
     }`;
 
   return (
-    <div className="bg-white border border-stone-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
-      <div className="flex items-center justify-between gap-2 border-b border-stone-100 pb-3">
+    <div className="bg-white border border-stone-200 rounded-3xl p-3 sm:p-4 shadow-xs space-y-2.5 sm:space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
         <div className="flex items-center gap-2 overflow-x-auto -mx-1 px-1">
           <button
             onClick={() => {
@@ -1093,18 +1113,18 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
         translateStatus={translateStatus}
       />
 
-      <div className="mt-2">
+      <div className="mt-1">
         {loadingReservations ? (
-          <div className="py-12 flex flex-col items-center gap-2 text-stone-500">
+          <div className="py-10 flex flex-col items-center gap-2 text-stone-500">
             <RefreshCw className="w-4 h-4 animate-spin text-amber-700" />
             <div className="text-xs">{t("admin.review.loading")}</div>
           </div>
         ) : reservations.length === 0 ? (
-          <div className="py-12 text-center text-stone-400 text-xs">
+          <div className="py-10 text-center text-stone-400 text-xs">
             {t("admin.review.empty")}
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-1.5 sm:space-y-2">
             {groupedReservationItems.map((item) =>
               item.type === "series"
                 ? renderSeriesCard(item)
