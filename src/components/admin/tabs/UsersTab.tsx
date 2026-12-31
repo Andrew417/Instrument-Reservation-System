@@ -205,12 +205,17 @@ export const UsersTab: React.FC<UsersTabProps> = ({
   }, [userFilters, usersList, sortBy, locale]);
 
   return (
-    <div className="bg-white border border-stone-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
-      <div className="flex flex-col gap-2 pb-3">
-        <div className="min-w-0">
+    <div className="bg-white border border-stone-200 rounded-3xl p-3.5 sm:p-5 shadow-xs space-y-3.5">
+      <div className="flex flex-col gap-2.5 border-b border-stone-200/80 pb-3">
+        <div className="flex items-center justify-between gap-2 min-w-0">
           <h2 className="font-bold text-stone-900 text-sm whitespace-nowrap">
             {t("admin.users.title")}
           </h2>
+          {!loadingUsers && (
+            <span className="px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-[10px] font-bold text-stone-600 tabular-nums shrink-0">
+              {filteredUsers.length}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -267,8 +272,211 @@ export const UsersTab: React.FC<UsersTabProps> = ({
           label={t("admin.users.loading") || "Loading users..."}
         />
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-stone-300/60">
-          <table className="w-full text-left text-xs border-collapse min-w-[680px]">
+        <>
+          {/* Compact mobile/tablet cards (< md) matching Booking Requests style */}
+          <div className="md:hidden space-y-2">
+            {filteredUsers.map((u) => {
+              const rawPhone = u.phoneNumber || u.phone_number || "";
+              const whatsappNumber = rawPhone
+                .replace(/[^\d]/g, "")
+                .replace(/^0/, "20");
+              const approvalStatus =
+                u.approval_status || u.approvalStatus || "approved";
+              const isPending = approvalStatus === "pending";
+              const isRejected = approvalStatus === "rejected";
+              const stripeClass = isPending
+                ? "border-s-amber-500"
+                : isRejected
+                  ? "border-s-rose-400"
+                  : u.isActive
+                    ? "border-s-emerald-600"
+                    : "border-s-stone-300";
+
+              return (
+                <div
+                  key={u.id}
+                  className={`rounded-2xl border border-stone-200/90 border-s-[3px] ${stripeClass} bg-white hover:border-amber-300 transition p-2.5 space-y-1.5`}
+                >
+                  {/* Line 1: Name + account status */}
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => openUserProfile(u.id)}
+                      className="font-bold text-stone-900 hover:text-amber-900 text-start text-[13px] leading-tight cursor-pointer truncate flex items-center gap-1 group min-w-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+                    >
+                      <span className="truncate">{u.name}</span>
+                      <ExternalLink className="w-3 h-3 text-stone-400 group-hover:text-amber-800 transition shrink-0" />
+                    </button>
+
+                    {isPending ? (
+                      <span
+                        className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${getStatusColor(
+                          "pending",
+                        )}`}
+                      >
+                        <Clock className="w-2.5 h-2.5" />
+                        {t("admin.users.pendingApproval")}
+                      </span>
+                    ) : isRejected ? (
+                      <span
+                        className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${getStatusColor(
+                          "rejected",
+                        )}`}
+                      >
+                        <X className="w-2.5 h-2.5" />
+                        {t("admin.users.rejected")}
+                      </span>
+                    ) : (
+                      <span
+                        className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                          u.isActive
+                            ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                            : "bg-stone-100 text-stone-600 border border-stone-200"
+                        }`}
+                      >
+                        {u.isActive
+                          ? t("admin.users.active")
+                          : t("admin.users.deactivated")}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Line 2: Phone + role/trust/no-show badges */}
+                  <div className="flex items-center flex-wrap gap-1.5 text-[11px]">
+                    {whatsappNumber && (
+                      <a
+                        href={`https://wa.me/${whatsappNumber}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-mono truncate max-w-[140px] rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/25"
+                      >
+                        <MessageCircle className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{rawPhone}</span>
+                      </a>
+                    )}
+                    <span
+                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border leading-none ${
+                        u.isMusician
+                          ? "bg-purple-50 text-purple-800 border-purple-200"
+                          : "bg-yellow-50 text-yellow-800 border-yellow-200"
+                      }`}
+                    >
+                      {u.isMusician && (
+                        <Music2 className="w-2.5 h-2.5 shrink-0" />
+                      )}
+                      {u.isMusician
+                        ? t("admin.users.musicianRole")
+                        : t("admin.users.userRole")}
+                    </span>
+                    {u.isTrusted ? (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200 leading-none">
+                        <Sparkles className="w-2.5 h-2.5 text-amber-700 shrink-0" />
+                        {t("admin.users.trustedMember")}
+                      </span>
+                    ) : null}
+                    {Number(u.noShowCount || 0) > 0 && (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200 leading-none">
+                        {u.noShowCount} {t("common.noShow")}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Optional Line 3: Services */}
+                  {u.services && u.services.length > 0 && (
+                    <div className="flex items-center gap-1 flex-wrap">
+                      {u.services.map((srv: any) => (
+                        <span
+                          key={srv.id}
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold border leading-none ${
+                            srv.isArchived
+                              ? "bg-stone-100 text-stone-500 border-stone-200 line-through"
+                              : "bg-teal-50 text-teal-800 border-teal-200"
+                          }`}
+                        >
+                          <Church className="w-2.5 h-2.5 text-teal-600 shrink-0" />
+                          <span className="truncate max-w-[140px]">
+                            {srv.name}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Inline compact action row */}
+                  <div className="flex items-center gap-1.5 pt-1 border-t border-stone-100">
+                    {isPending && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleApproveRegistration(u.id, u.name)
+                          }
+                          className="flex-1 h-8 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/30"
+                        >
+                          <Check className="w-3 h-3 shrink-0" />
+                          <span className="truncate">
+                            {t("admin.users.approve")}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => triggerRejectUser(u)}
+                          className="flex-1 h-8 px-2.5 rounded-lg bg-stone-50 hover:bg-rose-50 text-rose-700 border border-stone-200 hover:border-rose-200 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/25"
+                        >
+                          <X className="w-3 h-3 shrink-0" />
+                          <span className="truncate">
+                            {t("admin.approvals.rejectBtn")}
+                          </span>
+                        </button>
+                      </>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setBookOnBehalfUser(u)}
+                      className="flex-1 h-8 px-2.5 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+                      title={t("admin.users.bookForTooltip")}
+                    >
+                      <Plus className="w-3 h-3 text-amber-800 shrink-0" />
+                      <span className="truncate">
+                        {t("admin.users.bookFor")}
+                      </span>
+                    </button>
+
+                    {isSuperAdmin && onPromoteUser && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onPromoteUser(
+                            u.id,
+                            u.name,
+                            Boolean(u.isMusician),
+                            false,
+                            false,
+                          )
+                        }
+                        className="h-8 px-2.5 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap shrink-0 touch-manipulation transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+                        title={t("admin.userModal.promote", {
+                          defaultValue: "Promote / Change Role",
+                        })}
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5 text-amber-800 shrink-0" />
+                        <span>
+                          {t("admin.userModal.promote", {
+                            defaultValue: "Promote",
+                          })}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop table (≥ md) */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-stone-300/60">
+            <table className="w-full text-left text-xs border-collapse min-w-[680px]">
             <thead>
               <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
                 <th className="py-2.5 px-2.5 whitespace-nowrap w-[180px]">
@@ -511,6 +719,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );

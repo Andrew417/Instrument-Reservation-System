@@ -1032,15 +1032,15 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
   };
 
   const quickTabClass = (active: boolean) =>
-    `shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+    `shrink-0 whitespace-nowrap h-8 sm:h-9 px-3 rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
       active
         ? "bg-amber-800 text-white shadow-xs"
         : "bg-stone-100 text-stone-600 hover:text-stone-900"
     }`;
 
   return (
-    <div className="bg-white border border-stone-200 rounded-3xl p-3 sm:p-4 shadow-xs space-y-2.5 sm:space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
+    <div className="bg-white border border-stone-200 rounded-3xl p-3.5 sm:p-5 shadow-xs space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200/80 pb-3">
         <div className="flex items-center gap-2 overflow-x-auto -mx-1 px-1 shrink-0">
           <button
             onClick={() => {
@@ -1136,7 +1136,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
               <button
                 type="button"
                 onClick={enterSelectionMode}
-                className="shrink-0 px-3 py-1.5 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shadow-xs"
+                className="shrink-0 h-8 sm:h-9 px-3 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/30"
                 title={t("admin.review.selectModeTooltip")}
               >
                 <CheckSquare className="w-3.5 h-3.5" />
@@ -1145,7 +1145,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
             )}
           <button
             onClick={fetchReservations}
-            className="shrink-0 p-2 rounded-xl bg-stone-50 hover:bg-stone-100 text-stone-600 border border-stone-200 transition cursor-pointer"
+            className="shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-stone-50 hover:bg-stone-100 text-stone-600 border border-stone-200 flex items-center justify-center transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
             title={t("admin.review.refreshTooltip")}
           >
             <RefreshCw className="w-4 h-4" />

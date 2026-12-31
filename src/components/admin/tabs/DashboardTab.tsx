@@ -179,9 +179,17 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                           }
                         : undefined
                     }
-                    className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-stone-200/90 bg-stone-900/[0.025] transition ${
+                    className={`flex items-center justify-between gap-3 p-2.5 sm:p-3 rounded-2xl border border-stone-200/90 border-s-[3px] ${
+                      r.status === "pending"
+                        ? "border-s-amber-500"
+                        : r.status === "approved" || r.status === "ongoing"
+                          ? "border-s-emerald-600"
+                          : r.status === "rejected" || r.status === "cancelled"
+                            ? "border-s-rose-400"
+                            : "border-s-stone-300"
+                    } bg-white transition ${
                       onOpenReservationDetail
-                        ? "cursor-pointer hover:border-amber-400/80 hover:bg-amber-50/55 hover:shadow-xs active:scale-[0.995] focus:outline-none focus:ring-2 focus:ring-amber-600/30"
+                        ? "cursor-pointer hover:border-amber-400/80 hover:bg-amber-50/45 hover:shadow-xs active:scale-[0.995] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
                         : ""
                     }`}
                   >
@@ -232,8 +240,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   return (
     <div>
       {/* Schedule Card with Today / Upcoming / Past tabs */}
-      <div className="bg-white border border-stone-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
-        <div className="flex items-center justify-between gap-2 border-b border-stone-300/60 pb-3.5 flex-wrap">
+      <div className="bg-white border border-stone-200 rounded-3xl p-3.5 sm:p-5 shadow-xs space-y-3.5">
+        <div className="flex items-center justify-between gap-2 border-b border-stone-200/80 pb-3 flex-wrap">
           <div className="flex items-center gap-1 bg-stone-900/[0.06] p-1 rounded-2xl border border-stone-300/50">
             <button
               type="button"
@@ -242,7 +250,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 setDashboardSubTab("today");
                 fetchTodaysReservations();
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+              className={`h-7 sm:h-8 px-3 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
                 dashboardSubTab === "today"
                   ? "bg-amber-800 text-white shadow-2xs"
                   : "text-stone-600 hover:text-stone-900"
@@ -257,7 +265,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 setDashboardSubTab("upcoming");
                 fetchUpcomingReservations();
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+              className={`h-7 sm:h-8 px-3 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
                 dashboardSubTab === "upcoming"
                   ? "bg-amber-800 text-white shadow-2xs"
                   : "text-stone-600 hover:text-stone-900"
@@ -272,7 +280,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 setDashboardSubTab("past");
                 fetchPastReservations();
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+              className={`h-7 sm:h-8 px-3 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
                 dashboardSubTab === "past"
                   ? "bg-amber-800 text-white shadow-2xs"
                   : "text-stone-600 hover:text-stone-900"
@@ -346,7 +354,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   fetchUpcomingReservations();
                 else fetchPastReservations();
               }}
-              className="shrink-0 p-2 rounded-xl bg-stone-900/[0.04] hover:bg-stone-900/[0.08] text-stone-700 border border-stone-300/60 transition cursor-pointer"
+              className="shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-stone-50 hover:bg-stone-100 text-stone-600 border border-stone-200 flex items-center justify-center transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
               title={t("admin.dashboard.refreshTooltip")}
             >
               <RefreshCw className="w-4 h-4" />

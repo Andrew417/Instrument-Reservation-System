@@ -163,7 +163,7 @@ export function SortPopover<T extends string>({
         aria-haspopup="listbox"
         aria-expanded={open}
         title={activeOption ? `${label}: ${activeOption.label}` : label}
-        className={`shrink-0 px-2.5 py-2 rounded-xl border transition cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap ${
+        className={`shrink-0 h-8 sm:h-9 px-2.5 rounded-xl border transition cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
           isNonDefault
             ? "bg-amber-100 text-amber-900 border-amber-300"
             : "bg-stone-50 hover:bg-stone-100 text-stone-600 border-stone-200"

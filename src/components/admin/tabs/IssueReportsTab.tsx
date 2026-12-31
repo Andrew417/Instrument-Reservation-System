@@ -284,11 +284,11 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
   return (
     <div id="admin-issue-reports-tab" className="space-y-4">
       {/* Header card */}
-      <div className="bg-white border border-stone-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-white border border-stone-200 rounded-3xl p-3.5 sm:p-5 shadow-xs space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-stone-200/80 pb-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-800 border border-amber-200 flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 border border-amber-200 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div>
               <h2 className="text-sm sm:text-base font-bold text-stone-900">
@@ -310,7 +310,7 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
             id="btn-refresh-issue-reports"
             onClick={fetchReports}
             disabled={loading}
-            className="self-start sm:self-center px-3 py-2 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="self-start sm:self-center h-8 sm:h-9 px-3 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             <span>{t("common.refresh", { defaultValue: "Refresh" })}</span>
@@ -328,7 +328,7 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
                   type="button"
                   id={`btn-issue-filter-${pill.key}`}
                   onClick={() => setStatusFilter(pill.key)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition inline-flex items-center gap-1.5 cursor-pointer ${
+                  className={`h-8 px-3 rounded-xl text-xs font-bold border transition inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
                     active
                       ? "bg-amber-800 text-white border-amber-800 shadow-2xs"
                       : "bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-200"

@@ -387,10 +387,10 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
   return (
     <div dir={isAr ? "rtl" : "ltr"} className="space-y-3 sm:space-y-3.5">
       {/* Header Card */}
-      <div className="bg-white rounded-3xl border border-stone-200 p-4 sm:p-5 shadow-xs space-y-3">
-        <div className="flex items-center gap-1.5 border-b border-stone-100 pb-2 min-w-0">
+      <div className="bg-white rounded-3xl border border-stone-200 p-3.5 sm:p-5 shadow-xs space-y-3">
+        <div className="flex items-center gap-1.5 border-b border-stone-200/80 pb-2.5 min-w-0">
           <KeyRound className="w-3.5 h-3.5 text-amber-800 shrink-0" />
-          <span className="text-[11px] sm:text-xs font-bold text-stone-800 truncate">
+          <span className="text-xs font-bold text-stone-800 truncate">
             {t("admin.doorPasscodes.title")}
           </span>
         </div>
@@ -413,7 +413,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                 setCreationMode("generate");
                 setError(null);
               }}
-              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer min-w-0 ${
+              className={`inline-flex items-center justify-center gap-1.5 h-7 sm:h-8 px-3 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
                 creationMode === "generate"
                   ? "bg-white text-stone-900 shadow-2xs"
                   : "text-stone-600 hover:text-stone-900"
@@ -429,7 +429,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                 setCreationMode("custom");
                 setError(null);
               }}
-              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer min-w-0 ${
+              className={`inline-flex items-center justify-center gap-1.5 h-7 sm:h-8 px-3 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
                 creationMode === "custom"
                   ? "bg-white text-stone-900 shadow-2xs"
                   : "text-stone-600 hover:text-stone-900"
@@ -449,7 +449,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                   value={selectedLength}
                   onChange={(e) => setSelectedLength(Number(e.target.value))}
                   disabled={submitting || allSlotsUsed}
-                  className="appearance-none px-3 py-1.5 pr-8 rtl:pr-3 rtl:pl-8 text-xs sm:text-[13px] font-medium bg-stone-50 border border-stone-300 rounded-xl text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/40 focus:border-amber-800 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="appearance-none h-8 sm:h-9 px-3 pr-8 rtl:pr-3 rtl:pl-8 text-xs font-medium bg-stone-50 border border-stone-200 rounded-xl text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-600/20 focus:border-amber-600 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {LENGTH_OPTIONS.map((len) => (
                     <option key={len} value={len}>
@@ -465,10 +465,10 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                 type="button"
                 onClick={handleGenerate}
                 disabled={submitting || allSlotsUsed}
-                className={`inline-flex items-center justify-center gap-1.5 py-2 px-4 sm:px-5 rounded-2xl text-[11px] sm:text-xs font-bold transition flex-1 sm:flex-none min-w-0 ${
+                className={`inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-4 rounded-xl text-xs font-bold transition flex-1 sm:flex-none min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/30 ${
                   submitting || allSlotsUsed
                     ? "bg-stone-300 cursor-not-allowed text-stone-500 shadow-none"
-                    : "bg-amber-800 hover:bg-amber-900 active:bg-amber-950 text-white shadow-sm active:scale-[0.99] cursor-pointer"
+                    : "bg-amber-800 hover:bg-amber-900 active:bg-amber-950 text-white shadow-xs active:scale-[0.99] cursor-pointer"
                 }`}
               >
                 {submitting ? (

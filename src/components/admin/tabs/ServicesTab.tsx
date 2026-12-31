@@ -189,9 +189,9 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
   };
 
   return (
-    <div className="bg-white border border-stone-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
+    <div className="bg-white border border-stone-200 rounded-3xl p-3.5 sm:p-5 shadow-xs space-y-3.5">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-stone-300/60 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-stone-200/80 pb-3">
         <div>
           <h2 className="text-base font-bold text-stone-900">
             {t("admin.services.title", { defaultValue: "Services Management" })}
@@ -210,7 +210,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
             setCreateError(null);
             setShowCreateModal(true);
           }}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-800 hover:bg-amber-900 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-3.5 bg-amber-800 hover:bg-amber-900 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/30"
         >
           <Plus className="w-4 h-4" />
           <span>{t("admin.services.newServiceBtn", { defaultValue: "New Service" })}</span>
@@ -237,7 +237,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
           <button
             type="button"
             onClick={() => setStatusFilter("all")}
-            className={`py-1.5 px-3 rounded-lg transition cursor-pointer ${
+            className={`h-7 sm:h-8 px-3 rounded-xl transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
               statusFilter === "all"
                 ? "bg-white text-stone-900 shadow-2xs font-bold"
                 : "text-stone-500 hover:text-stone-900"
@@ -248,7 +248,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
           <button
             type="button"
             onClick={() => setStatusFilter("active")}
-            className={`py-1.5 px-3 rounded-lg transition cursor-pointer ${
+            className={`h-7 sm:h-8 px-3 rounded-xl transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
               statusFilter === "active"
                 ? "bg-white text-emerald-900 shadow-2xs font-bold"
                 : "text-stone-500 hover:text-stone-900"
@@ -260,7 +260,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
           <button
             type="button"
             onClick={() => setStatusFilter("archived")}
-            className={`py-1.5 px-3 rounded-lg transition cursor-pointer ${
+            className={`h-7 sm:h-8 px-3 rounded-xl transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
               statusFilter === "archived"
                 ? "bg-white text-stone-900 shadow-2xs font-bold"
                 : "text-stone-500 hover:text-stone-900"

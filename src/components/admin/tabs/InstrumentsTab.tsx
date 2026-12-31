@@ -280,16 +280,16 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
   ).length;
 
   return (
-    <div className="bg-white border border-stone-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
+    <div className="bg-white border border-stone-200 rounded-3xl p-3.5 sm:p-5 shadow-xs space-y-3.5">
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-stone-300/60 pb-3 flex-wrap">
+      <div className="flex items-center justify-between gap-2 border-b border-stone-200/80 pb-3 flex-wrap">
         {/* Sub-tab switcher (left) */}
         <div className="flex items-center gap-2 shrink-0">
           <div className="flex items-center gap-1 bg-stone-900/[0.06] p-1 rounded-2xl border border-stone-300/50">
             <button
               type="button"
               onClick={() => setInventorySubTab("instruments")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+              className={`h-7 sm:h-8 px-3 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
                 inventorySubTab === "instruments"
                   ? "bg-amber-800 text-white shadow-2xs"
                   : "text-stone-600 hover:text-stone-900"
@@ -302,7 +302,7 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
             <button
               type="button"
               onClick={() => setInventorySubTab("categories")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+              className={`h-7 sm:h-8 px-3 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
                 inventorySubTab === "categories"
                   ? "bg-amber-800 text-white shadow-2xs"
                   : "text-stone-600 hover:text-stone-900"
@@ -362,7 +362,7 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
             <button
               id="btn-add-new-instrument"
               onClick={onOpenCreateInstrument}
-              className="h-8 sm:h-9 px-3 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs shrink-0"
+              className="h-8 sm:h-9 px-3 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/30"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span>{t("admin.instruments.addButton")}</span>
@@ -385,7 +385,7 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
               label={t("admin.instruments.loading") || "Loading instruments..."}
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
               {filteredInstruments.map((inst) => {
                 const currentMode =
                   inst.bookingMode || inst.booking_mode || "instant";
@@ -393,20 +393,25 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                 const isDecommissioned = Boolean(
                   inst.isRemoved ?? inst.is_removed,
                 );
+                const isOutOfService = Boolean(
+                  inst.isOutOfService ?? inst.is_out_of_service,
+                );
                 const instPhoto = inst.photoUrl || inst.photo_url;
+                const stripeClass = isDecommissioned
+                  ? "border-s-stone-300 bg-stone-900/[0.02] border-stone-200 opacity-70"
+                  : isOutOfService
+                    ? "border-s-rose-500 bg-white border-stone-200/90 hover:border-rose-300"
+                    : "border-s-emerald-600 bg-white border-stone-200/90 hover:border-amber-400/80 hover:shadow-xs";
 
                 return (
                   <div
                     key={inst.id}
-                    className={`p-3.5 rounded-2xl border transition flex flex-col justify-between ${
-                      isDecommissioned
-                        ? "bg-stone-900/[0.02] border-stone-200 opacity-60"
-                        : "bg-stone-900/[0.025] border-stone-300/60 hover:bg-white/60 hover:border-amber-400/80 hover:shadow-xs"
-                    }`}
+                    className={`p-2.5 sm:p-3 rounded-2xl border border-s-[3px] transition flex flex-col gap-1.5 ${stripeClass}`}
                   >
-                    <div className="flex items-start justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-10 h-10 rounded-lg bg-amber-50 border border-amber-200/70 text-amber-900 flex items-center justify-center font-bold overflow-hidden shrink-0 shadow-2xs">
+                    {/* Top row: avatar + title/meta + status badge */}
+                    <div className="flex items-start justify-between gap-2 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/70 text-amber-900 flex items-center justify-center font-bold overflow-hidden shrink-0">
                           {instPhoto ? (
                             <img
                               src={instPhoto}
@@ -418,21 +423,21 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                             <Music2 className="w-4 h-4 text-amber-800" />
                           )}
                         </div>
-                        <div className="min-w-0">
-                          <div className="font-bold text-stone-900 text-sm flex items-center gap-2 flex-wrap">
+                        <div className="min-w-0 flex-1">
+                          <div className="font-bold text-stone-900 text-[13px] leading-tight flex items-center gap-1.5 min-w-0">
                             <span className="truncate">{inst.name}</span>
                             {inst.alias && (
                               <span
-                                className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-violet-50 text-violet-800 border border-violet-200/90"
+                                className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-violet-50 text-violet-800 border border-violet-200/90 leading-none shrink-0"
                                 title={`Alias: ${inst.alias}`}
                               >
                                 {inst.alias}
                               </span>
                             )}
                           </div>
-                          <div className="text-xs text-stone-500 font-medium flex items-center gap-1.5 flex-wrap">
+                          <div className="text-[11px] text-stone-500 font-medium flex items-center gap-1.5 flex-wrap mt-0.5">
                             <span>{inst.type}</span>
-                            <span className="text-stone-300">•</span>
+                            <span className="text-stone-300">·</span>
                             <span>
                               {t("admin.instruments.bookingsCount", {
                                 count:
@@ -441,37 +446,49 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                                   0,
                               })}
                             </span>
+                            <span className="text-stone-300">·</span>
+                            <span className="font-semibold text-purple-800 whitespace-nowrap">
+                              {inst.outsideFeePerDay ??
+                                inst.outside_fee_per_day ??
+                                "0.00"}{" "}
+                              EGP/day
+                            </span>
                           </div>
                         </div>
                       </div>
 
                       <div className="shrink-0">
                         {isDecommissioned ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-red-100 text-red-900 border border-red-200">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-red-100 text-red-900 border border-red-200 leading-none">
                             {t("admin.instruments.retiredBadge")}
                           </span>
+                        ) : isOutOfService ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap bg-red-100 text-red-900 border border-red-300 leading-none">
+                            {t("admin.instruments.outOfServiceBadge", {
+                              defaultValue: "Out of Service",
+                            })}
+                          </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-200">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-200 leading-none">
                             {t("admin.instruments.activeBadge")}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between mt-1.5 gap-1.5 flex-wrap">
-                      <div className="flex items-center gap-1 flex-wrap">
-                        {Boolean(
-                          inst.isOutOfService ?? inst.is_out_of_service,
-                        ) && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap bg-red-100 text-red-900 border border-red-300">
-                            {t("admin.instruments.outOfServiceBadge", {
-                              defaultValue: "Out of Service",
-                            })}
-                          </span>
-                        )}
+                    {/* Optional compact description (1 line max) */}
+                    {inst.description && (
+                      <p className="text-[11px] text-stone-500 line-clamp-1">
+                        {inst.description}
+                      </p>
+                    )}
+
+                    {/* Bottom inline row: compact badges on left + inline actions on right */}
+                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-stone-100 flex-wrap">
+                      <div className="flex items-center gap-1 flex-wrap min-w-0">
                         {(inst.visibilityLevel || inst.visibility_level) ===
                         "service" ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap bg-teal-50 text-teal-800 border border-teal-200">
+                          <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap bg-teal-50 text-teal-800 border border-teal-200 leading-none">
                             {t("admin.instruments.visService", {
                               defaultValue: "Service",
                             })}
@@ -481,7 +498,7 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                           </span>
                         ) : (
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                            className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap leading-none ${
                               (inst.visibilityLevel ||
                                 inst.visibility_level) === "musician"
                                 ? "bg-indigo-50 text-indigo-800 border border-indigo-200"
@@ -508,7 +525,7 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                         )}
                         <span
                           id={`admin-instrument-mode-badge-${inst.id}`}
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                          className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap leading-none ${
                             isInstant
                               ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
                               : "bg-amber-50 text-amber-800 border border-amber-200"
@@ -519,58 +536,40 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                             : t("admin.instruments.manualReview")}
                         </span>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap bg-purple-50 text-purple-800 border border-purple-200">
-                        {inst.outsideFeePerDay ??
-                          inst.outside_fee_per_day ??
-                          "0.00"}{" "}
-                        EGP/day
-                      </span>
-                    </div>
 
-                    <p className="text-xs text-stone-600 my-2 line-clamp-2">
-                      {inst.description || t("admin.instruments.noDescription")}
-                    </p>
-
-                    <div className="pt-2 border-t border-stone-100 text-xs">
-                      <div
-                        className={`grid gap-1 ${
-                          !isDecommissioned ? "grid-cols-3" : "grid-cols-2"
-                        }`}
-                      >
+                      <div className="flex items-center gap-1 shrink-0 ms-auto">
                         {!isDecommissioned ? (
                           <>
                             <button
                               id={`btn-edit-instrument-${inst.id}`}
                               onClick={() => onEditInstrument(inst)}
-                              className="h-7 px-1.5 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 font-semibold text-[11px] flex items-center justify-center gap-1 cursor-pointer transition touch-manipulation active:scale-[0.98]"
+                              className="h-7 px-2 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 font-semibold text-[11px] flex items-center justify-center gap-1 cursor-pointer transition touch-manipulation active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
                               title={t("admin.instruments.editTooltip")}
                             >
                               <Edit className="w-3 h-3 shrink-0" />
-                              <span className="sr-only sm:not-sr-only truncate">
+                              <span className="hidden sm:inline truncate">
                                 {t("admin.instruments.edit")}
                               </span>
                             </button>
                             <button
                               id={`btn-mark-unavailable-instrument-${inst.id}`}
                               onClick={() => onRetireInstrument(inst)}
-                              className="h-7 px-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-[11px] flex items-center justify-center gap-1 cursor-pointer transition touch-manipulation active:scale-[0.98]"
+                              className="h-7 px-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-[11px] flex items-center justify-center gap-1 cursor-pointer transition touch-manipulation active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
                               title={t("admin.instruments.retireTooltip")}
                             >
                               <Archive className="w-3 h-3 shrink-0" />
-                              <span className="sr-only sm:not-sr-only truncate">
+                              <span className="hidden sm:inline truncate">
                                 {t("admin.instruments.retire")}
                               </span>
                             </button>
                             <button
                               id={`btn-delete-instrument-${inst.id}`}
                               onClick={() => onDeleteInstrument(inst)}
-                              className="h-7 px-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-[11px] flex items-center justify-center gap-1 cursor-pointer transition touch-manipulation active:scale-[0.98]"
+                              className="h-7 w-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-[11px] flex items-center justify-center cursor-pointer transition touch-manipulation active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/25"
                               title={t("admin.instruments.deleteTooltip")}
+                              aria-label={t("admin.instruments.delete")}
                             >
                               <Trash2 className="w-3 h-3 shrink-0" />
-                              <span className="sr-only sm:not-sr-only truncate">
-                                {t("admin.instruments.delete")}
-                              </span>
                             </button>
                           </>
                         ) : (
@@ -578,24 +577,22 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                             <button
                               id={`btn-restore-instrument-${inst.id}`}
                               onClick={() => onRestoreInstrument(inst)}
-                              className="h-7 px-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-[11px] flex items-center justify-center gap-1 cursor-pointer transition"
+                              className="h-7 px-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-[11px] flex items-center justify-center gap-1 cursor-pointer transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/25"
                               title={t("admin.instruments.restoreTooltip")}
                             >
                               <RefreshCw className="w-3 h-3 shrink-0" />
-                              <span className="sr-only sm:not-sr-only truncate">
+                              <span className="hidden sm:inline truncate">
                                 {t("admin.instruments.restore")}
                               </span>
                             </button>
                             <button
                               id={`btn-delete-instrument-${inst.id}`}
                               onClick={() => onDeleteInstrument(inst)}
-                              className="h-7 px-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-[11px] flex items-center justify-center gap-1 cursor-pointer transition"
+                              className="h-7 w-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-[11px] flex items-center justify-center cursor-pointer transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/25"
                               title={t("admin.instruments.deleteTooltip")}
+                              aria-label={t("admin.instruments.delete")}
                             >
                               <Trash2 className="w-3 h-3 shrink-0" />
-                              <span className="sr-only sm:not-sr-only truncate">
-                                {t("admin.instruments.delete")}
-                              </span>
                             </button>
                           </>
                         )}
