@@ -80,7 +80,7 @@ const OptionCard = React.memo(
       <button
         type="button"
         onClick={() => onSelect(role)}
-        className={`w-full text-left p-3 sm:p-3.5 rounded-xl border cursor-pointer flex items-start gap-3 transition touch-manipulation ${toneRing}`}
+        className={`w-full text-start p-3 sm:p-3.5 rounded-xl border cursor-pointer flex items-start gap-3 transition touch-manipulation ${toneRing}`}
       >
         <RoleRadio current={isSelected} />
         <div className="min-w-0 flex-1">
@@ -230,7 +230,7 @@ export const PromoteUserModal: React.FC<PromoteUserModalProps> = ({
       <div className="bg-white border border-stone-200 rounded-2xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[92vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-stone-100 pb-3 shrink-0">
-          <div className="min-w-0 pr-2">
+          <div className="min-w-0 pe-2">
             <h3 className="font-bold text-stone-900 text-sm truncate">
               {t("admin.modals.promote.title", {
                 name: modal.userName,

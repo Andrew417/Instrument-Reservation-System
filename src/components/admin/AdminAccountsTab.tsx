@@ -83,7 +83,7 @@ export const AdminAccountsTab: React.FC<AdminAccountsTabProps> = ({
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-stone-300/60">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="w-full text-start text-xs border-collapse">
             <thead>
               <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
                 <th className="py-2.5 px-3">
@@ -95,7 +95,7 @@ export const AdminAccountsTab: React.FC<AdminAccountsTabProps> = ({
                 <th className="py-2.5 px-3">
                   {t("admin.adminAccounts.colCreated")}
                 </th>
-                <th className="py-2.5 px-3 text-right">
+                <th className="py-2.5 px-3 text-end">
                   {t("admin.adminAccounts.colActions")}
                 </th>
               </tr>
@@ -121,7 +121,7 @@ export const AdminAccountsTab: React.FC<AdminAccountsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenUserProfile(adm.id, "admin")}
-                        className="font-semibold text-stone-900 hover:text-amber-900 hover:underline text-left cursor-pointer transition flex items-center gap-1.5 group"
+                        className="font-semibold text-stone-900 hover:text-amber-900 hover:underline text-start cursor-pointer transition flex items-center gap-1.5 group"
                         title="View Administrator Profile"
                       >
                         <Shield className="w-3.5 h-3.5 text-amber-800 shrink-0" />
@@ -151,7 +151,7 @@ export const AdminAccountsTab: React.FC<AdminAccountsTabProps> = ({
                     <td className="py-3 px-3 text-stone-500">
                       {new Date(adm.createdAt).toLocaleDateString()}
                     </td>
-                    <td className="py-3 px-3 text-right">
+                    <td className="py-3 px-3 text-end">
                       {!isCurrentAdmin && !isHardcodedSuperAdmin ? (
                         <div className="inline-flex items-center justify-end gap-1.5">
                           <button

@@ -43,7 +43,7 @@ export const BulkSelectionBottomBar: React.FC<BulkSelectionBottomBarProps> = ({
         <div className="flex items-center justify-between gap-3">
           <label
             htmlFor="select-all-reservations-checkbox"
-            className="flex items-center gap-2.5 cursor-pointer min-h-[40px] pr-2 -my-1"
+            className="flex items-center gap-2.5 cursor-pointer min-h-[40px] pe-2 -my-1"
           >
             <input
               id="select-all-reservations-checkbox"

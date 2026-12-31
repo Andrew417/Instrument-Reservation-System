@@ -380,7 +380,7 @@ export const InstrumentFormModal: React.FC<InstrumentFormModalProps> = ({
                     defaultValue: "Assigned Service",
                   })}
                   {form.visibilityLevel === "service" && (
-                    <span className="text-red-500 ml-1">*</span>
+                    <span className="text-red-500 ms-1">*</span>
                   )}
                 </label>
                 <select
@@ -574,7 +574,7 @@ export const InstrumentFormModal: React.FC<InstrumentFormModalProps> = ({
                     <span>{t("admin.modals.instrumentForm.remove")}</span>
                   </button>
                 </div>
-                <div className="absolute bottom-2 left-2 px-2.5 py-0.5 rounded-lg bg-stone-900/80 text-white text-[10px] font-semibold flex items-center gap-1.5 backdrop-blur-xs">
+                <div className="absolute bottom-2 start-2 px-2.5 py-0.5 rounded-lg bg-stone-900/80 text-white text-[10px] font-semibold flex items-center gap-1.5 backdrop-blur-xs">
                   <CheckCircle2 className="w-3 h-3 text-emerald-400" />
                   <span>{t("admin.modals.instrumentForm.photoAttached")}</span>
                 </div>

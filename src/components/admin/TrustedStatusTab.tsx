@@ -93,7 +93,7 @@ export const TrustedStatusTab: React.FC<TrustedStatusTabProps> = ({
     <button
       type="button"
       onClick={() => handleSort(key)}
-      className="inline-flex items-center gap-1 text-left hover:text-stone-900 cursor-pointer"
+      className="inline-flex items-center gap-1 text-start hover:text-stone-900 cursor-pointer"
       aria-label={t("admin.trustedStatus.sortBy", { column: label })}
     >
       {label}
@@ -185,7 +185,7 @@ export const TrustedStatusTab: React.FC<TrustedStatusTabProps> = ({
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-stone-300/60">
-          <table className="w-full text-left text-xs border-collapse min-w-[540px]">
+          <table className="w-full text-start text-xs border-collapse min-w-[540px]">
             <thead>
               <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
                 <th className="py-2.5 px-3">

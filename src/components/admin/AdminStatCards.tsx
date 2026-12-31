@@ -38,7 +38,7 @@ export const AdminStatCards: React.FC<AdminStatCardsProps> = ({
         id="stat-card-pending"
         type="button"
         onClick={onFilterPendingReview}
-        className="text-left rounded-2xl border border-stone-300/60 bg-stone-900/[0.03] hover:bg-white/65 hover:border-amber-400/80 hover:shadow-xs transition cursor-pointer p-3 flex items-start gap-2.5 group"
+        className="text-start rounded-2xl border border-stone-300/60 bg-stone-900/[0.03] hover:bg-white/65 hover:border-amber-400/80 hover:shadow-xs transition cursor-pointer p-3 flex items-start gap-2.5 group"
         title={t("admin.dashboard.pendingReviewNote")}
       >
         <div className="w-8 h-8 rounded-xl bg-amber-50/90 border border-amber-200/80 flex items-center justify-center shrink-0">
@@ -62,7 +62,7 @@ export const AdminStatCards: React.FC<AdminStatCardsProps> = ({
         id="stat-card-approvals"
         type="button"
         onClick={() => onSelectTab("approvals")}
-        className="text-left rounded-2xl border border-stone-300/60 bg-stone-900/[0.03] hover:bg-white/65 hover:border-amber-400/80 hover:shadow-xs transition cursor-pointer p-3 flex items-start gap-2.5 group relative"
+        className="text-start rounded-2xl border border-stone-300/60 bg-stone-900/[0.03] hover:bg-white/65 hover:border-amber-400/80 hover:shadow-xs transition cursor-pointer p-3 flex items-start gap-2.5 group relative"
         title={
           Number(stats.pendingUserApprovals || 0) > 0
             ? t("admin.dashboard.approvalsPendingNote")
@@ -72,7 +72,7 @@ export const AdminStatCards: React.FC<AdminStatCardsProps> = ({
         <div className="w-8 h-8 rounded-xl bg-amber-50/90 border border-amber-200/80 flex items-center justify-center shrink-0 relative">
           <UserCheck className="w-4 h-4 text-amber-700" />
           {Number(stats.pendingUserApprovals || 0) > 0 && (
-            <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-500 animate-pulse ring-2 ring-white" />
+            <span className="absolute -top-1 -end-1 w-2 h-2 rounded-full bg-amber-500 animate-pulse ring-2 ring-white" />
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -98,7 +98,7 @@ export const AdminStatCards: React.FC<AdminStatCardsProps> = ({
           onSelectTab("dashboard");
           onSelectDashboardSubTab("today");
         }}
-        className="text-left rounded-2xl border border-stone-300/60 bg-stone-900/[0.03] hover:bg-white/65 hover:border-emerald-400/80 hover:shadow-xs transition cursor-pointer p-3 flex items-start gap-2.5 group"
+        className="text-start rounded-2xl border border-stone-300/60 bg-stone-900/[0.03] hover:bg-white/65 hover:border-emerald-400/80 hover:shadow-xs transition cursor-pointer p-3 flex items-start gap-2.5 group"
         title={t("admin.dashboard.todaysBookingsNote")}
       >
         <div className="w-8 h-8 rounded-xl bg-emerald-50/90 border border-emerald-200/80 flex items-center justify-center shrink-0">
@@ -125,7 +125,7 @@ export const AdminStatCards: React.FC<AdminStatCardsProps> = ({
           onSelectTab("dashboard");
           onSelectDashboardSubTab("upcoming");
         }}
-        className="text-left rounded-2xl border border-stone-300/60 bg-stone-900/[0.03] hover:bg-white/65 hover:border-emerald-400/80 hover:shadow-xs transition cursor-pointer p-3 flex items-start gap-2.5 group"
+        className="text-start rounded-2xl border border-stone-300/60 bg-stone-900/[0.03] hover:bg-white/65 hover:border-emerald-400/80 hover:shadow-xs transition cursor-pointer p-3 flex items-start gap-2.5 group"
         title="Approved reservations scheduled in the future"
       >
         <div className="w-8 h-8 rounded-xl bg-emerald-50/90 border border-emerald-200/80 flex items-center justify-center shrink-0">
@@ -149,7 +149,7 @@ export const AdminStatCards: React.FC<AdminStatCardsProps> = ({
         id="stat-card-instruments"
         type="button"
         onClick={() => onSelectTab("instruments")}
-        className="text-left rounded-2xl border border-stone-300/60 bg-stone-900/[0.03] hover:bg-white/65 hover:border-amber-400/80 hover:shadow-xs transition cursor-pointer p-3 flex items-start gap-2.5 group"
+        className="text-start rounded-2xl border border-stone-300/60 bg-stone-900/[0.03] hover:bg-white/65 hover:border-amber-400/80 hover:shadow-xs transition cursor-pointer p-3 flex items-start gap-2.5 group"
         title={t("admin.dashboard.totalInstrumentsNote")}
       >
         <div className="w-8 h-8 rounded-xl bg-stone-200/75 border border-stone-300/70 flex items-center justify-center shrink-0">
@@ -173,7 +173,7 @@ export const AdminStatCards: React.FC<AdminStatCardsProps> = ({
         id="stat-card-active-users"
         type="button"
         onClick={() => onSelectTab("users")}
-        className="text-left rounded-2xl border border-stone-300/60 bg-stone-900/[0.03] hover:bg-white/65 hover:border-amber-400/80 hover:shadow-xs transition cursor-pointer p-3 flex items-start gap-2.5 group"
+        className="text-start rounded-2xl border border-stone-300/60 bg-stone-900/[0.03] hover:bg-white/65 hover:border-amber-400/80 hover:shadow-xs transition cursor-pointer p-3 flex items-start gap-2.5 group"
         title={t("admin.dashboard.activeUsersNote")}
       >
         <div className="w-8 h-8 rounded-xl bg-stone-200/75 border border-stone-300/70 flex items-center justify-center shrink-0">

@@ -101,7 +101,7 @@ export const RejectReasonModal: React.FC<RejectReasonModalProps> = ({
                 onClick={() =>
                   onUpdateModal({ ...modal, isSeriesReject: false })
                 }
-                className={`px-3 py-2 rounded-lg text-left text-xs font-semibold border transition cursor-pointer ${
+                className={`px-3 py-2 rounded-lg text-start text-xs font-semibold border transition cursor-pointer ${
                   !modal.isSeriesReject
                     ? "bg-amber-800 text-white border-amber-900 shadow-2xs"
                     : "bg-white text-stone-700 border-stone-200 hover:bg-stone-50"
@@ -114,7 +114,7 @@ export const RejectReasonModal: React.FC<RejectReasonModalProps> = ({
                 onClick={() =>
                   onUpdateModal({ ...modal, isSeriesReject: true })
                 }
-                className={`px-3 py-2 rounded-lg text-left text-xs font-semibold border transition cursor-pointer ${
+                className={`px-3 py-2 rounded-lg text-start text-xs font-semibold border transition cursor-pointer ${
                   modal.isSeriesReject
                     ? "bg-amber-800 text-white border-amber-900 shadow-2xs"
                     : "bg-white text-stone-700 border-stone-200 hover:bg-stone-50"

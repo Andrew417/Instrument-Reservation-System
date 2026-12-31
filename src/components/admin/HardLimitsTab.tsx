@@ -135,8 +135,8 @@ export const HardLimitsTab: React.FC<HardLimitsTabProps> = ({
               <span
                 className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
                   hardLimitsState.bypassHardLimits
-                    ? "translate-x-1"
-                    : "translate-x-6"
+                    ? "translate-x-1 rtl:-translate-x-1"
+                    : "translate-x-6 rtl:-translate-x-6"
                 }`}
               />
             </button>

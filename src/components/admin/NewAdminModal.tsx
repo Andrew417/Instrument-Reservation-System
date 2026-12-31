@@ -139,13 +139,13 @@ export const NewAdminModal: React.FC<NewAdminModalProps> = ({
                     password: e.target.value,
                   })
                 }
-                className="w-full pl-3 pr-10 py-2 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 focus:outline-none focus:border-amber-700"
+                className="w-full ps-3 pe-10 py-2 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 focus:outline-none focus:border-amber-700"
               />
               <button
                 type="button"
                 id="btn-toggle-new-admin-password"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-stone-400 hover:text-stone-700 transition cursor-pointer focus:outline-none"
+                className="absolute inset-y-0 end-0 pe-3 flex items-center text-stone-400 hover:text-stone-700 transition cursor-pointer focus:outline-none"
                 tabIndex={-1}
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 title={showPassword ? "Hide password" : "Show password"}

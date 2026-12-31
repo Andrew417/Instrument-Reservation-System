@@ -707,7 +707,9 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                     >
                       <span
                         className={`inline-block w-3 h-3 rounded-full bg-white shadow transform transition-transform ${
-                          isRequestable ? "translate-x-3.5" : "translate-x-0.5"
+                          isRequestable
+                            ? "translate-x-3.5 rtl:-translate-x-3.5"
+                            : "translate-x-0.5 rtl:-translate-x-0.5"
                         }`}
                       />
                     </button>

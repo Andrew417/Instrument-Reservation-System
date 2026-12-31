@@ -559,7 +559,7 @@ export const ServiceUsersModal: React.FC<ServiceUsersModalProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenUserProfile(u.id)}
-                          className="font-bold text-xs text-stone-900 hover:text-amber-900 hover:underline text-left truncate transition cursor-pointer"
+                          className="font-bold text-xs text-stone-900 hover:text-amber-900 hover:underline text-start truncate transition cursor-pointer"
                           title="View User Profile"
                         >
                           {u.name}

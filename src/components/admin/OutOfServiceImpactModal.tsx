@@ -270,7 +270,7 @@ export const OutOfServiceImpactModal: React.FC<
         )}
 
         {/* Affected Reservations List */}
-        <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2.5 max-h-[48vh]">
+        <div className="flex-1 min-h-0 overflow-y-auto pe-1 space-y-2.5 max-h-[48vh]">
           {loading ? (
             <div className="py-12 text-center text-xs text-stone-500 space-y-2">
               <RefreshCw className="w-5 h-5 animate-spin mx-auto text-amber-700" />
