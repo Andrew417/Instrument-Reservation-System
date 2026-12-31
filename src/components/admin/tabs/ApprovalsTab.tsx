@@ -1,7 +1,6 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Search,
   RefreshCw,
   UserCheck,
   ExternalLink,
@@ -12,9 +11,20 @@ import {
   X,
   Trash2,
   Users,
+  ArrowDownAZ,
+  ListFilter,
 } from "lucide-react";
 import { getStatusColor } from "../../../lib/status-colors";
 import { LoadingSpinner } from "../../shared/LoadingSpinner";
+import { SearchInput } from "../../shared/SearchInput";
+import { SortPopover, type SortOption } from "../../shared/SortPopover";
+
+type ApprovalSortKey =
+  | "newest"
+  | "oldest"
+  | "name_az"
+  | "name_za"
+  | "pending_first";
 
 export interface ApprovalsTabProps {
   approvalsList: any[];
@@ -54,7 +64,80 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
   triggerDeleteUserPermanently,
   onNavigateToUsersWithSearch,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isAr = i18n.language.startsWith("ar");
+  const locale = isAr ? "ar" : "en";
+  const [sortBy, setSortBy] = useState<ApprovalSortKey>("newest");
+  const [showSortPopover, setShowSortPopover] = useState(false);
+
+  const sortOptions = useMemo<SortOption<ApprovalSortKey>[]>(
+    () => [
+      {
+        value: "newest",
+        label: t("admin.listSort.newestJoined"),
+        icon: <Clock className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "oldest",
+        label: t("admin.listSort.oldestJoined"),
+        icon: <Clock className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "name_az",
+        label: t("admin.listSort.nameAz"),
+        icon: <ArrowDownAZ className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "name_za",
+        label: t("admin.listSort.nameZa"),
+        icon: <ArrowDownAZ className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "pending_first",
+        label: t("admin.listSort.pendingFirst"),
+        icon: <ListFilter className="w-3.5 h-3.5" />,
+      },
+    ],
+    [t],
+  );
+
+  const sortedApprovals = useMemo(() => {
+    const getStatusRank = (u: any) => {
+      const status =
+        u.approvalStatus ||
+        u.approval_status ||
+        (u.isActive ? "approved" : "pending");
+      if (status === "pending") return 0;
+      if (status === "rejected") return 1;
+      return 2;
+    };
+    const getCreatedTime = (u: any) =>
+      new Date(u.createdAt || u.created_at || 0).getTime() || 0;
+
+    return [...approvalsList].sort((a, b) => {
+      const aName = String(a.name || "");
+      const bName = String(b.name || "");
+      const aTime = getCreatedTime(a);
+      const bTime = getCreatedTime(b);
+      switch (sortBy) {
+        case "oldest":
+          return aTime - bTime || aName.localeCompare(bName, locale);
+        case "name_az":
+          return aName.localeCompare(bName, locale);
+        case "name_za":
+          return bName.localeCompare(aName, locale);
+        case "pending_first":
+          return (
+            getStatusRank(a) - getStatusRank(b) ||
+            bTime - aTime ||
+            aName.localeCompare(bName, locale)
+          );
+        case "newest":
+        default:
+          return bTime - aTime || aName.localeCompare(bName, locale);
+      }
+    });
+  }, [approvalsList, sortBy, locale]);
 
   return (
     <div
@@ -85,26 +168,29 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
           </button>
         </div>
 
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-2.5" />
-          <input
+        <div className="flex items-center gap-2">
+          <SearchInput
             id="approvals-search-input"
-            type="text"
-            placeholder={t("admin.approvals.searchPlaceholder")}
             value={approvalSearch}
-            onChange={(e) => setApprovalSearch(e.target.value)}
-            className="w-full pl-8 pr-8 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 focus:outline-none focus:border-amber-700"
+            onChange={setApprovalSearch}
+            placeholder={t("admin.approvals.searchPlaceholder")}
+            clearLabel={t("admin.review.clearSearch")}
+            className="flex-1 min-w-0"
           />
-          {approvalSearch && (
-            <button
-              type="button"
-              onClick={() => setApprovalSearch("")}
-              className="absolute right-2.5 top-2.5 text-stone-400 hover:text-stone-600 cursor-pointer p-0.5"
-              title="Clear search"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
+          <SortPopover<ApprovalSortKey>
+            id="approvals-sort-btn"
+            value={sortBy}
+            defaultValue="newest"
+            options={sortOptions}
+            onChange={(next) => setSortBy(next)}
+            open={showSortPopover}
+            onToggle={() => setShowSortPopover((open) => !open)}
+            onClose={() => setShowSortPopover(false)}
+            label={t("admin.review.sort.button")}
+            title={t("admin.review.sort.button")}
+            resetLabel={t("admin.review.sort.reset")}
+            isAr={isAr}
+          />
         </div>
 
         <div className="flex items-center gap-1.5 mt-2.5 overflow-x-auto -mx-1 px-1 pb-2 scrollbar-hide">
@@ -193,7 +279,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
           <>
             {/* Mobile card list (< sm) */}
             <div className="sm:hidden space-y-2">
-              {approvalsList.map((u) => {
+              {sortedApprovals.map((u) => {
                 const status =
                   u.approvalStatus ||
                   u.approval_status ||
@@ -368,7 +454,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
-                  {approvalsList.map((u) => {
+                  {sortedApprovals.map((u) => {
                     const status =
                       u.approvalStatus ||
                       u.approval_status ||

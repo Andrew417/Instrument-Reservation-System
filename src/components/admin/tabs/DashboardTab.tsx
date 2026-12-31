@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshCw, CalendarDays, Shield } from "lucide-react";
 import { getStatusColor } from "../../../lib/status-colors";
@@ -9,6 +9,25 @@ import {
 } from "../../ReservationFiltersPopover";
 import { LoadingSpinner } from "../../shared/LoadingSpinner";
 import { EmptyStateCard } from "../../shared/EmptyStateCard";
+import { SearchInput } from "../../shared/SearchInput";
+import { SortPopover } from "../../shared/SortPopover";
+import { useReservationSortOptions } from "../../../hooks/useReservationSortOptions";
+import {
+  type ReservationSortKey,
+  buildSortableMeta,
+  compareSortableReservations,
+  matchesReservationSearch,
+} from "../../../lib/reservation-sort";
+
+const DASHBOARD_SORT_KEYS: ReservationSortKey[] = [
+  "soonest",
+  "latest_date",
+  "newest",
+  "owner_az",
+  "service_az",
+  "instrument_az",
+  "outside_first",
+];
 
 export interface DashboardTabProps {
   dashboardSubTab: "today" | "upcoming" | "past";
@@ -64,16 +83,35 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   getAdminDisplayName,
 }) => {
   const { t } = useTranslation();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<ReservationSortKey>("soonest");
+  const [showSortPopover, setShowSortPopover] = useState(false);
+  const sortOptions = useReservationSortOptions(DASHBOARD_SORT_KEYS);
+  const locale = isAr ? "ar" : "en";
+
+  const applySearchAndSort = (rows: any[]) => {
+    const trimmed = searchQuery.trim();
+    const filtered = filterDashboardReservations(rows).filter((r) =>
+      trimmed
+        ? matchesReservationSearch(r, trimmed, getRowOwnerName, translateStatus)
+        : true,
+    );
+    return [...filtered].sort((a, b) =>
+      compareSortableReservations(
+        buildSortableMeta([a], a.status, getRowOwnerName),
+        buildSortableMeta([b], b.status, getRowOwnerName),
+        sortBy,
+        locale,
+      ),
+    );
+  };
 
   const renderGroupedSchedule = (
     rows: any[],
     emptyText: string,
     sortDaysDescending = false,
   ) => {
-    const filtered = [...filterDashboardReservations(rows)].sort(
-      (a, b) =>
-        new Date(a.start_time).getTime() - new Date(b.start_time).getTime(),
-    );
+    const filtered = applySearchAndSort(rows);
     if (filtered.length === 0) {
       return <EmptyStateCard description={emptyText} />;
     }
@@ -87,8 +125,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       if (!groups[key]) groups[key] = [];
       groups[key].push(r);
     }
+    const shouldReverseDays =
+      sortBy === "latest_date"
+        ? true
+        : sortBy === "soonest"
+          ? false
+          : sortDaysDescending;
     const dayKeys = Object.keys(groups).sort((a, b) =>
-      sortDaysDescending ? b.localeCompare(a) : a.localeCompare(b),
+      shouldReverseDays ? b.localeCompare(a) : a.localeCompare(b),
     );
     return (
       <div className="space-y-5">
@@ -238,10 +282,55 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-2 relative">
+          {/* Search bar: full-width below tabs on mobile, inline beside Sort on desktop */}
+          <SearchInput
+            id="dashboard-search-input"
+            value={searchQuery}
+            onChange={setSearchQuery}
+            className="order-last w-full lg:order-none lg:flex-1 lg:min-w-[180px] lg:max-w-sm lg:ms-auto"
+            placeholder={t("admin.listSort.dashboardSearch", {
+              defaultValue: "Search instrument, service, member, or hall...",
+            })}
+            clearLabel={t("admin.review.clearSearch", {
+              defaultValue: "Clear search",
+            })}
+          />
+
+          <div className="flex items-center gap-1.5 sm:gap-2 relative shrink-0">
+            <SortPopover<ReservationSortKey>
+              id="dashboard-sort-btn"
+              value={sortBy}
+              defaultValue="soonest"
+              options={sortOptions}
+              onChange={(next) => setSortBy(next)}
+              open={showSortPopover}
+              onToggle={() => {
+                setShowSortPopover((open) => {
+                  const next = !open;
+                  if (next && showDashboardFilters)
+                    setShowDashboardFilters(false);
+                  return next;
+                });
+              }}
+              onClose={() => setShowSortPopover(false)}
+              label={t("admin.review.sort.button", { defaultValue: "Sort" })}
+              title={t("admin.review.sort.title", {
+                defaultValue: "Sort Requests",
+              })}
+              resetLabel={t("admin.review.sort.reset", {
+                defaultValue: "Reset",
+              })}
+              isAr={isAr}
+            />
             <ReservationFiltersPopover
               open={showDashboardFilters}
-              onToggle={() => setShowDashboardFilters((open) => !open)}
+              onToggle={() => {
+                setShowDashboardFilters((open) => {
+                  const next = !open;
+                  if (next && showSortPopover) setShowSortPopover(false);
+                  return next;
+                });
+              }}
               filters={dashboardFilters}
               onChange={setDashboardFilters}
               options={dashboardFilterOptions}
@@ -283,20 +372,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               />
             ) : (
               (() => {
-                const todayApproved = filterDashboardReservations(
-                  todaysReservations,
-                )
-                  .filter(
+                const todayApproved = applySearchAndSort(
+                  todaysReservations.filter(
                     (r) =>
                       r.status === "approved" ||
                       r.status === "ongoing" ||
                       r.status === "completed",
-                  )
-                  .sort(
-                    (a, b) =>
-                      new Date(a.start_time).getTime() -
-                      new Date(b.start_time).getTime(),
-                  );
+                  ),
+                );
                 if (todayApproved.length === 0) {
                   return (
                     <EmptyStateCard description={t("admin.dashboard.empty")} />

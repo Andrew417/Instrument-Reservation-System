@@ -8,10 +8,15 @@ import {
   Trash2,
   RefreshCw,
   Sliders,
-  Search,
-  X,
+  ArrowDownAZ,
+  CheckCircle2,
+  AlertTriangle,
+  Clock,
+  Layers,
 } from "lucide-react";
 import { LoadingSpinner } from "../../shared/LoadingSpinner";
+import { SearchInput } from "../../shared/SearchInput";
+import { SortPopover, type SortOption } from "../../shared/SortPopover";
 import { useAuth } from "../../../contexts/AuthContext.tsx";
 import {
   EMPTY_FILTER_STATE,
@@ -20,6 +25,14 @@ import {
   type FilterOptions,
   type ReservationFilterState,
 } from "../../ReservationFiltersPopover";
+
+type InstrumentSortKey =
+  | "active_first"
+  | "name_az"
+  | "name_za"
+  | "category_az"
+  | "out_of_service_first"
+  | "manual_first";
 
 export interface InstrumentsTabProps {
   instrumentsList: any[];
@@ -40,12 +53,16 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
   onDeleteInstrument,
   onRestoreInstrument,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isAr = i18n.language.startsWith("ar");
+  const locale = isAr ? "ar" : "en";
   const { sessionToken } = useAuth();
   const [typesSettings, setTypesSettings] = useState<any[]>([]);
   const [loadingTypes, setLoadingTypes] = useState<boolean>(false);
   const [savingType, setSavingType] = useState<string | null>(null);
   const [showInstrumentFilters, setShowInstrumentFilters] = useState(false);
+  const [showSortPopover, setShowSortPopover] = useState(false);
+  const [sortBy, setSortBy] = useState<InstrumentSortKey>("active_first");
   const [instrumentSearch, setInstrumentSearch] = useState("");
   const [inventorySubTab, setInventorySubTab] = useState<
     "instruments" | "categories"
@@ -54,6 +71,42 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
     useState<ReservationFilterState>({
       ...EMPTY_FILTER_STATE,
     });
+
+  const sortOptions = useMemo<SortOption<InstrumentSortKey>[]>(
+    () => [
+      {
+        value: "active_first",
+        label: t("admin.listSort.activeFirst"),
+        icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "name_az",
+        label: t("admin.listSort.nameAz"),
+        icon: <ArrowDownAZ className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "name_za",
+        label: t("admin.listSort.nameZa"),
+        icon: <ArrowDownAZ className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "category_az",
+        label: t("admin.listSort.categoryAz"),
+        icon: <Layers className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "out_of_service_first",
+        label: t("admin.listSort.outOfServiceFirst"),
+        icon: <AlertTriangle className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "manual_first",
+        label: t("admin.listSort.manualFirst"),
+        icon: <Clock className="w-3.5 h-3.5" />,
+      },
+    ],
+    [t],
+  );
 
   const instrumentFilterOptions = useMemo<FilterOptions>(() => {
     const unique = (values: unknown[]) =>
@@ -130,9 +183,49 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
         .sort((a, b) => {
           const aIsRetired = Boolean(a.isRemoved ?? a.is_removed);
           const bIsRetired = Boolean(b.isRemoved ?? b.is_removed);
-          return Number(aIsRetired) - Number(bIsRetired);
+          const aOos = Boolean(a.isOutOfService ?? a.is_out_of_service);
+          const bOos = Boolean(b.isOutOfService ?? b.is_out_of_service);
+          const aManual =
+            (a.bookingMode || a.booking_mode || "instant") !== "instant";
+          const bManual =
+            (b.bookingMode || b.booking_mode || "instant") !== "instant";
+          const aName = String(a.name || "");
+          const bName = String(b.name || "");
+          const aType = String(a.type || "");
+          const bType = String(b.type || "");
+
+          switch (sortBy) {
+            case "name_az":
+              return aName.localeCompare(bName, locale);
+            case "name_za":
+              return bName.localeCompare(aName, locale);
+            case "category_az":
+              return (
+                aType.localeCompare(bType, locale) ||
+                aName.localeCompare(bName, locale)
+              );
+            case "out_of_service_first":
+              return (
+                Number(bOos) - Number(aOos) ||
+                Number(aIsRetired) - Number(bIsRetired) ||
+                aName.localeCompare(bName, locale)
+              );
+            case "manual_first":
+              return (
+                Number(bManual) - Number(aManual) ||
+                Number(aIsRetired) - Number(bIsRetired) ||
+                aName.localeCompare(bName, locale)
+              );
+            case "active_first":
+            default:
+              return (
+                Number(aIsRetired) - Number(bIsRetired) ||
+                Number(aOos) - Number(bOos) ||
+                aName.localeCompare(bName, locale)
+              );
+          }
         }),
-    [instrumentFilters, instrumentSearch, instrumentsList],
+    [instrumentFilters, instrumentSearch, instrumentsList, sortBy, locale],
   );
 
   const fetchTypes = async () => {
@@ -221,52 +314,55 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
             </button>
           </div>
 
-          {inventorySubTab === "instruments" && (
-            <ReservationFiltersPopover
-              open={showInstrumentFilters}
-              onToggle={() => setShowInstrumentFilters((open) => !open)}
-              filters={instrumentFilters}
-              onChange={setInstrumentFilters}
-              options={instrumentFilterOptions}
-              getOwnerName={() => ""}
-              isAr={false}
-              context="instrument"
-            />
-          )}
         </div>
 
         {inventorySubTab === "instruments" && (
           <div className="flex items-center gap-2 flex-1 min-w-[260px]">
-            <div className="relative flex-1 min-w-0">
-              <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 rtl:left-auto rtl:right-3 pointer-events-none" />
-              <input
-                type="search"
-                aria-label={t("admin.instruments.searchPlaceholder", {
-                  defaultValue: "Search instruments...",
-                })}
-                placeholder={t("admin.instruments.searchPlaceholder", {
-                  defaultValue: "Search instruments...",
-                })}
-                value={instrumentSearch}
-                onChange={(event) => setInstrumentSearch(event.target.value)}
-                className="w-full pl-8 pr-8 rtl:pl-8 rtl:pr-8 py-1.5 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:border-amber-700 transition"
-              />
-              {instrumentSearch && (
-                <button
-                  type="button"
-                  aria-label={t("common.clear", { defaultValue: "Clear" })}
-                  onClick={() => setInstrumentSearch("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 rtl:right-auto rtl:left-2.5 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
+            <SearchInput
+              id="instruments-search-input"
+              value={instrumentSearch}
+              onChange={setInstrumentSearch}
+              placeholder={t("admin.instruments.searchPlaceholder", {
+                defaultValue: "Search instruments...",
+              })}
+              clearLabel={t("admin.review.clearSearch")}
+              className="flex-1 min-w-0"
+            />
+            <SortPopover<InstrumentSortKey>
+              id="instruments-sort-btn"
+              value={sortBy}
+              defaultValue="active_first"
+              options={sortOptions}
+              onChange={(next) => setSortBy(next)}
+              open={showSortPopover}
+              onToggle={() => {
+                setShowSortPopover((open) => !open);
+                setShowInstrumentFilters(false);
+              }}
+              onClose={() => setShowSortPopover(false)}
+              label={t("admin.review.sort.button")}
+              title={t("admin.review.sort.button")}
+              resetLabel={t("admin.review.sort.reset")}
+              isAr={isAr}
+            />
+            <ReservationFiltersPopover
+              open={showInstrumentFilters}
+              onToggle={() => {
+                setShowInstrumentFilters((open) => !open);
+                setShowSortPopover(false);
+              }}
+              filters={instrumentFilters}
+              onChange={setInstrumentFilters}
+              options={instrumentFilterOptions}
+              getOwnerName={() => ""}
+              isAr={isAr}
+              context="instrument"
+            />
 
             <button
               id="btn-add-new-instrument"
               onClick={onOpenCreateInstrument}
-              className="h-8 px-3 rounded-lg bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs shrink-0"
+              className="h-8 sm:h-9 px-3 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs shrink-0"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span>{t("admin.instruments.addButton")}</span>

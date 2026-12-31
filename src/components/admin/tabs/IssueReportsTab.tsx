@@ -11,7 +11,6 @@ import {
   Music2,
   Phone,
   RefreshCw,
-  Search,
   User,
   Wrench,
   X,
@@ -20,6 +19,7 @@ import {
 import { adminFetch } from "../../../lib/auth-helpers";
 import { formatDisplayDate, formatHhmmTo12Hour } from "../../../lib/date-utils";
 import { CONDITION_TAG_OPTIONS } from "../../ConditionCheckModal";
+import { SearchInput } from "../../shared/SearchInput";
 
 export type IssueReportResolutionStatus =
   | "open"
@@ -349,18 +349,18 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
             })}
           </div>
 
-          <div className="relative w-full md:w-64">
-            <Search className="w-3.5 h-3.5 text-stone-400 absolute inset-y-0 my-auto start-3 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t("admin.issueReports.searchPlaceholder", {
-                defaultValue: "Search instrument, reporter, notes...",
-              })}
-              className="w-full ps-8 pe-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-amber-700"
-            />
-          </div>
+          <SearchInput
+            id="issue-reports-search-input"
+            value={searchQuery}
+            onChange={setSearchQuery}
+            className="w-full md:w-64"
+            placeholder={t("admin.issueReports.searchPlaceholder", {
+              defaultValue: "Search instrument, reporter, notes...",
+            })}
+            clearLabel={t("admin.review.clearSearch", {
+              defaultValue: "Clear search",
+            })}
+          />
         </div>
       </div>
 

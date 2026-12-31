@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import {
   X,
-  Search,
   Church,
   Users,
   Check,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import { adminFetch } from "../../lib/auth-helpers";
 import { LoadingSpinner } from "../shared/LoadingSpinner";
+import { SearchInput } from "../shared/SearchInput";
 import type { ServiceItem } from "./tabs/ServicesTab";
 
 export interface ServiceUser {
@@ -388,27 +388,18 @@ export const ServiceUsersModal: React.FC<ServiceUsersModalProps> = ({
         {/* Search, Filter Pills, and Bulk Actions */}
         <div className="p-4 sm:p-5 border-b border-stone-100 space-y-3">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-            <div className="relative flex-1">
-              <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 rtl:left-auto rtl:right-3" />
-              <input
-                type="text"
-                placeholder={t("admin.services.searchMembersPlaceholder", {
-                  defaultValue: "Search members by name...",
-                })}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-8 pr-3 rtl:pl-3 rtl:pr-8 py-1.5 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:border-amber-700 transition"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 rtl:right-auto rtl:left-2.5 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
+            <SearchInput
+              id="service-users-search-input"
+              value={search}
+              onChange={setSearch}
+              className="flex-1"
+              placeholder={t("admin.services.searchMembersPlaceholder", {
+                defaultValue: "Search members by name...",
+              })}
+              clearLabel={t("admin.review.clearSearch", {
+                defaultValue: "Clear search",
+              })}
+            />
 
             {/* Filter Tabs */}
             <div className="flex p-0.5 bg-stone-100 rounded-xl text-xs font-semibold gap-0.5 self-start sm:self-auto shrink-0">

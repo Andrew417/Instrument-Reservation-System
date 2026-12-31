@@ -40,6 +40,25 @@ import {
   Eye,
 } from "lucide-react";
 import { getStatusColor } from "../lib/status-colors.ts";
+import { SearchInput } from "./shared/SearchInput";
+import { SortPopover } from "./shared/SortPopover";
+import { useReservationSortOptions } from "../hooks/useReservationSortOptions";
+import {
+  type ReservationSortKey,
+  buildSortableMeta,
+  compareSortableReservations,
+  matchesReservationSearch,
+} from "../lib/reservation-sort";
+
+const MY_RESERVATIONS_SORT_KEYS: ReservationSortKey[] = [
+  "soonest",
+  "latest_date",
+  "newest",
+  "oldest",
+  "service_az",
+  "instrument_az",
+  "outside_first",
+];
 
 const STATUS_LABEL_KEYS: Record<string, string> = {
   pending: "common.pending",
@@ -97,6 +116,10 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
   const [activeTab, setActiveTab] = useState<"upcoming" | "pending" | "past">(
     "upcoming",
   );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<ReservationSortKey>("soonest");
+  const [showSortPopover, setShowSortPopover] = useState(false);
+  const sortOptions = useReservationSortOptions(MY_RESERVATIONS_SORT_KEYS);
 
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>(
     {},
@@ -383,6 +406,49 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
         ? categorizedData.pendingList
         : categorizedData.pastList;
 
+  const visibleList = useMemo(() => {
+    const trimmed = searchQuery.trim();
+    const translateStatus = (status: string) =>
+      t(STATUS_LABEL_KEYS[status] || `common.${status}`, {
+        defaultValue: status,
+      });
+
+    const filtered = trimmed
+      ? currentList.filter((item) => {
+          const rows =
+            item.type === "series" ? item.data.occurrences : [item.data];
+          return rows.some((r: any) =>
+            matchesReservationSearch(r, trimmed, undefined, translateStatus),
+          );
+        })
+      : currentList;
+
+    const effectiveSort: ReservationSortKey =
+      activeTab === "past" && sortBy === "soonest" && !trimmed
+        ? "latest_date"
+        : sortBy;
+    const locale = isRTL ? "ar" : "en";
+
+    return [...filtered].sort((a, b) => {
+      const aRows = a.type === "series" ? a.data.occurrences : [a.data];
+      const bRows = b.type === "series" ? b.data.occurrences : [b.data];
+      const aStatus =
+        a.type === "series"
+          ? a.data.occurrences[0]?.status || ""
+          : a.data.status || "";
+      const bStatus =
+        b.type === "series"
+          ? b.data.occurrences[0]?.status || ""
+          : b.data.status || "";
+      return compareSortableReservations(
+        buildSortableMeta(aRows, aStatus),
+        buildSortableMeta(bRows, bStatus),
+        effectiveSort,
+        locale,
+      );
+    });
+  }, [currentList, searchQuery, sortBy, activeTab, isRTL, t]);
+
   return (
     <div
       id="screen-5-my-reservations"
@@ -512,6 +578,51 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
         </div>
       </div>
 
+      {/* Compact Search & Sort Bar */}
+      <div className="flex items-center gap-2">
+        <SearchInput
+          id="my-reservations-search-input"
+          value={searchQuery}
+          onChange={setSearchQuery}
+          className="flex-1 min-w-0"
+          placeholder={t("admin.listSort.myReservationsSearch", {
+            defaultValue: "Search service, instrument, hall, status, or date...",
+          })}
+          clearLabel={t("admin.review.clearSearch", {
+            defaultValue: "Clear search",
+          })}
+          trailing={
+            !loading && currentList.length > 0 ? (
+              <span className="px-1.5 py-0.5 rounded-md bg-stone-200/70 text-stone-600 text-[10px] font-bold tabular-nums whitespace-nowrap pointer-events-none">
+                {searchQuery.trim()
+                  ? t("admin.review.resultsCount", {
+                      shown: visibleList.length,
+                      total: currentList.length,
+                      defaultValue: `${visibleList.length} of ${currentList.length}`,
+                    })
+                  : visibleList.length}
+              </span>
+            ) : null
+          }
+        />
+        <SortPopover<ReservationSortKey>
+          id="my-reservations-sort-btn"
+          value={sortBy}
+          defaultValue="soonest"
+          options={sortOptions}
+          onChange={(next) => setSortBy(next)}
+          open={showSortPopover}
+          onToggle={() => setShowSortPopover((open) => !open)}
+          onClose={() => setShowSortPopover(false)}
+          label={t("admin.review.sort.button", { defaultValue: "Sort" })}
+          title={t("admin.review.sort.title", {
+            defaultValue: "Sort Requests",
+          })}
+          resetLabel={t("admin.review.sort.reset", { defaultValue: "Reset" })}
+          isAr={isRTL}
+        />
+      </div>
+
       {/* Cancellation Modal Confirmation Overlay */}
       {cancellingItem && (
         <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
@@ -600,36 +711,54 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
             {t("calendar.tryAgain")}
           </button>
         </div>
-      ) : currentList.length === 0 ? (
+      ) : visibleList.length === 0 ? (
         <div className="bg-white rounded-3xl p-12 text-center border border-stone-200 shadow-2xs space-y-3">
           <div className="w-12 h-12 rounded-2xl bg-stone-100 text-stone-400 flex items-center justify-center mx-auto">
             <Calendar className="w-6 h-6" />
           </div>
           <div className="text-sm font-bold text-stone-800">
-            {t("myReservations.noReservations")}
+            {searchQuery.trim()
+              ? t("admin.review.empty", {
+                  defaultValue: "No reservations match your search.",
+                })
+              : t("myReservations.noReservations")}
           </div>
-          <p className="text-xs text-stone-500 max-w-sm mx-auto">
-            {activeTab === "upcoming"
-              ? t("myReservations.noUpcomingDesc")
-              : activeTab === "pending"
-                ? t("myReservations.noPendingDesc")
-                : t("myReservations.noPastDesc")}
-          </p>
-          {activeTab !== "past" && (
-            <div className="pt-2 flex items-center justify-center gap-2">
+          {!searchQuery.trim() && (
+            <p className="text-xs text-stone-500 max-w-sm mx-auto">
+              {activeTab === "upcoming"
+                ? t("myReservations.noUpcomingDesc")
+                : activeTab === "pending"
+                  ? t("myReservations.noPendingDesc")
+                  : t("myReservations.noPastDesc")}
+            </p>
+          )}
+          <div className="pt-2 flex items-center justify-center gap-2">
+            {searchQuery.trim() ? (
               <button
                 type="button"
-                onClick={onOpenNewReservation}
-                className="px-4 py-1.5 bg-amber-800 hover:bg-amber-900 active:bg-amber-950 text-white text-xs font-bold rounded-xl transition cursor-pointer touch-manipulation"
+                onClick={() => setSearchQuery("")}
+                className="px-4 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold rounded-xl transition cursor-pointer"
               >
-                {t("myReservations.newReservation")}
+                {t("admin.review.clearSearch", {
+                  defaultValue: "Clear search",
+                })}
               </button>
-            </div>
-          )}
+            ) : (
+              activeTab !== "past" && (
+                <button
+                  type="button"
+                  onClick={onOpenNewReservation}
+                  className="px-4 py-1.5 bg-amber-800 hover:bg-amber-900 active:bg-amber-950 text-white text-xs font-bold rounded-xl transition cursor-pointer touch-manipulation"
+                >
+                  {t("myReservations.newReservation")}
+                </button>
+              )
+            )}
+          </div>
         </div>
       ) : (
         <div className="space-y-3 sm:space-y-4">
-          {currentList.map((item) => {
+          {visibleList.map((item) => {
             if (item.type === "single") {
               const res = item.data;
               const startUtc = new Date(res.start_time || res.startTime);

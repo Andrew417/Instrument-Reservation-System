@@ -1468,6 +1468,21 @@
         "outsideFirstDesc": "Prioritize outside/paid bookings"
       }
     },
+    "listSort": {
+      "nameAz": "Name (A–Z)",
+      "nameZa": "Name (Z–A)",
+      "newestJoined": "Newest joined",
+      "oldestJoined": "Oldest joined",
+      "trustedFirst": "Trusted first",
+      "musiciansFirst": "Musicians first",
+      "pendingFirst": "Pending first",
+      "activeFirst": "Active first",
+      "categoryAz": "Category (A–Z)",
+      "outOfServiceFirst": "Out of service first",
+      "manualFirst": "Manual approval first",
+      "dashboardSearch": "Search instrument, service, member, or hall...",
+      "myReservationsSearch": "Search service, instrument, hall, status, or date..."
+    },
     "approvals": {
       "pendingBadge": "{{count}} Pending",
       "description": "Review new member registrations. Approved accounts can log in; rejected accounts stay in the audit log.",

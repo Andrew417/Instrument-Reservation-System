@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Search,
   ExternalLink,
   MessageCircle,
   Clock,
@@ -12,9 +11,13 @@ import {
   Music2,
   ShieldCheck,
   Church,
+  ArrowDownAZ,
+  ListFilter,
 } from "lucide-react";
 import { getStatusColor } from "../../../lib/status-colors";
 import { LoadingSpinner } from "../../shared/LoadingSpinner";
+import { SearchInput } from "../../shared/SearchInput";
+import { SortPopover, type SortOption } from "../../shared/SortPopover";
 import {
   ActiveFiltersBar,
   EMPTY_FILTER_STATE,
@@ -22,6 +25,15 @@ import {
   type FilterOptions,
   type ReservationFilterState,
 } from "../../ReservationFiltersPopover";
+
+type UserSortKey =
+  | "name_az"
+  | "name_za"
+  | "newest"
+  | "oldest"
+  | "trusted_first"
+  | "musicians_first"
+  | "pending_first";
 
 export interface UsersTabProps {
   usersList: any[];
@@ -57,10 +69,54 @@ export const UsersTab: React.FC<UsersTabProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const [showUserFilters, setShowUserFilters] = useState(false);
+  const [showSortPopover, setShowSortPopover] = useState(false);
+  const [sortBy, setSortBy] = useState<UserSortKey>("name_az");
   const [userFilters, setUserFilters] = useState<ReservationFilterState>({
     ...EMPTY_FILTER_STATE,
   });
   const isAr = i18n.language.startsWith("ar");
+  const locale = isAr ? "ar" : "en";
+
+  const sortOptions = useMemo<SortOption<UserSortKey>[]>(
+    () => [
+      {
+        value: "name_az",
+        label: t("admin.listSort.nameAz"),
+        icon: <ArrowDownAZ className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "name_za",
+        label: t("admin.listSort.nameZa"),
+        icon: <ArrowDownAZ className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "newest",
+        label: t("admin.listSort.newestJoined"),
+        icon: <Clock className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "oldest",
+        label: t("admin.listSort.oldestJoined"),
+        icon: <Clock className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "trusted_first",
+        label: t("admin.listSort.trustedFirst"),
+        icon: <Sparkles className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "musicians_first",
+        label: t("admin.listSort.musiciansFirst"),
+        icon: <Music2 className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "pending_first",
+        label: t("admin.listSort.pendingFirst"),
+        icon: <ListFilter className="w-3.5 h-3.5" />,
+      },
+    ],
+    [t],
+  );
 
   const userFilterOptions = useMemo<FilterOptions>(
     () => ({
@@ -73,9 +129,19 @@ export const UsersTab: React.FC<UsersTabProps> = ({
     [],
   );
 
-  const filteredUsers = useMemo(
-    () =>
-      usersList.filter((user) => {
+  const filteredUsers = useMemo(() => {
+    const getApprovalRank = (user: any) => {
+      const status =
+        user.approval_status || user.approvalStatus || "approved";
+      if (status === "pending") return 0;
+      if (status === "rejected") return 1;
+      return 2;
+    };
+    const getCreatedTime = (user: any) =>
+      new Date(user.createdAt || user.created_at || 0).getTime() || 0;
+
+    return usersList
+      .filter((user) => {
         const approvalStatus =
           user.approval_status || user.approvalStatus || "approved";
         const accountStatus =
@@ -99,9 +165,44 @@ export const UsersTab: React.FC<UsersTabProps> = ({
           !userFilters.instrumentStatuses?.length ||
           userFilters.instrumentStatuses.includes(accountStatus);
         return matchesRole && matchesBadge && matchesStatus;
-      }),
-    [userFilters, usersList],
-  );
+      })
+      .sort((a, b) => {
+        const aName = String(a.name || "");
+        const bName = String(b.name || "");
+        switch (sortBy) {
+          case "name_za":
+            return bName.localeCompare(aName, locale);
+          case "newest":
+            return (
+              getCreatedTime(b) - getCreatedTime(a) ||
+              aName.localeCompare(bName, locale)
+            );
+          case "oldest":
+            return (
+              getCreatedTime(a) - getCreatedTime(b) ||
+              aName.localeCompare(bName, locale)
+            );
+          case "trusted_first":
+            return (
+              Number(Boolean(b.isTrusted)) - Number(Boolean(a.isTrusted)) ||
+              aName.localeCompare(bName, locale)
+            );
+          case "musicians_first":
+            return (
+              Number(Boolean(b.isMusician)) - Number(Boolean(a.isMusician)) ||
+              aName.localeCompare(bName, locale)
+            );
+          case "pending_first":
+            return (
+              getApprovalRank(a) - getApprovalRank(b) ||
+              aName.localeCompare(bName, locale)
+            );
+          case "name_az":
+          default:
+            return aName.localeCompare(bName, locale);
+        }
+      });
+  }, [userFilters, usersList, sortBy, locale]);
 
   return (
     <div className="bg-white border border-stone-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
@@ -113,19 +214,37 @@ export const UsersTab: React.FC<UsersTabProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="relative flex-1 min-w-0">
-            <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-2.5" />
-            <input
-              type="text"
-              placeholder={t("admin.users.searchPlaceholder")}
-              value={userSearch}
-              onChange={(e) => setUserSearch(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 focus:outline-none focus:border-amber-700"
-            />
-          </div>
+          <SearchInput
+            id="users-search-input"
+            value={userSearch}
+            onChange={setUserSearch}
+            placeholder={t("admin.users.searchPlaceholder")}
+            clearLabel={t("admin.review.clearSearch")}
+            className="flex-1 min-w-0"
+          />
+          <SortPopover<UserSortKey>
+            id="users-sort-btn"
+            value={sortBy}
+            defaultValue="name_az"
+            options={sortOptions}
+            onChange={(next) => setSortBy(next)}
+            open={showSortPopover}
+            onToggle={() => {
+              setShowSortPopover((open) => !open);
+              setShowUserFilters(false);
+            }}
+            onClose={() => setShowSortPopover(false)}
+            label={t("admin.review.sort.button")}
+            title={t("admin.review.sort.button")}
+            resetLabel={t("admin.review.sort.reset")}
+            isAr={isAr}
+          />
           <ReservationFiltersPopover
             open={showUserFilters}
-            onToggle={() => setShowUserFilters((open) => !open)}
+            onToggle={() => {
+              setShowUserFilters((open) => !open);
+              setShowSortPopover(false);
+            }}
             filters={userFilters}
             onChange={setUserFilters}
             options={userFilterOptions}

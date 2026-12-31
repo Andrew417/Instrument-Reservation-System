@@ -20,10 +20,6 @@ import {
   ChevronDown,
   Sparkles,
   FileText,
-  Clock,
-  ArrowDownAZ,
-  Music2,
-  ListFilter,
 } from "lucide-react";
 import {
   getStatusColor,
@@ -35,7 +31,8 @@ import {
   type ReservationFilterState,
 } from "../../ReservationFiltersPopover";
 import { SearchInput } from "../../shared/SearchInput";
-import { SortPopover, type SortOption } from "../../shared/SortPopover";
+import { SortPopover } from "../../shared/SortPopover";
+import { useReservationSortOptions } from "../../../hooks/useReservationSortOptions";
 import {
   DEFAULT_RESERVATION_SORT,
   type ReservationSortKey,
@@ -239,101 +236,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
   );
   const [showSortPopover, setShowSortPopover] = React.useState(false);
 
-  const sortOptions = React.useMemo<SortOption<ReservationSortKey>[]>(
-    () => [
-      {
-        value: "newest",
-        label: t("admin.review.sort.newest", {
-          defaultValue: "Newest submitted",
-        }),
-        description: t("admin.review.sort.newestDesc", {
-          defaultValue: "Most recently requested first",
-        }),
-        icon: <Clock className="w-3.5 h-3.5" />,
-      },
-      {
-        value: "oldest",
-        label: t("admin.review.sort.oldest", {
-          defaultValue: "Oldest submitted",
-        }),
-        description: t("admin.review.sort.oldestDesc", {
-          defaultValue: "Requests waiting longest first",
-        }),
-        icon: <Clock className="w-3.5 h-3.5" />,
-      },
-      {
-        value: "soonest",
-        label: t("admin.review.sort.soonest", {
-          defaultValue: "Soonest booking date",
-        }),
-        description: t("admin.review.sort.soonestDesc", {
-          defaultValue: "Upcoming reservations first",
-        }),
-        icon: <CalendarDays className="w-3.5 h-3.5" />,
-      },
-      {
-        value: "latest_date",
-        label: t("admin.review.sort.latestDate", {
-          defaultValue: "Latest booking date",
-        }),
-        description: t("admin.review.sort.latestDateDesc", {
-          defaultValue: "Furthest future date first",
-        }),
-        icon: <CalendarDays className="w-3.5 h-3.5" />,
-      },
-      {
-        value: "pending_first",
-        label: t("admin.review.sort.pendingFirst", {
-          defaultValue: "Pending first",
-        }),
-        description: t("admin.review.sort.pendingFirstDesc", {
-          defaultValue: "Unreviewed requests at the top",
-        }),
-        icon: <ListFilter className="w-3.5 h-3.5" />,
-      },
-      {
-        value: "owner_az",
-        label: t("admin.review.sort.ownerAz", {
-          defaultValue: "Requester (A–Z)",
-        }),
-        description: t("admin.review.sort.ownerAzDesc", {
-          defaultValue: "Alphabetical by member name",
-        }),
-        icon: <ArrowDownAZ className="w-3.5 h-3.5" />,
-      },
-      {
-        value: "service_az",
-        label: t("admin.review.sort.serviceAz", {
-          defaultValue: "Service (A–Z)",
-        }),
-        description: t("admin.review.sort.serviceAzDesc", {
-          defaultValue: "Alphabetical by service name",
-        }),
-        icon: <ArrowDownAZ className="w-3.5 h-3.5" />,
-      },
-      {
-        value: "instrument_az",
-        label: t("admin.review.sort.instrumentAz", {
-          defaultValue: "Instrument (A–Z)",
-        }),
-        description: t("admin.review.sort.instrumentAzDesc", {
-          defaultValue: "Alphabetical by instrument or type",
-        }),
-        icon: <Music2 className="w-3.5 h-3.5" />,
-      },
-      {
-        value: "outside_first",
-        label: t("admin.review.sort.outsideFirst", {
-          defaultValue: "Outside church first",
-        }),
-        description: t("admin.review.sort.outsideFirstDesc", {
-          defaultValue: "Prioritize outside/paid bookings",
-        }),
-        icon: <DollarSign className="w-3.5 h-3.5" />,
-      },
-    ],
-    [t],
-  );
+  const sortOptions = useReservationSortOptions();
 
   const groupedReservationItems = React.useMemo(
     () => groupReservations(reservations),

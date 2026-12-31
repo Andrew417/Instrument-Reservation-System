@@ -1472,6 +1472,21 @@
         "outsideFirstDesc": "أولوية للحجوزات الخارجية/المدفوعة"
       }
     },
+    "listSort": {
+      "nameAz": "الاسم (أ–ي)",
+      "nameZa": "الاسم (ي–أ)",
+      "newestJoined": "الأحدث تسجيلاً",
+      "oldestJoined": "الأقدم تسجيلاً",
+      "trustedFirst": "الموثوقون أولاً",
+      "musiciansFirst": "العازفون أولاً",
+      "pendingFirst": "قيد المراجعة أولاً",
+      "activeFirst": "النشط أولاً",
+      "categoryAz": "الفئة (أ–ي)",
+      "outOfServiceFirst": "خارج الخدمة أولاً",
+      "manualFirst": "موافقة يدوية أولاً",
+      "dashboardSearch": "ابحث بالآلة، الخدمة، العضو أو القاعة...",
+      "myReservationsSearch": "ابحث بالخدمة، الآلة، القاعة، الحالة أو التاريخ..."
+    },
     "approvals": {
       "pendingBadge": "{{count}} قيد المراجعة",
       "description": "مراجعة تسجيلات الأعضاء الجدد. الحسابات المعتمدة يمكنها تسجيل الدخول؛ الحسابات المرفوضة تبقى في سجل التدقيق.",
