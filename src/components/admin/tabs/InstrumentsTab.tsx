@@ -282,9 +282,9 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
   return (
     <div className="bg-white border border-stone-200 rounded-3xl p-3.5 sm:p-5 shadow-xs space-y-3.5">
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-stone-200/80 pb-3 flex-wrap">
+      <div className="flex flex-col gap-3 border-b border-stone-200/80 pb-3">
         {/* Sub-tab switcher (left) */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-1 bg-stone-900/[0.06] p-1 rounded-2xl border border-stone-300/50">
             <button
               type="button"
@@ -314,10 +314,44 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
             </button>
           </div>
 
+          {inventorySubTab === "instruments" && (
+            <div className="flex items-center gap-1.5 shrink-0">
+              <SortPopover<InstrumentSortKey>
+                id="instruments-sort-btn"
+                value={sortBy}
+                defaultValue="active_first"
+                options={sortOptions}
+                onChange={(next) => setSortBy(next)}
+                open={showSortPopover}
+                onToggle={() => {
+                  setShowSortPopover((open) => !open);
+                  setShowInstrumentFilters(false);
+                }}
+                onClose={() => setShowSortPopover(false)}
+                label={t("admin.review.sort.button")}
+                title={t("admin.review.sort.button")}
+                resetLabel={t("admin.review.sort.reset")}
+                isAr={isAr}
+              />
+              <ReservationFiltersPopover
+                open={showInstrumentFilters}
+                onToggle={() => {
+                  setShowInstrumentFilters((open) => !open);
+                  setShowSortPopover(false);
+                }}
+                filters={instrumentFilters}
+                onChange={setInstrumentFilters}
+                options={instrumentFilterOptions}
+                getOwnerName={() => ""}
+                isAr={isAr}
+                context="instrument"
+              />
+            </div>
+          )}
         </div>
 
         {inventorySubTab === "instruments" && (
-          <div className="flex items-center gap-2 flex-1 min-w-[260px]">
+          <div className="flex items-center gap-2 min-w-0">
             <SearchInput
               id="instruments-search-input"
               value={instrumentSearch}
@@ -328,37 +362,6 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
               clearLabel={t("admin.review.clearSearch")}
               className="flex-1 min-w-0"
             />
-            <SortPopover<InstrumentSortKey>
-              id="instruments-sort-btn"
-              value={sortBy}
-              defaultValue="active_first"
-              options={sortOptions}
-              onChange={(next) => setSortBy(next)}
-              open={showSortPopover}
-              onToggle={() => {
-                setShowSortPopover((open) => !open);
-                setShowInstrumentFilters(false);
-              }}
-              onClose={() => setShowSortPopover(false)}
-              label={t("admin.review.sort.button")}
-              title={t("admin.review.sort.button")}
-              resetLabel={t("admin.review.sort.reset")}
-              isAr={isAr}
-            />
-            <ReservationFiltersPopover
-              open={showInstrumentFilters}
-              onToggle={() => {
-                setShowInstrumentFilters((open) => !open);
-                setShowSortPopover(false);
-              }}
-              filters={instrumentFilters}
-              onChange={setInstrumentFilters}
-              options={instrumentFilterOptions}
-              getOwnerName={() => ""}
-              isAr={isAr}
-              context="instrument"
-            />
-
             <button
               id="btn-add-new-instrument"
               onClick={onOpenCreateInstrument}

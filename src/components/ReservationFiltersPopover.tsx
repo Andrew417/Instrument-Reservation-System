@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Filter, X, Search, ChevronDown, Check } from "lucide-react";
 
@@ -494,7 +494,7 @@ export const ReservationFiltersPopover: React.FC<
     | null
   >(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) {
       setPopoverTop(null);
       return;
@@ -502,9 +502,12 @@ export const ReservationFiltersPopover: React.FC<
 
     const updatePopoverPosition = () => {
       const button = buttonRef.current;
-      if (button) {
-        setPopoverTop(button.getBoundingClientRect().bottom + 8);
-      }
+      if (!button) return;
+      const maxHeight = window.innerHeight * 0.65;
+      const desiredTop = button.getBoundingClientRect().bottom + 8;
+      setPopoverTop(
+        Math.max(12, Math.min(desiredTop, window.innerHeight - maxHeight - 16)),
+      );
     };
 
     updatePopoverPosition();
@@ -524,8 +527,15 @@ export const ReservationFiltersPopover: React.FC<
         onToggle();
       }
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onToggle();
+    };
     document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [open, onToggle]);
 
   // Reset transient UI when the popover closes
@@ -595,10 +605,7 @@ export const ReservationFiltersPopover: React.FC<
       : context === "user"
         ? "Filter members"
         : "Filter reservations";
-  const popoverAlignment =
-    context === "instrument" || isAr
-      ? "left-0 right-auto"
-      : "right-0 left-auto";
+  const popoverAlignment = isAr ? "left-0" : "right-0";
 
   /* ── Reusable chip (users + weekday) ── */
   const Chip = ({
@@ -777,7 +784,9 @@ export const ReservationFiltersPopover: React.FC<
         ref={buttonRef}
         type="button"
         onClick={onToggle}
-        className={`shrink-0 h-8 sm:h-9 px-2.5 rounded-xl border transition cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        className={`shrink-0 h-8 sm:h-9 px-2.5 rounded-xl border transition cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
           activeCount > 0
             ? "bg-amber-100 text-amber-900 border-amber-300"
             : "bg-stone-50 hover:bg-stone-100 text-stone-600 border-stone-200"
@@ -799,16 +808,16 @@ export const ReservationFiltersPopover: React.FC<
 
       {open && (
         <>
-          {/* Mobile: compact anchored panel that leaves the rest of the screen visible */}
+          {/* Mobile: centered and vertically aligned with the sort popover */}
           <div
-            className="sm:hidden fixed left-1/2 z-[120] box-border w-[calc(100vw-2rem)] max-w-[360px] -translate-x-1/2 max-h-[70vh] overflow-y-auto overscroll-contain rounded-2xl border border-stone-200 bg-white p-3.5 shadow-2xl"
+            className="solid-popover-surface sm:hidden fixed left-1/2 z-[120] box-border w-[calc(100vw-2rem)] max-w-[320px] -translate-x-1/2 max-h-[65vh] overflow-y-auto overscroll-contain rounded-2xl border border-stone-200 bg-white shadow-2xl animate-in fade-in zoom-in-95 duration-150"
             style={{
               top: popoverTop ?? 0,
               visibility: popoverTop === null ? "hidden" : "visible",
             }}
           >
-            <div className="flex items-center justify-between gap-2 px-3.5 py-3 border-b border-stone-100 shrink-0">
-              <h3 className="text-sm font-extrabold text-stone-900">
+            <div className="solid-popover-surface flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-stone-100 sticky top-0 shrink-0">
+              <h3 className="text-xs font-extrabold text-stone-900">
                 {t(filterTitleKey, { defaultValue: filterTitleDefault })}
               </h3>
               <div className="flex items-center gap-2">
@@ -831,30 +840,32 @@ export const ReservationFiltersPopover: React.FC<
                 </button>
               </div>
             </div>
-            <PopoverBody
-              isAr={isAr}
-              context={context}
-              filters={filters}
-              onChange={onChange}
-              options={options}
-              userQuery={userQuery}
-              setUserQuery={setUserQuery}
-              musicianDraft={musicianDraft}
-              setMusicianDraft={setMusicianDraft}
-              toggleValue={toggleValue}
-              filterList={filterList}
-              Chip={Chip}
-              SectionLabel={SectionLabel}
-              SmallSearch={SmallSearch}
-              MultiSelectDropdown={MultiSelectDropdown}
-            />
+            <div className="p-3.5">
+              <PopoverBody
+                isAr={isAr}
+                context={context}
+                filters={filters}
+                onChange={onChange}
+                options={options}
+                userQuery={userQuery}
+                setUserQuery={setUserQuery}
+                musicianDraft={musicianDraft}
+                setMusicianDraft={setMusicianDraft}
+                toggleValue={toggleValue}
+                filterList={filterList}
+                Chip={Chip}
+                SectionLabel={SectionLabel}
+                SmallSearch={SmallSearch}
+                MultiSelectDropdown={MultiSelectDropdown}
+              />
+            </div>
           </div>
 
-          {/* Desktop: anchored popover (unchanged behaviour) */}
+          {/* Desktop: aligned to the same edge as the sort popover */}
           <div
-            className={`hidden sm:block absolute top-full mt-2 z-[120] box-border w-[min(94vw,360px)] max-w-[calc(100vw-1rem)] max-h-[75vh] overflow-y-auto overscroll-contain rounded-2xl border border-stone-200 bg-white p-3.5 shadow-xl ${popoverAlignment}`}
+            className={`solid-popover-surface hidden sm:block absolute top-full mt-2 z-[120] box-border w-[min(94vw,320px)] max-w-[calc(100vw-1rem)] max-h-[65vh] overflow-y-auto overscroll-contain rounded-2xl border border-stone-200 bg-white shadow-xl animate-in fade-in zoom-in-95 duration-150 ${popoverAlignment}`}
           >
-            <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-stone-100">
               <h3 className="text-xs font-extrabold text-stone-900">
                 {t(filterTitleKey, { defaultValue: filterTitleDefault })}
               </h3>
@@ -868,23 +879,25 @@ export const ReservationFiltersPopover: React.FC<
                 })}
               </button>
             </div>
-            <PopoverBody
-              isAr={isAr}
-              context={context}
-              filters={filters}
-              onChange={onChange}
-              options={options}
-              userQuery={userQuery}
-              setUserQuery={setUserQuery}
-              musicianDraft={musicianDraft}
-              setMusicianDraft={setMusicianDraft}
-              toggleValue={toggleValue}
-              filterList={filterList}
-              Chip={Chip}
-              SectionLabel={SectionLabel}
-              SmallSearch={SmallSearch}
-              MultiSelectDropdown={MultiSelectDropdown}
-            />
+            <div className="p-3.5">
+              <PopoverBody
+                isAr={isAr}
+                context={context}
+                filters={filters}
+                onChange={onChange}
+                options={options}
+                userQuery={userQuery}
+                setUserQuery={setUserQuery}
+                musicianDraft={musicianDraft}
+                setMusicianDraft={setMusicianDraft}
+                toggleValue={toggleValue}
+                filterList={filterList}
+                Chip={Chip}
+                SectionLabel={SectionLabel}
+                SmallSearch={SmallSearch}
+                MultiSelectDropdown={MultiSelectDropdown}
+              />
+            </div>
           </div>
         </>
       )}

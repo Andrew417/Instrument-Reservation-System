@@ -183,13 +183,13 @@ export function SortPopover<T extends string>({
         <>
           {/* Mobile anchored popover */}
           <div
-            className="sm:hidden fixed left-1/2 z-[120] box-border w-[calc(100vw-2rem)] max-w-[320px] -translate-x-1/2 max-h-[65vh] overflow-y-auto overscroll-contain rounded-2xl border border-stone-200 bg-white shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+            className="solid-popover-surface sm:hidden fixed left-1/2 z-[120] box-border w-[calc(100vw-2rem)] max-w-[320px] -translate-x-1/2 max-h-[65vh] overflow-y-auto overscroll-contain rounded-2xl border border-stone-200 bg-white shadow-2xl animate-in fade-in zoom-in-95 duration-150"
             style={{
               top: popoverTop ?? 0,
               visibility: popoverTop === null ? "hidden" : "visible",
             }}
           >
-            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-stone-100 sticky top-0 bg-white">
+            <div className="solid-popover-surface flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-stone-100 sticky top-0 bg-white">
               <h3 className="text-xs font-extrabold text-stone-900">{title}</h3>
               <div className="flex items-center gap-2">
                 {isNonDefault && defaultValue !== undefined && (
@@ -216,7 +216,7 @@ export function SortPopover<T extends string>({
 
           {/* Desktop anchored popover */}
           <div
-            className={`hidden sm:block absolute top-full mt-2 z-[120] w-[264px] max-h-[65vh] overflow-y-auto overscroll-contain rounded-2xl border border-stone-200 bg-white shadow-xl animate-in fade-in zoom-in-95 duration-150 ${
+            className={`solid-popover-surface hidden sm:block absolute top-full mt-2 z-[120] w-[264px] max-h-[65vh] overflow-y-auto overscroll-contain rounded-2xl border border-stone-200 bg-white shadow-xl animate-in fade-in zoom-in-95 duration-150 ${
               isAr ? "left-0" : "right-0"
             }`}
           >

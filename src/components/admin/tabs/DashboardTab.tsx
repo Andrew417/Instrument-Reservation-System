@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { RefreshCw, CalendarDays, Shield } from "lucide-react";
+import { CalendarDays, Shield } from "lucide-react";
 import { getStatusColor } from "../../../lib/status-colors";
 import {
   ReservationFiltersPopover,
@@ -32,9 +32,6 @@ const DASHBOARD_SORT_KEYS: ReservationSortKey[] = [
 export interface DashboardTabProps {
   dashboardSubTab: "today" | "upcoming" | "past";
   setDashboardSubTab: (sub: "today" | "upcoming" | "past") => void;
-  fetchTodaysReservations: () => void;
-  fetchUpcomingReservations: () => void;
-  fetchPastReservations: () => void;
   showDashboardFilters: boolean;
   setShowDashboardFilters: React.Dispatch<React.SetStateAction<boolean>>;
   dashboardFilters: ReservationFilterState;
@@ -60,9 +57,6 @@ export interface DashboardTabProps {
 export const DashboardTab: React.FC<DashboardTabProps> = ({
   dashboardSubTab,
   setDashboardSubTab,
-  fetchTodaysReservations,
-  fetchUpcomingReservations,
-  fetchPastReservations,
   showDashboardFilters,
   setShowDashboardFilters,
   dashboardFilters,
@@ -246,10 +240,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             <button
               type="button"
               id="dashboard-subtab-today"
-              onClick={() => {
-                setDashboardSubTab("today");
-                fetchTodaysReservations();
-              }}
+              onClick={() => setDashboardSubTab("today")}
               className={`h-7 sm:h-8 px-3 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
                 dashboardSubTab === "today"
                   ? "bg-amber-800 text-white shadow-2xs"
@@ -261,10 +252,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             <button
               type="button"
               id="dashboard-subtab-upcoming"
-              onClick={() => {
-                setDashboardSubTab("upcoming");
-                fetchUpcomingReservations();
-              }}
+              onClick={() => setDashboardSubTab("upcoming")}
               className={`h-7 sm:h-8 px-3 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
                 dashboardSubTab === "upcoming"
                   ? "bg-amber-800 text-white shadow-2xs"
@@ -276,10 +264,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             <button
               type="button"
               id="dashboard-subtab-past"
-              onClick={() => {
-                setDashboardSubTab("past");
-                fetchPastReservations();
-              }}
+              onClick={() => setDashboardSubTab("past")}
               className={`h-7 sm:h-8 px-3 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
                 dashboardSubTab === "past"
                   ? "bg-amber-800 text-white shadow-2xs"
@@ -346,19 +331,6 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               isAr={isAr}
             />
 
-            <button
-              type="button"
-              onClick={() => {
-                if (dashboardSubTab === "today") fetchTodaysReservations();
-                else if (dashboardSubTab === "upcoming")
-                  fetchUpcomingReservations();
-                else fetchPastReservations();
-              }}
-              className="shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-stone-50 hover:bg-stone-100 text-stone-600 border border-stone-200 flex items-center justify-center transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
-              title={t("admin.dashboard.refreshTooltip")}
-            >
-              <RefreshCw className="w-4 h-4" />
-            </button>
           </div>
         </div>
 

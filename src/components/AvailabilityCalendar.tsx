@@ -592,6 +592,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
   const [currentHour, currentMinute] = currentTimeHhmm.split(":").map(Number);
   const currentMinutesCairo = currentHour * 60 + currentMinute;
   const currentSlotStartMinutes = Math.floor(currentMinutesCairo / 30) * 30;
+  const currentTimeOffset = (currentMinutesCairo % 30) / 30;
   const candidateCurrentSlot = `${String(Math.floor(currentSlotStartMinutes / 60)).padStart(2, "0")}:${String(currentSlotStartMinutes % 60).padStart(2, "0")}`;
   const currentSlotHhmm =
     (currentMinutesCairo >= 9 * 60 && currentMinutesCairo < 22 * 60) ||
@@ -1139,6 +1140,11 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                   return (
                     <tr
                       key={slotHhmm}
+                      style={
+                        {
+                          "--calendar-now-offset": `${currentTimeOffset * 100}%`,
+                        } as React.CSSProperties
+                      }
                       className={`hover:bg-amber-50/30 transition-colors ${
                         isHourStart
                           ? "bg-stone-900/[0.025] border-t border-stone-200/80"
@@ -1160,11 +1166,12 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                         {isCurrentSlot && (
                           <span
                             aria-hidden="true"
-                            className={`calendar-now-dot pointer-events-none absolute top-0 h-2 w-2 rounded-full -translate-y-[3px] z-20 ${
+                            className={`calendar-now-dot pointer-events-none absolute h-2 w-2 rounded-full -translate-y-1/2 z-20 ${
                               isAr
                                 ? "left-0 -translate-x-1/2"
                                 : "right-0 translate-x-1/2"
                             }`}
+                            style={{ top: `${currentTimeOffset * 100}%` }}
                           />
                         )}
                         <div className="flex flex-col items-center gap-0.5">

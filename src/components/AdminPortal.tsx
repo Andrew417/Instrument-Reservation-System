@@ -333,9 +333,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
             <DashboardTab
             dashboardSubTab={admin.dashboardSubTab}
             setDashboardSubTab={admin.setDashboardSubTab}
-            fetchTodaysReservations={admin.fetchTodaysReservations}
-            fetchUpcomingReservations={admin.fetchUpcomingReservations}
-            fetchPastReservations={admin.fetchPastReservations}
             showDashboardFilters={admin.showDashboardFilters}
             setShowDashboardFilters={admin.setShowDashboardFilters}
             dashboardFilters={admin.dashboardFilters}

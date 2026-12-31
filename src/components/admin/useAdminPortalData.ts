@@ -523,11 +523,15 @@ export function useAdminPortalData({
     try {
       const res = await adminFetch("/dashboard-stats");
       const data = await res.json();
-      if (data.success) {
-        setStats((prev) => ({ ...prev, ...data.stats }));
+      if (!res.ok || !data.success || !data.stats) {
+        throw new Error(data.error || "Failed to load dashboard statistics");
       }
-    } catch {
-      // silent
+      setStats((prev) => ({ ...prev, ...data.stats }));
+    } catch (err: any) {
+      showNotice(
+        err.message || "Failed to load dashboard statistics",
+        "error",
+      );
     }
   };
 
@@ -2089,6 +2093,14 @@ export function useAdminPortalData({
     conversationFilter,
     msgReservationSearch,
   ]);
+
+  useEffect(() => {
+    if (isRoomServant || activeTab !== "dashboard") return;
+    const interval = window.setInterval(() => {
+      void fetchStats();
+    }, 30_000);
+    return () => window.clearInterval(interval);
+  }, [activeTab, isRoomServant, sessionToken]);
 
   // Push prefs on entering push tab
   useEffect(() => {

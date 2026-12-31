@@ -240,6 +240,10 @@ html.dark [role="dialog"] .bg-white {
   box-shadow: var(--dm-shadow-card);
 }
 
+html.dark .solid-popover-surface {
+  background-color: var(--dm-surface) !important;
+}
+
 html.dark .glass-app .bg-white .bg-white,
 html.dark [role="dialog"] .bg-white .bg-white {
   background-color: var(--dm-surface-nested);

@@ -967,6 +967,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
       {/* Screen 6: Reservation Detail Modal */}
       {selectedReservationDetailId && (
         <ReservationDetailModal
+          key={selectedReservationDetailId}
           reservationId={selectedReservationDetailId}
           allInstruments={allInstruments}
           initialTab={reservationDetailInitialTab}
