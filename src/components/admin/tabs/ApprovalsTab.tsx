@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  RefreshCw,
   UserCheck,
   ExternalLink,
   Sparkles,
@@ -157,15 +156,6 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
             )}
           </div>
 
-          <button
-            id="btn-refresh-approvals"
-            type="button"
-            onClick={() => fetchApprovals()}
-            className="shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-stone-50 hover:bg-stone-100 text-stone-600 border border-stone-200 flex items-center justify-center transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
-            title={t("admin.approvals.refreshTooltip")}
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
         </div>
 
         <div className="flex items-center gap-2">

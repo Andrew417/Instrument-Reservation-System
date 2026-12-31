@@ -371,7 +371,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
             isSelectionMode={admin.isSelectionMode}
             enterSelectionMode={admin.enterSelectionMode}
             exitSelectionMode={admin.exitSelectionMode}
-            fetchReservations={admin.fetchReservations}
             selectedReservationIds={admin.selectedReservationIds}
             setSelectedReservationIds={admin.setSelectedReservationIds}
             handleTriggerBulkCancel={admin.handleTriggerBulkCancel}

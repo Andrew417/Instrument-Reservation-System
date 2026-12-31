@@ -60,7 +60,6 @@ export interface ReviewTabProps {
   isSelectionMode: boolean;
   enterSelectionMode: () => void;
   exitSelectionMode: () => void;
-  fetchReservations: () => void;
   selectedReservationIds: string[];
   setSelectedReservationIds: React.Dispatch<React.SetStateAction<string[]>>;
   handleTriggerBulkCancel: () => void;
@@ -207,7 +206,6 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
   isSelectionMode,
   enterSelectionMode,
   exitSelectionMode,
-  fetchReservations,
   selectedReservationIds,
   setSelectedReservationIds,
   handleTriggerBulkCancel,
@@ -1143,13 +1141,6 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                 <span>{t("admin.review.selectModeBtn")}</span>
               </button>
             )}
-          <button
-            onClick={fetchReservations}
-            className="shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-stone-50 hover:bg-stone-100 text-stone-600 border border-stone-200 flex items-center justify-center transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
-            title={t("admin.review.refreshTooltip")}
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
         </div>
       </div>
 
