@@ -20,6 +20,10 @@ import {
   ChevronDown,
   Sparkles,
   FileText,
+  Clock,
+  ArrowDownAZ,
+  Music2,
+  ListFilter,
 } from "lucide-react";
 import {
   getStatusColor,
@@ -30,6 +34,15 @@ import {
   ActiveFiltersBar,
   type ReservationFilterState,
 } from "../../ReservationFiltersPopover";
+import { SearchInput } from "../../shared/SearchInput";
+import { SortPopover, type SortOption } from "../../shared/SortPopover";
+import {
+  DEFAULT_RESERVATION_SORT,
+  type ReservationSortKey,
+  buildSortableMeta,
+  compareSortableReservations,
+  matchesReservationSearch,
+} from "../../../lib/reservation-sort";
 import { isNoShowWindowOpen } from "../../../lib/date-utils";
 
 export interface ReviewTabProps {
@@ -220,15 +233,161 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
   const [expandedSeriesIds, setExpandedSeriesIds] = React.useState<Set<string>>(
     new Set(),
   );
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [sortBy, setSortBy] = React.useState<ReservationSortKey>(
+    DEFAULT_RESERVATION_SORT,
+  );
+  const [showSortPopover, setShowSortPopover] = React.useState(false);
+
+  const sortOptions = React.useMemo<SortOption<ReservationSortKey>[]>(
+    () => [
+      {
+        value: "newest",
+        label: t("admin.review.sort.newest", {
+          defaultValue: "Newest submitted",
+        }),
+        description: t("admin.review.sort.newestDesc", {
+          defaultValue: "Most recently requested first",
+        }),
+        icon: <Clock className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "oldest",
+        label: t("admin.review.sort.oldest", {
+          defaultValue: "Oldest submitted",
+        }),
+        description: t("admin.review.sort.oldestDesc", {
+          defaultValue: "Requests waiting longest first",
+        }),
+        icon: <Clock className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "soonest",
+        label: t("admin.review.sort.soonest", {
+          defaultValue: "Soonest booking date",
+        }),
+        description: t("admin.review.sort.soonestDesc", {
+          defaultValue: "Upcoming reservations first",
+        }),
+        icon: <CalendarDays className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "latest_date",
+        label: t("admin.review.sort.latestDate", {
+          defaultValue: "Latest booking date",
+        }),
+        description: t("admin.review.sort.latestDateDesc", {
+          defaultValue: "Furthest future date first",
+        }),
+        icon: <CalendarDays className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "pending_first",
+        label: t("admin.review.sort.pendingFirst", {
+          defaultValue: "Pending first",
+        }),
+        description: t("admin.review.sort.pendingFirstDesc", {
+          defaultValue: "Unreviewed requests at the top",
+        }),
+        icon: <ListFilter className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "owner_az",
+        label: t("admin.review.sort.ownerAz", {
+          defaultValue: "Requester (A–Z)",
+        }),
+        description: t("admin.review.sort.ownerAzDesc", {
+          defaultValue: "Alphabetical by member name",
+        }),
+        icon: <ArrowDownAZ className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "service_az",
+        label: t("admin.review.sort.serviceAz", {
+          defaultValue: "Service (A–Z)",
+        }),
+        description: t("admin.review.sort.serviceAzDesc", {
+          defaultValue: "Alphabetical by service name",
+        }),
+        icon: <ArrowDownAZ className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "instrument_az",
+        label: t("admin.review.sort.instrumentAz", {
+          defaultValue: "Instrument (A–Z)",
+        }),
+        description: t("admin.review.sort.instrumentAzDesc", {
+          defaultValue: "Alphabetical by instrument or type",
+        }),
+        icon: <Music2 className="w-3.5 h-3.5" />,
+      },
+      {
+        value: "outside_first",
+        label: t("admin.review.sort.outsideFirst", {
+          defaultValue: "Outside church first",
+        }),
+        description: t("admin.review.sort.outsideFirstDesc", {
+          defaultValue: "Prioritize outside/paid bookings",
+        }),
+        icon: <DollarSign className="w-3.5 h-3.5" />,
+      },
+    ],
+    [t],
+  );
 
   const groupedReservationItems = React.useMemo(
     () => groupReservations(reservations),
     [reservations],
   );
 
+  const visibleReservationItems = React.useMemo(() => {
+    const trimmed = searchQuery.trim();
+    const filtered = trimmed
+      ? groupedReservationItems.filter((item) => {
+          const rows =
+            item.type === "series" ? item.occurrences : [item.reservation];
+          return rows.some((r) =>
+            matchesReservationSearch(r, trimmed, getRowOwnerName, translateStatus),
+          );
+        })
+      : groupedReservationItems;
+
+    const locale = isAr ? "ar" : "en";
+    return [...filtered].sort((a, b) => {
+      const aRows = a.type === "series" ? a.occurrences : [a.reservation];
+      const bRows = b.type === "series" ? b.occurrences : [b.reservation];
+      const aStatus =
+        a.type === "series"
+          ? (a as any).activeStatus || a.primary.status
+          : a.reservation.status;
+      const bStatus =
+        b.type === "series"
+          ? (b as any).activeStatus || b.primary.status
+          : b.reservation.status;
+      return compareSortableReservations(
+        buildSortableMeta(aRows, aStatus, getRowOwnerName),
+        buildSortableMeta(bRows, bStatus, getRowOwnerName),
+        sortBy,
+        locale,
+      );
+    });
+  }, [
+    groupedReservationItems,
+    searchQuery,
+    sortBy,
+    getRowOwnerName,
+    translateStatus,
+    isAr,
+  ]);
+
   const allVisibleIds = React.useMemo(
-    () => reservations.map((r) => r.id),
-    [reservations],
+    () =>
+      visibleReservationItems.flatMap((item) =>
+        item.type === "series"
+          ? item.occurrences.map((o) => o.id)
+          : [item.reservation.id],
+      ),
+    [visibleReservationItems],
   );
   const allSelected =
     allVisibleIds.length > 0 &&
@@ -979,7 +1138,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
   return (
     <div className="bg-white border border-stone-200 rounded-3xl p-3 sm:p-4 shadow-xs space-y-2.5 sm:space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
-        <div className="flex items-center gap-2 overflow-x-auto -mx-1 px-1">
+        <div className="flex items-center gap-2 overflow-x-auto -mx-1 px-1 shrink-0">
           <button
             onClick={() => {
               setFilterQuickTab("pending");
@@ -1000,10 +1159,68 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        {/* Search bar: full-width below tabs on mobile, inline beside Sort on desktop */}
+        <SearchInput
+          id="review-search-input"
+          value={searchQuery}
+          onChange={setSearchQuery}
+          className="order-last w-full lg:order-none lg:flex-1 lg:min-w-[180px] lg:max-w-sm lg:ms-auto"
+          placeholder={t("admin.review.searchBookingPlaceholder", {
+            defaultValue:
+              "Search service, member, musician, instrument, hall, or date...",
+          })}
+          clearLabel={t("admin.review.clearSearch", {
+            defaultValue: "Clear search",
+          })}
+          trailing={
+            !loadingReservations && groupedReservationItems.length > 0 ? (
+              <span className="px-1.5 py-0.5 rounded-md bg-stone-200/70 text-stone-600 text-[10px] font-bold tabular-nums whitespace-nowrap pointer-events-none">
+                {searchQuery.trim()
+                  ? t("admin.review.resultsCount", {
+                      shown: visibleReservationItems.length,
+                      total: groupedReservationItems.length,
+                      defaultValue: `${visibleReservationItems.length} of ${groupedReservationItems.length}`,
+                    })
+                  : visibleReservationItems.length}
+              </span>
+            ) : null
+          }
+        />
+
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <SortPopover<ReservationSortKey>
+            id="review-sort-btn"
+            value={sortBy}
+            defaultValue={DEFAULT_RESERVATION_SORT}
+            options={sortOptions}
+            onChange={(next) => setSortBy(next)}
+            open={showSortPopover}
+            onToggle={() => {
+              setShowSortPopover((open) => {
+                const next = !open;
+                if (next && showReviewFilters) setShowReviewFilters(false);
+                return next;
+              });
+            }}
+            onClose={() => setShowSortPopover(false)}
+            label={t("admin.review.sort.button", { defaultValue: "Sort" })}
+            title={t("admin.review.sort.title", {
+              defaultValue: "Sort Requests",
+            })}
+            resetLabel={t("admin.review.sort.reset", {
+              defaultValue: "Reset",
+            })}
+            isAr={isAr}
+          />
           <ReservationFiltersPopover
             open={showReviewFilters}
-            onToggle={() => setShowReviewFilters((open) => !open)}
+            onToggle={() => {
+              setShowReviewFilters((open) => {
+                const next = !open;
+                if (next && showSortPopover) setShowSortPopover(false);
+                return next;
+              });
+            }}
             filters={reviewFilters}
             onChange={setReviewFilters}
             options={reviewFilterOptions}
@@ -1012,7 +1229,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
           />
           {!isSelectionMode &&
             !loadingReservations &&
-            reservations.length > 0 && (
+            visibleReservationItems.length > 0 && (
               <button
                 type="button"
                 onClick={enterSelectionMode}
@@ -1060,10 +1277,10 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                 {selectedReservationIds.length > 0
                   ? t("admin.review.selectedCount", {
                       count: selectedReservationIds.length,
-                      total: reservations.length,
+                      total: allVisibleIds.length,
                     })
                   : t("admin.review.selectAllVisible", {
-                      count: reservations.length,
+                      count: allVisibleIds.length,
                     })}
               </span>
             </label>
@@ -1119,13 +1336,26 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
             <RefreshCw className="w-4 h-4 animate-spin text-amber-700" />
             <div className="text-xs">{t("admin.review.loading")}</div>
           </div>
-        ) : reservations.length === 0 ? (
-          <div className="py-10 text-center text-stone-400 text-xs">
-            {t("admin.review.empty")}
+        ) : visibleReservationItems.length === 0 ? (
+          <div className="py-10 text-center space-y-2">
+            <div className="text-stone-400 text-xs">
+              {t("admin.review.empty")}
+            </div>
+            {searchQuery.trim() && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold transition cursor-pointer"
+              >
+                {t("admin.review.clearSearch", {
+                  defaultValue: "Clear search",
+                })}
+              </button>
+            )}
           </div>
         ) : (
           <div className="space-y-1.5 sm:space-y-2">
-            {groupedReservationItems.map((item) =>
+            {visibleReservationItems.map((item) =>
               item.type === "series"
                 ? renderSeriesCard(item)
                 : renderSingleCard(item.reservation),
