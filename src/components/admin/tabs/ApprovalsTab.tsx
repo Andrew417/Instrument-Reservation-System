@@ -17,6 +17,15 @@ import { getStatusColor } from "../../../lib/status-colors";
 import { LoadingSpinner } from "../../shared/LoadingSpinner";
 import { SearchInput } from "../../shared/SearchInput";
 import { SortPopover, type SortOption } from "../../shared/SortPopover";
+import { useSessionState } from "../../../hooks/useSessionState";
+import { ScrollFadeStrip } from "../../shared/ScrollFadeStrip";
+import { useLongPressMultiSelect } from "../../../hooks/useLongPressMultiSelect";
+import {
+  UniversalBulkBar,
+  type UniversalBulkAction,
+} from "../../shared/UniversalBulkBar";
+import { BulkActionModal } from "../../shared/BulkActionModal";
+import { adminFetch } from "../../../lib/auth-helpers";
 
 type ApprovalSortKey =
   | "newest"
@@ -40,11 +49,17 @@ export interface ApprovalsTabProps {
   setApprovalSearch: (val: string) => void;
   approvalActionId: string | null;
   fetchApprovals: (filter?: "pending" | "approved" | "rejected" | "all") => void;
-  openUserProfile: (userId: string) => void;
+  openUserProfile: (
+    userId: string,
+    entityType?: "user" | "admin",
+    orderedUserIds?: string[],
+  ) => void;
   handleApproveRegistration: (userId: string, userName: string) => void;
   triggerRejectUser: (user: any) => void;
   triggerDeleteUserPermanently: (user: any) => void;
   onNavigateToUsersWithSearch: (name: string) => void;
+  onShowNotice?: (msg: string, type?: "success" | "error") => void;
+  onRefreshStats?: () => void;
 }
 
 export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
@@ -62,11 +77,16 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
   triggerRejectUser,
   triggerDeleteUserPermanently,
   onNavigateToUsersWithSearch,
+  onShowNotice,
+  onRefreshStats,
 }) => {
   const { t, i18n } = useTranslation();
   const isAr = i18n.language.startsWith("ar");
   const locale = isAr ? "ar" : "en";
-  const [sortBy, setSortBy] = useState<ApprovalSortKey>("newest");
+  const [sortBy, setSortBy] = useSessionState<ApprovalSortKey>(
+    "admin.state.approvalsSort",
+    "newest",
+  );
   const [showSortPopover, setShowSortPopover] = useState(false);
 
   const sortOptions = useMemo<SortOption<ApprovalSortKey>[]>(
@@ -138,6 +158,131 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
     });
   }, [approvalsList, sortBy, locale]);
 
+  const orderedApprovalIds = useMemo(
+    () => sortedApprovals.map((u) => String(u.id)),
+    [sortedApprovals],
+  );
+  const [bulkModal, setBulkModal] = useState<null | "approve" | "reject">(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
+
+  const longPress = useLongPressMultiSelect({
+    orderedIds: orderedApprovalIds,
+    disableEscape: Boolean(bulkModal),
+  });
+
+  const selectedUsers = useMemo(
+    () => sortedApprovals.filter((u) => longPress.selectedSet.has(String(u.id))),
+    [sortedApprovals, longPress.selectedSet],
+  );
+  const selectedPendingIds = useMemo(
+    () =>
+      selectedUsers
+        .filter(
+          (u) =>
+            (u.approvalStatus ||
+              u.approval_status ||
+              (u.isActive ? "approved" : "pending")) === "pending",
+        )
+        .map((u) => String(u.id)),
+    [selectedUsers],
+  );
+
+  const runBulkApprove = async () => {
+    if (selectedPendingIds.length === 0) {
+      setBulkModal(null);
+      return;
+    }
+    setBulkBusy(true);
+    try {
+      const res = await adminFetch("/approvals/bulk-approve", {
+        method: "POST",
+        body: JSON.stringify({ ids: selectedPendingIds }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        onShowNotice?.(
+          t("bulkSelect.approvalsApprovedDone", {
+            count: data.approvedCount || 0,
+            defaultValue: `Approved ${data.approvedCount || 0} account(s).`,
+          }),
+        );
+        setBulkModal(null);
+        longPress.exitSelection();
+        fetchApprovals(approvalFilterStatus);
+        onRefreshStats?.();
+      } else {
+        onShowNotice?.(data.error || "Bulk approve failed.", "error");
+      }
+    } catch {
+      onShowNotice?.("Bulk approve failed.", "error");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const runBulkReject = async () => {
+    if (longPress.selectedIds.length === 0) {
+      setBulkModal(null);
+      return;
+    }
+    setBulkBusy(true);
+    try {
+      const res = await adminFetch("/approvals/bulk-reject", {
+        method: "POST",
+        body: JSON.stringify({ ids: longPress.selectedIds }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        onShowNotice?.(
+          t("bulkSelect.approvalsRejectedDone", {
+            count: data.rejectedCount || 0,
+            defaultValue: `Rejected ${data.rejectedCount || 0} account(s).`,
+          }),
+        );
+        setBulkModal(null);
+        longPress.exitSelection();
+        fetchApprovals(approvalFilterStatus);
+        onRefreshStats?.();
+      } else {
+        onShowNotice?.(data.error || "Bulk reject failed.", "error");
+      }
+    } catch {
+      onShowNotice?.("Bulk reject failed.", "error");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const bulkActions = useMemo<UniversalBulkAction[]>(
+    () => [
+      {
+        id: "btn-approvals-bulk-approve",
+        label:
+          selectedPendingIds.length > 0
+            ? `${t("admin.approvals.approveBtn")} (${selectedPendingIds.length})`
+            : t("admin.approvals.approveBtn"),
+        icon: <Check className="w-3.5 h-3.5" />,
+        variant: "success",
+        disabled: selectedPendingIds.length === 0,
+        loading: bulkBusy && bulkModal === "approve",
+        onClick: () => setBulkModal("approve"),
+      },
+      {
+        id: "btn-approvals-bulk-reject",
+        label:
+          longPress.selectedCount > 0
+            ? `${t("admin.approvals.rejectBtn")} (${longPress.selectedCount})`
+            : t("admin.approvals.rejectBtn"),
+        icon: <X className="w-3.5 h-3.5" />,
+        variant: "danger",
+        disabled: longPress.selectedCount === 0,
+        loading: bulkBusy && bulkModal === "reject",
+        onClick: () => setBulkModal("reject"),
+      },
+    ],
+    [bulkBusy, bulkModal, longPress.selectedCount, selectedPendingIds.length, t],
+  );
+
   return (
     <div
       id="admin-section-approvals"
@@ -183,7 +328,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-1.5 mt-2.5 overflow-x-auto -mx-1 px-1 pb-2 scrollbar-hide">
+        <ScrollFadeStrip className="flex items-center gap-1.5 mt-2.5 overflow-x-auto -mx-1 px-1 pb-2 scrollbar-none">
           {(
             [
               {
@@ -244,7 +389,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
               </button>
             );
           })}
-        </div>
+        </ScrollFadeStrip>
       </div>
 
       {/* Table / List */}
@@ -280,26 +425,58 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                   .replace(/[^\d]/g, "")
                   .replace(/^0/, "20");
 
+                const isSel = longPress.selectedSet.has(String(u.id));
                 return (
                   <div
                     key={u.id}
-                    className={`border border-stone-200/90 border-s-[3px] ${
-                      status === "pending"
-                        ? "border-s-amber-500"
-                        : status === "approved"
-                          ? "border-s-emerald-600"
-                          : "border-s-rose-400"
-                    } rounded-2xl p-2.5 bg-white hover:border-amber-300 transition space-y-1.5`}
+                    {...longPress.getPressHandlers(String(u.id))}
+                    onClick={(e) => {
+                      if (longPress.interceptCardClick(String(u.id), e)) return;
+                    }}
+                    className={`border border-s-[3px] select-none ${
+                      isSel
+                        ? "border-amber-400 bg-amber-50/50 ring-1 ring-amber-400/40 border-s-amber-500"
+                        : status === "pending"
+                          ? "border-stone-200/90 border-s-amber-500 bg-white hover:border-amber-300"
+                          : status === "approved"
+                            ? "border-stone-200/90 border-s-emerald-600 bg-white hover:border-amber-300"
+                            : "border-stone-200/90 border-s-rose-400 bg-white hover:border-amber-300"
+                    } rounded-2xl p-2.5 transition space-y-1.5 ${longPress.isSelectionMode ? "cursor-pointer" : ""}`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openUserProfile(u.id)}
-                        className="font-bold text-stone-900 hover:text-amber-900 text-start text-[13px] cursor-pointer truncate flex items-center gap-1 group min-w-0"
-                      >
-                        <span className="truncate">{u.name}</span>
-                        <ExternalLink className="w-2.5 h-2.5 text-stone-400 group-hover:text-amber-800 transition shrink-0" />
-                      </button>
+                      <div className="flex items-center gap-2 min-w-0">
+                        {longPress.isSelectionMode && (
+                          <input
+                            type="checkbox"
+                            checked={isSel}
+                            onChange={() => longPress.toggleItem(String(u.id))}
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-4 h-4 rounded accent-amber-800 border-stone-300 shrink-0 cursor-pointer"
+                            aria-label={`Select ${u.name}`}
+                          />
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            if (longPress.isSelectionMode) {
+                              e.stopPropagation();
+                              longPress.toggleItem(String(u.id), { shiftKey: e.shiftKey });
+                              return;
+                            }
+                            openUserProfile(
+                              u.id,
+                              "user",
+                              sortedApprovals.map((row) => row.id),
+                            );
+                          }}
+                          className="font-bold text-stone-900 hover:text-amber-900 text-start text-[13px] cursor-pointer truncate flex items-center gap-1 group min-w-0"
+                        >
+                          <span className="truncate">{u.name}</span>
+                          {!longPress.isSelectionMode && (
+                            <ExternalLink className="w-2.5 h-2.5 text-stone-400 group-hover:text-amber-800 transition shrink-0" />
+                          )}
+                        </button>
+                      </div>
 
                       {status === "pending" && (
                         <span
@@ -462,18 +639,46 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                       .replace(/[^\d]/g, "")
                       .replace(/^0/, "20");
 
+                    const isSel = longPress.selectedSet.has(String(u.id));
                     return (
                       <tr
                         key={u.id}
-                        className="hover:bg-stone-50/60 transition"
+                        {...longPress.getPressHandlers(String(u.id))}
+                        onClick={(e) => {
+                          if (longPress.interceptCardClick(String(u.id), e)) return;
+                        }}
+                        className={`transition select-none sm:select-auto ${
+                          isSel
+                            ? "bg-amber-50/70"
+                            : "hover:bg-stone-50/60"
+                        } ${longPress.isSelectionMode ? "cursor-pointer" : ""}`}
                       >
                         <td className="py-3 px-3">
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-2">
+                            {longPress.isSelectionMode && (
+                              <input
+                                type="checkbox"
+                                checked={isSel}
+                                onChange={() => longPress.toggleItem(String(u.id))}
+                                onClick={(e) => e.stopPropagation()}
+                                className="w-4 h-4 rounded accent-amber-800 border-stone-300 shrink-0 cursor-pointer"
+                                aria-label={`Select ${u.name}`}
+                              />
+                            )}
                             <button
                               type="button"
                               onClick={(e) => {
+                                if (longPress.isSelectionMode) {
+                                  e.stopPropagation();
+                                  longPress.toggleItem(String(u.id), { shiftKey: e.shiftKey });
+                                  return;
+                                }
                                 e.stopPropagation();
-                                openUserProfile(u.id);
+                                openUserProfile(
+                                  u.id,
+                                  "user",
+                                  sortedApprovals.map((row) => row.id),
+                                );
                               }}
                               className="font-semibold text-stone-900 hover:text-amber-900 hover:underline text-start cursor-pointer transition flex items-center gap-1 group whitespace-nowrap"
                             >
@@ -640,6 +845,53 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
           </>
         )}
       </div>
+
+      <UniversalBulkBar
+        id="approvals-bulk-bar"
+        isOpen={longPress.isSelectionMode}
+        selectedCount={longPress.selectedCount}
+        totalCount={orderedApprovalIds.length}
+        allSelected={longPress.allVisibleSelected}
+        someSelected={longPress.someVisibleSelected}
+        onToggleSelectAll={longPress.toggleSelectAll}
+        onExit={longPress.exitSelection}
+        actions={bulkActions}
+        ariaLabel={t("admin.accountApprovals")}
+      />
+
+      <BulkActionModal
+        isOpen={bulkModal === "approve"}
+        title={t("bulkSelect.approveAccountsTitle", {
+          count: selectedPendingIds.length,
+          defaultValue: `Approve ${selectedPendingIds.length} account(s)?`,
+        })}
+        description={t("bulkSelect.approveAccountsDesc", {
+          defaultValue: "Approved members will be notified and can sign in right away.",
+        })}
+        confirmLabel={t("admin.approvals.approveBtn")}
+        confirmVariant="success"
+        loading={bulkBusy}
+        onConfirm={runBulkApprove}
+        onClose={() => setBulkModal(null)}
+      />
+
+      <BulkActionModal
+        isOpen={bulkModal === "reject"}
+        title={t("bulkSelect.rejectAccountsTitle", {
+          count: longPress.selectedCount,
+          defaultValue: `Reject ${longPress.selectedCount} account(s)?`,
+        })}
+        description={t("bulkSelect.rejectAccountsDesc", {
+          defaultValue: "Selected registrations will be marked rejected and active sessions terminated.",
+        })}
+        confirmLabel={t("admin.approvals.rejectBtn")}
+        confirmVariant="danger"
+        loading={bulkBusy}
+        showReasonField
+        reasonLabel={t("bulkSelect.optionalNote", { defaultValue: "Internal note" })}
+        onConfirm={runBulkReject}
+        onClose={() => setBulkModal(null)}
+      />
     </div>
   );
 };

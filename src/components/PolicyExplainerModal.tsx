@@ -51,7 +51,7 @@ export const PolicyExplainerModal: React.FC<PolicyExplainerModalProps> = ({
     <div
       id="policy-explainer-modal-backdrop"
       onClick={onClose}
-      className="fixed inset-0 bottom-[4.25rem] lg:bottom-0 z-[100] bg-stone-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 bottom-[var(--mobile-bottom-nav-height,0px)] z-[100] bg-stone-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
       dir={isRTL ? "rtl" : "ltr"}
     >
       <div

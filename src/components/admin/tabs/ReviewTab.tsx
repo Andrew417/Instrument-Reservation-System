@@ -20,6 +20,9 @@ import {
   ChevronDown,
   Sparkles,
   FileText,
+  PanelRight,
+  Download,
+  CheckCheck,
 } from "lucide-react";
 import {
   getStatusColor,
@@ -40,7 +43,16 @@ import {
   compareSortableReservations,
   matchesReservationSearch,
 } from "../../../lib/reservation-sort";
-import { isNoShowWindowOpen } from "../../../lib/date-utils";
+import { getCairoDateString, isNoShowWindowOpen } from "../../../lib/date-utils";
+import { useSessionState } from "../../../hooks/useSessionState";
+import { ScrollFadeStrip } from "../../shared/ScrollFadeStrip";
+import { useLongPressMultiSelect } from "../../../hooks/useLongPressMultiSelect";
+import {
+  UniversalBulkBar,
+  type UniversalBulkAction,
+} from "../../shared/UniversalBulkBar";
+import { BulkActionModal } from "../../shared/BulkActionModal";
+import { adminFetch } from "../../../lib/auth-helpers";
 
 export interface ReviewTabProps {
   reservations: any[];
@@ -70,7 +82,9 @@ export interface ReviewTabProps {
   onOpenReservationDetail?: (
     id: string,
     initialTab?: "details" | "chat",
+    orderedIds?: string[],
   ) => void;
+  onViewInCalendar?: (date: string) => void;
   handleApprove: (id: string) => void;
   handleApproveSeries: (seriesId: string) => void;
   openRejectModal: (r: any, isSeries?: boolean, count?: number) => void;
@@ -83,6 +97,10 @@ export interface ReviewTabProps {
   openAssignModal?: (r: any, isSeries?: boolean, isReassign?: boolean) => void;
   expandedSeriesIds?: any;
   setExpandedSeriesIds?: any;
+  triageDrawerMode?: boolean;
+  onToggleTriageDrawerMode?: () => void;
+  onRefreshAfterBulk?: () => void;
+  onShowNotice?: (msg: string, type?: "success" | "error") => void;
 }
 
 type ReviewItem =
@@ -214,6 +232,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
   translateStatus,
   openUserProfile,
   onOpenReservationDetail,
+  onViewInCalendar,
   handleApprove,
   handleApproveSeries,
   openRejectModal,
@@ -223,13 +242,21 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
   isReservationAdminBooked,
   getAdminDisplayName,
   openAssignModal,
+  triageDrawerMode = false,
+  onToggleTriageDrawerMode,
+  onRefreshAfterBulk,
+  onShowNotice,
 }) => {
   const { t } = useTranslation();
   const [expandedSeriesIds, setExpandedSeriesIds] = React.useState<Set<string>>(
     new Set(),
   );
-  const [searchQuery, setSearchQuery] = React.useState("");
-  const [sortBy, setSortBy] = React.useState<ReservationSortKey>(
+  const [searchQuery, setSearchQuery] = useSessionState(
+    "admin.state.reviewSearch",
+    "",
+  );
+  const [sortBy, setSortBy] = useSessionState<ReservationSortKey>(
+    "admin.state.reviewSort",
     DEFAULT_RESERVATION_SORT,
   );
   const [showSortPopover, setShowSortPopover] = React.useState(false);
@@ -297,6 +324,68 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
     allVisibleIds.some((id) => selectedReservationIds.includes(id)) &&
     !allSelected;
 
+  const [bulkModal, setBulkModal] = React.useState<
+    null | "approve" | "reject"
+  >(null);
+  const [bulkBusy, setBulkBusy] = React.useState<string | null>(null);
+
+  const longPress = useLongPressMultiSelect({
+    orderedIds: allVisibleIds,
+    selectedIds: selectedReservationIds,
+    onSelectedIdsChange: setSelectedReservationIds,
+    isSelectionMode,
+    onSelectionModeChange: (active) => {
+      if (active) enterSelectionMode();
+      else exitSelectionMode();
+    },
+    disableEscape: Boolean(bulkModal),
+  });
+
+  const selectedReservations = React.useMemo(() => {
+    const idSet = new Set(selectedReservationIds);
+    return reservations.filter((r) => idSet.has(r.id));
+  }, [reservations, selectedReservationIds]);
+
+  const selectedPending = React.useMemo(
+    () => selectedReservations.filter((r) => r.status === "pending"),
+    [selectedReservations],
+  );
+  const selectedCompleted = React.useMemo(
+    () =>
+      selectedReservations.filter(
+        (r) => r.status === "completed" && !r.is_no_show,
+      ),
+    [selectedReservations],
+  );
+  const selectedUnassignedCount = React.useMemo(
+    () =>
+      selectedPending.filter((r) => r.is_type_request && !r.instrument_id)
+        .length,
+    [selectedPending],
+  );
+  const selectedOutsideCount = React.useMemo(
+    () =>
+      selectedPending.filter((r) => r.reservation_type === "outside_church")
+        .length,
+    [selectedPending],
+  );
+  const selectedLimitsCount = React.useMemo(
+    () =>
+      selectedPending.filter((r) => {
+        try {
+          const arr = Array.isArray(r.exceeded_limits)
+            ? r.exceeded_limits
+            : typeof r.exceeded_limits === "string"
+              ? JSON.parse(r.exceeded_limits)
+              : [];
+          return arr.length > 0;
+        } catch {
+          return false;
+        }
+      }).length,
+    [selectedPending],
+  );
+
   const toggleSeriesExpanded = (seriesId: string) => {
     setExpandedSeriesIds((prev) => {
       const next = new Set(prev);
@@ -307,9 +396,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
   };
 
   const handleToggleSelectReservation = (id: string) => {
-    setSelectedReservationIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
+    longPress.toggleItem(id, { keepModeWhenEmpty: true });
   };
 
   const handleToggleSelectSeries = (occurrences: any[]) => {
@@ -319,11 +406,308 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
       if (everySelected) return prev.filter((id) => !ids.includes(id));
       return Array.from(new Set([...prev, ...ids]));
     });
+    if (!isSelectionMode) enterSelectionMode();
   };
+
+  const seriesHoldTimerRef = React.useRef<number | null>(null);
+  const seriesHoldStartRef = React.useRef<{ x: number; y: number } | null>(
+    null,
+  );
+  const seriesSuppressClickRef = React.useRef(0);
+  const clearSeriesHold = () => {
+    if (seriesHoldTimerRef.current !== null) {
+      window.clearTimeout(seriesHoldTimerRef.current);
+      seriesHoldTimerRef.current = null;
+    }
+    seriesHoldStartRef.current = null;
+  };
+  const getSeriesPressHandlers = (occurrences: any[]) => ({
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        target !== e.currentTarget &&
+        target.closest("button, a, input, select, textarea, [data-no-long-press='true']")
+      ) {
+        return;
+      }
+      clearSeriesHold();
+      seriesHoldStartRef.current = { x: e.clientX, y: e.clientY };
+      seriesHoldTimerRef.current = window.setTimeout(() => {
+        seriesHoldTimerRef.current = null;
+        seriesHoldStartRef.current = null;
+        try {
+          navigator.vibrate?.(15);
+        } catch {
+          // ignore
+        }
+        seriesSuppressClickRef.current = Date.now() + 650;
+        enterSelectionMode();
+        const ids = occurrences.map((o) => o.id);
+        setSelectedReservationIds((prev) =>
+          Array.from(new Set([...prev, ...ids])),
+        );
+      }, 400);
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+      if (!seriesHoldStartRef.current || seriesHoldTimerRef.current === null)
+        return;
+      if (
+        Math.hypot(
+          e.clientX - seriesHoldStartRef.current.x,
+          e.clientY - seriesHoldStartRef.current.y,
+        ) > 9
+      ) {
+        clearSeriesHold();
+      }
+    },
+    onPointerUp: clearSeriesHold,
+    onPointerCancel: clearSeriesHold,
+    onPointerLeave: clearSeriesHold,
+  });
 
   const handleToggleSelectAllReservations = () => {
     setSelectedReservationIds(allSelected ? [] : allVisibleIds);
   };
+
+  const handleConfirmBulkApprove = async () => {
+    const idsToApprove = selectedPending
+      .filter((r) => !(r.is_type_request && !r.instrument_id))
+      .map((r) => r.id);
+    if (idsToApprove.length === 0) {
+      onShowNotice?.(
+        t("bulkSelect.noEligiblePending", {
+          defaultValue: "No eligible pending reservations to approve.",
+        }),
+        "error",
+      );
+      setBulkModal(null);
+      return;
+    }
+    setBulkBusy("approve");
+    try {
+      const res = await adminFetch("/reservations/bulk-approve", {
+        method: "POST",
+        body: JSON.stringify({ ids: idsToApprove }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        const count =
+          data.approvedCount ?? data.approved?.length ?? idsToApprove.length;
+        onShowNotice?.(
+          t("bulkSelect.bulkApproveDone", {
+            count,
+            defaultValue: `Approved ${count} reservation(s).`,
+          }),
+        );
+        setBulkModal(null);
+        exitSelectionMode();
+        onRefreshAfterBulk?.();
+      } else {
+        onShowNotice?.(data.error || "Bulk approve failed.", "error");
+      }
+    } catch {
+      onShowNotice?.("Bulk approve failed.", "error");
+    } finally {
+      setBulkBusy(null);
+    }
+  };
+
+  const handleConfirmBulkReject = async (reason: string) => {
+    const idsToReject = selectedPending.map((r) => r.id);
+    if (idsToReject.length === 0) {
+      setBulkModal(null);
+      return;
+    }
+    setBulkBusy("reject");
+    try {
+      const res = await adminFetch("/reservations/bulk-reject", {
+        method: "POST",
+        body: JSON.stringify({
+          ids: idsToReject,
+          reason:
+            reason ||
+            (isAr ? "تم الرفض الجماعي من الإدارة." : "Bulk rejected by administration."),
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        const count =
+          data.rejectedCount ?? data.rejected?.length ?? idsToReject.length;
+        onShowNotice?.(
+          t("bulkSelect.bulkRejectDone", {
+            count,
+            defaultValue: `Rejected ${count} reservation(s).`,
+          }),
+        );
+        setBulkModal(null);
+        exitSelectionMode();
+        onRefreshAfterBulk?.();
+      } else {
+        onShowNotice?.(data.error || "Bulk reject failed.", "error");
+      }
+    } catch {
+      onShowNotice?.("Bulk reject failed.", "error");
+    } finally {
+      setBulkBusy(null);
+    }
+  };
+
+  const handleBulkMarkNoShow = async () => {
+    const ids = selectedCompleted.map((r) => r.id);
+    if (ids.length === 0) return;
+    setBulkBusy("no-show");
+    try {
+      const res = await adminFetch("/reservations/bulk-no-show", {
+        method: "POST",
+        body: JSON.stringify({ ids, isNoShow: true }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        onShowNotice?.(
+          t("bulkSelect.bulkNoShowDone", {
+            count: data.updatedCount || 0,
+            defaultValue: `Marked ${data.updatedCount || 0} booking(s) as No-Show.`,
+          }),
+        );
+        exitSelectionMode();
+        onRefreshAfterBulk?.();
+      } else {
+        onShowNotice?.(data.error || "Failed to update no-show status.", "error");
+      }
+    } catch {
+      onShowNotice?.("Failed to update no-show status.", "error");
+    } finally {
+      setBulkBusy(null);
+    }
+  };
+
+  const handleExportSelectedCsv = () => {
+    if (selectedReservations.length === 0) return;
+    const esc = (v: unknown) => {
+      const s = String(v ?? "").replace(/"/g, '""');
+      return `"${s}"`;
+    };
+    const header = [
+      "ID",
+      "Status",
+      "Type",
+      "Service",
+      "Instrument",
+      "Owner",
+      "Musician",
+      "Start",
+      "End",
+      "Location",
+      "No-Show",
+    ];
+    const rows = selectedReservations.map((r) => [
+      r.id,
+      r.status,
+      r.reservation_type || "in_church",
+      r.service_name || "",
+      r.instrument_name || r.requested_type || "",
+      getRowOwnerName(r),
+      r.musician_name || "",
+      r.start_time || "",
+      r.end_time || "",
+      r.service_location || "",
+      r.is_no_show ? "Yes" : "No",
+    ]);
+    const csv =
+      "\uFEFF" + [header, ...rows].map((row) => row.map(esc).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `reservations-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    onShowNotice?.(
+      t("bulkSelect.exportedCsv", {
+        count: selectedReservations.length,
+        defaultValue: `Exported ${selectedReservations.length} booking(s) to CSV.`,
+      }),
+    );
+  };
+
+  const bulkActions = React.useMemo<UniversalBulkAction[]>(() => {
+    const approvableCount = selectedPending.length - selectedUnassignedCount;
+    const list: UniversalBulkAction[] = [
+      {
+        id: "btn-bulk-approve-selected",
+        label:
+          approvableCount > 0
+            ? `${t("admin.review.approveBtn")} (${approvableCount})`
+            : t("admin.review.approveBtn"),
+        icon: <CheckCheck className="w-3.5 h-3.5" />,
+        variant: "success",
+        disabled: selectedPending.length === 0 || approvableCount === 0,
+        loading: bulkBusy === "approve",
+        onClick: () => setBulkModal("approve"),
+      },
+      {
+        id: "btn-bulk-reject-selected",
+        label:
+          selectedPending.length > 0
+            ? `${t("admin.review.rejectBtn")} (${selectedPending.length})`
+            : t("admin.review.rejectBtn"),
+        icon: <X className="w-3.5 h-3.5" />,
+        variant: "warning",
+        disabled: selectedPending.length === 0,
+        loading: bulkBusy === "reject",
+        onClick: () => setBulkModal("reject"),
+      },
+      {
+        id: "btn-bulk-noshow-selected",
+        label: t("common.markNoShow", { defaultValue: "No-Show" }),
+        icon: <UserX className="w-3.5 h-3.5" />,
+        disabled: selectedCompleted.length === 0,
+        loading: bulkBusy === "no-show",
+        onClick: handleBulkMarkNoShow,
+      },
+      {
+        id: "btn-bulk-export-csv",
+        label: t("bulkSelect.exportCsv", { defaultValue: "CSV" }),
+        icon: <Download className="w-3.5 h-3.5" />,
+        disabled: selectedReservations.length === 0,
+        onClick: handleExportSelectedCsv,
+      },
+      {
+        id: "btn-bulk-cancel-selected",
+        label: t("admin.review.cancelSelected"),
+        icon: <XCircle className="w-3.5 h-3.5" />,
+        variant: "primary",
+        disabled: selectedReservationIds.length === 0,
+        onClick: handleTriggerBulkCancel,
+      },
+    ];
+    if (isSuperAdmin) {
+      list.push({
+        id: "btn-bulk-delete-selected",
+        label: t("admin.review.deleteSelected"),
+        icon: <Trash2 className="w-3.5 h-3.5" />,
+        variant: "danger",
+        disabled: selectedReservationIds.length === 0,
+        onClick: handleTriggerBulkDelete,
+      });
+    }
+    return list;
+  }, [
+    bulkBusy,
+    handleTriggerBulkCancel,
+    handleTriggerBulkDelete,
+    isSuperAdmin,
+    selectedCompleted.length,
+    selectedPending.length,
+    selectedReservationIds.length,
+    selectedReservations.length,
+    selectedUnassignedCount,
+    t,
+  ]);
 
   const renderOwner = (r: any, onSelectionClick: () => void) => {
     if (isReservationAdminBooked(r)) {
@@ -413,6 +797,32 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
     return "border-s-stone-300";
   };
 
+  const renderCalendarButton = (r: any) => {
+    if (isSelectionMode || !onViewInCalendar || !r) return null;
+    const rawIso =
+      r.reservation_date && /^\d{4}-\d{2}-\d{2}$/.test(r.reservation_date)
+        ? r.reservation_date
+        : (() => {
+            const d = new Date(r.start_time || r.startTime);
+            return isNaN(d.getTime()) ? null : getCairoDateString(d);
+          })();
+    if (!rawIso) return null;
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onViewInCalendar(rawIso);
+        }}
+        className="h-8 w-8 md:h-7 md:w-7 rounded-lg bg-white hover:bg-amber-50 active:bg-amber-100 text-amber-800 border border-stone-200 hover:border-amber-300 transition flex items-center justify-center cursor-pointer shrink-0 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+        title={t("common.viewInCalendar", { defaultValue: "View in Calendar" })}
+        aria-label={t("common.viewInCalendar", { defaultValue: "View in Calendar" })}
+      >
+        <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+      </button>
+    );
+  };
+
   const renderDetailsButton = (id: string, title: string) =>
     !isSelectionMode &&
     onOpenReservationDetail && (
@@ -420,7 +830,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
         type="button"
         onClick={(e) => {
           e.stopPropagation();
-          onOpenReservationDetail(id, "details");
+          onOpenReservationDetail(id, "details", allVisibleIds);
         }}
         className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white transition-all duration-150 cursor-pointer text-[11px] font-bold flex items-center justify-center gap-1 shadow-2xs touch-manipulation active:scale-[0.98] whitespace-nowrap"
         title={title}
@@ -471,7 +881,8 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
     return (
       <div
         key={`series-${seriesId}`}
-        className={`rounded-xl border border-s-[3px] transition-all duration-150 overflow-hidden ${getStatusStripeClass(
+        {...getSeriesPressHandlers(occurrences)}
+        className={`rounded-xl border border-s-[3px] transition-all duration-150 overflow-hidden select-none sm:select-auto ${getStatusStripeClass(
           activeStatus,
           allOccsSelected,
         )} ${isSelectionMode ? "cursor-pointer" : ""} ${
@@ -481,11 +892,17 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
               ? "border-amber-200/90 bg-amber-50/25 hover:border-amber-300"
               : "border-stone-200/90 bg-stone-50/40 hover:bg-stone-50/80 hover:border-stone-300"
         }`}
-        onClick={
-          isSelectionMode
-            ? () => handleToggleSelectSeries(occurrences)
-            : undefined
-        }
+        onClick={(e) => {
+          if (Date.now() <= seriesSuppressClickRef.current) {
+            seriesSuppressClickRef.current = 0;
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+          if (isSelectionMode) {
+            handleToggleSelectSeries(occurrences);
+          }
+        }}
       >
         <div className="px-2.5 py-2 sm:px-3 sm:py-2 flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-3">
           {/* Left: Checkbox + compact 2-line info */}
@@ -645,6 +1062,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
               </>
             )}
 
+            {renderCalendarButton(primary)}
             {renderDetailsButton(
               primary.id,
               "View details and conversation for this series",
@@ -805,12 +1223,11 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
     return (
       <div
         key={r.id}
-        onClick={
-          isSelectionMode
-            ? () => handleToggleSelectReservation(r.id)
-            : undefined
-        }
-        className={`rounded-xl border border-s-[3px] transition-all duration-150 overflow-hidden ${getStatusStripeClass(
+        {...longPress.getPressHandlers(r.id)}
+        onClick={(e) => {
+          if (longPress.interceptCardClick(r.id, e)) return;
+        }}
+        className={`rounded-xl border border-s-[3px] transition-all duration-150 overflow-hidden select-none sm:select-auto ${getStatusStripeClass(
           r.status,
           isSelected,
         )} ${isSelectionMode ? "cursor-pointer" : ""} ${
@@ -1021,6 +1438,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                   )
                 ))}
 
+              {renderCalendarButton(r)}
               {renderDetailsButton(r.id, "View details and conversation")}
             </div>
           )}
@@ -1039,7 +1457,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
   return (
     <div className="bg-white border border-stone-200 rounded-3xl p-3.5 sm:p-5 shadow-xs space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200/80 pb-3">
-        <div className="flex items-center gap-2 overflow-x-auto -mx-1 px-1 shrink-0">
+        <ScrollFadeStrip className="flex items-center gap-2 overflow-x-auto scrollbar-none -mx-1 px-1 shrink-0 max-w-full">
           <button
             onClick={() => {
               setFilterQuickTab("pending");
@@ -1058,7 +1476,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
           >
             {t("common.all")}
           </button>
-        </div>
+        </ScrollFadeStrip>
 
         {/* Search bar: full-width below tabs on mobile, inline beside Sort on desktop */}
         <SearchInput
@@ -1128,13 +1546,36 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
             getOwnerName={getRowOwnerName}
             isAr={isAr}
           />
+          {onToggleTriageDrawerMode && (
+            <button
+              type="button"
+              id="review-toggle-side-drawer-btn"
+              onClick={onToggleTriageDrawerMode}
+              aria-pressed={triageDrawerMode}
+              title={t("reservationDetail.sideDrawerToggle", {
+                defaultValue: "Open bookings in side drawer beside list",
+              })}
+              className={`hidden lg:inline-flex shrink-0 h-8 sm:h-9 px-2.5 rounded-xl border text-xs font-bold transition cursor-pointer items-center gap-1.5 ${
+                triageDrawerMode
+                  ? "bg-amber-50 border-amber-300 text-amber-900"
+                  : "bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100 hover:text-stone-900"
+              }`}
+            >
+              <PanelRight className="w-3.5 h-3.5 rtl:scale-x-[-1]" />
+              <span className="hidden xl:inline">
+                {t("reservationDetail.sideDrawerShort", {
+                  defaultValue: "Side panel",
+                })}
+              </span>
+            </button>
+          )}
           {!isSelectionMode &&
             !loadingReservations &&
             visibleReservationItems.length > 0 && (
               <button
                 type="button"
                 onClick={enterSelectionMode}
-                className="shrink-0 h-8 sm:h-9 px-3 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/30"
+                className="hidden sm:inline-flex shrink-0 h-8 sm:h-9 px-3 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition cursor-pointer items-center gap-1.5 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/30"
                 title={t("admin.review.selectModeTooltip")}
               >
                 <CheckSquare className="w-3.5 h-3.5" />
@@ -1144,79 +1585,15 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
         </div>
       </div>
 
-      {isSelectionMode && (
-        <div
-          id="bulk-selection-desktop-toolbar"
-          role="toolbar"
-          aria-label={t("admin.review.bulkActionsLabel")}
-          className="hidden sm:flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-3 py-2.5"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <label
-              htmlFor="select-all-reservations-checkbox-desktop"
-              className="flex items-center gap-2 cursor-pointer min-w-0"
-            >
-              <input
-                id="select-all-reservations-checkbox-desktop"
-                type="checkbox"
-                aria-label="Select all visible reservations"
-                checked={allSelected}
-                ref={(el) => {
-                  if (el) el.indeterminate = someSelected;
-                }}
-                onChange={handleToggleSelectAllReservations}
-                className="w-4 h-4 rounded accent-amber-800 text-amber-800 border-stone-300 focus:ring-amber-700/20 cursor-pointer shrink-0"
-              />
-              <span className="text-xs font-bold text-amber-950 truncate">
-                {selectedReservationIds.length > 0
-                  ? t("admin.review.selectedCount", {
-                      count: selectedReservationIds.length,
-                      total: allVisibleIds.length,
-                    })
-                  : t("admin.review.selectAllVisible", {
-                      count: allVisibleIds.length,
-                    })}
-              </span>
-            </label>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              id="btn-bulk-cancel-selected-desktop"
-              type="button"
-              disabled={selectedReservationIds.length === 0}
-              onClick={handleTriggerBulkCancel}
-              className="px-3 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 disabled:bg-stone-200 disabled:text-stone-500 disabled:shadow-none disabled:cursor-not-allowed text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
-            >
-              <XCircle className="w-3.5 h-3.5 shrink-0" />
-              <span>{t("admin.review.cancelSelected")}</span>
-            </button>
-
-            {isSuperAdmin && (
-              <button
-                id="btn-bulk-delete-selected-desktop"
-                type="button"
-                disabled={selectedReservationIds.length === 0}
-                onClick={handleTriggerBulkDelete}
-                className="px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 disabled:bg-stone-200 disabled:text-stone-500 disabled:shadow-none disabled:cursor-not-allowed text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
-              >
-                <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                <span>{t("admin.review.deleteSelected")}</span>
-              </button>
-            )}
-
-            <div className="w-px h-5 bg-amber-200 mx-1" />
-
-            <button
-              type="button"
-              onClick={exitSelectionMode}
-              className="px-3 py-1.5 rounded-xl bg-white hover:bg-stone-50 text-stone-700 border border-stone-200 text-xs font-bold transition cursor-pointer"
-            >
-              {t("admin.review.exitSelection")}
-            </button>
-          </div>
-        </div>
-      )}
+      {!isSelectionMode &&
+        !loadingReservations &&
+        visibleReservationItems.length > 0 && (
+          <p className="sm:hidden text-[11px] text-stone-500 px-1">
+            {t("bulkSelect.holdHint", {
+              defaultValue: "Hold any card to select multiple & run bulk actions.",
+            })}
+          </p>
+        )}
 
       <ActiveFiltersBar
         filters={reviewFilters}
@@ -1257,6 +1634,98 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
           </div>
         )}
       </div>
+
+      <UniversalBulkBar
+        id="review-bulk-bar"
+        isOpen={isSelectionMode}
+        selectedCount={selectedReservationIds.length}
+        totalCount={allVisibleIds.length}
+        allSelected={allSelected}
+        someSelected={someSelected}
+        onToggleSelectAll={handleToggleSelectAllReservations}
+        onExit={exitSelectionMode}
+        actions={bulkActions}
+        ariaLabel={t("admin.review.bulkActionsLabel")}
+        hint={
+          selectedReservationIds.length > 0 &&
+          selectedPending.length < selectedReservationIds.length ? (
+            <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-1.5 py-0.5 whitespace-nowrap">
+              {t("bulkSelect.pendingEligible", {
+                pending: selectedPending.length,
+                defaultValue: `${selectedPending.length} pending`,
+              })}
+            </span>
+          ) : undefined
+        }
+      />
+
+      <BulkActionModal
+        isOpen={bulkModal === "approve"}
+        title={t("bulkSelect.approveBookingsTitle", {
+          count: selectedPending.length - selectedUnassignedCount,
+          defaultValue: `Approve ${selectedPending.length - selectedUnassignedCount} booking(s)?`,
+        })}
+        description={t("bulkSelect.approveBookingsDesc", {
+          defaultValue:
+            "Only pending bookings with an assigned instrument will be approved.",
+        })}
+        confirmLabel={t("admin.review.approveBtn")}
+        confirmVariant="success"
+        loading={bulkBusy === "approve"}
+        warnings={[
+          ...(selectedUnassignedCount > 0
+            ? [
+                t("bulkSelect.warnUnassigned", {
+                  count: selectedUnassignedCount,
+                  defaultValue: `${selectedUnassignedCount} unassigned type request(s) will be skipped — assign an instrument first.`,
+                }),
+              ]
+            : []),
+          ...(selectedOutsideCount > 0
+            ? [
+                t("bulkSelect.warnOutsideFees", {
+                  count: selectedOutsideCount,
+                  defaultValue: `${selectedOutsideCount} outside-church booking(s) may carry rental fees.`,
+                }),
+              ]
+            : []),
+          ...(selectedLimitsCount > 0
+            ? [
+                t("bulkSelect.warnLimits", {
+                  count: selectedLimitsCount,
+                  defaultValue: `${selectedLimitsCount} booking(s) exceed configured limits.`,
+                }),
+              ]
+            : []),
+        ]}
+        onConfirm={handleConfirmBulkApprove}
+        onClose={() => setBulkModal(null)}
+      />
+
+      <BulkActionModal
+        isOpen={bulkModal === "reject"}
+        title={t("bulkSelect.rejectBookingsTitle", {
+          count: selectedPending.length,
+          defaultValue: `Reject ${selectedPending.length} pending booking(s)?`,
+        })}
+        description={t("bulkSelect.rejectBookingsDesc", {
+          defaultValue:
+            "This shared reason will be sent to all selected pending requests.",
+        })}
+        confirmLabel={t("admin.review.rejectBtn")}
+        confirmVariant="danger"
+        loading={bulkBusy === "reject"}
+        showReasonField
+        reasonRequired
+        reasonLabel={t("bulkSelect.rejectReasonLabel", {
+          defaultValue: "Rejection reason",
+        })}
+        reasonPlaceholder={t("bulkSelect.rejectReasonPlaceholder", {
+          defaultValue: "Explain why these requests are being rejected...",
+        })}
+        onConfirm={({ reason }) => handleConfirmBulkReject(reason)}
+        onClose={() => setBulkModal(null)}
+      />
     </div>
   );
 };

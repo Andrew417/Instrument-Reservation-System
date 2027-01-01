@@ -38,6 +38,7 @@ import {
   Church,
   CheckSquare,
   Eye,
+  CalendarDays,
 } from "lucide-react";
 import { getStatusColor } from "../lib/status-colors.ts";
 import { SearchInput } from "./shared/SearchInput";
@@ -49,6 +50,14 @@ import {
   compareSortableReservations,
   matchesReservationSearch,
 } from "../lib/reservation-sort";
+import { useSessionState } from "../hooks/useSessionState";
+import { BackToTopButton } from "./shared/BackToTopButton";
+import { useLongPressMultiSelect } from "../hooks/useLongPressMultiSelect";
+import {
+  UniversalBulkBar,
+  type UniversalBulkAction,
+} from "./shared/UniversalBulkBar";
+import { BulkActionModal } from "./shared/BulkActionModal";
 
 const MY_RESERVATIONS_SORT_KEYS: ReservationSortKey[] = [
   "soonest",
@@ -84,8 +93,12 @@ export interface MyReservationsProps {
   onOpenNewReservation: () => void;
   onOpenMinistryProfile?: () => void;
   onOpenConditionCheck?: (reservation: any) => void;
-  onSelectReservationDetail: (reservationId: string) => void;
+  onSelectReservationDetail: (
+    reservationId: string,
+    orderedIds?: string[],
+  ) => void;
   onEditReservation: (reservation: any) => void;
+  onViewInCalendar?: (date: string) => void;
   refreshTrigger?: number;
 }
 
@@ -111,6 +124,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
   onOpenConditionCheck,
   onSelectReservationDetail,
   onEditReservation,
+  onViewInCalendar,
   refreshTrigger = 0,
 }) => {
   const { profile, sessionToken } = useAuth();
@@ -122,11 +136,17 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
     profile?.isSuperAdmin,
   );
 
-  const [activeTab, setActiveTab] = useState<"upcoming" | "pending" | "past">(
-    "upcoming",
+  const [activeTab, setActiveTab] = useSessionState<
+    "upcoming" | "pending" | "past"
+  >("member.state.myReservationsTab", "upcoming");
+  const [searchQuery, setSearchQuery] = useSessionState(
+    "member.state.myReservationsSearch",
+    "",
   );
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState<ReservationSortKey>("soonest");
+  const [sortBy, setSortBy] = useSessionState<ReservationSortKey>(
+    "member.state.myReservationsSort",
+    "soonest",
+  );
   const [showSortPopover, setShowSortPopover] = useState(false);
   const sortOptions = useReservationSortOptions(MY_RESERVATIONS_SORT_KEYS);
 
@@ -457,6 +477,101 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
       );
     });
   }, [currentList, searchQuery, sortBy, activeTab, isRTL, t]);
+
+  const visibleReservationIds = useMemo(
+    () =>
+      visibleList.flatMap((item) =>
+        item.type === "series"
+          ? item.data.occurrences.map((o: any) => o.id)
+          : [item.data.id],
+      ),
+    [visibleList],
+  );
+
+  const cancellableVisibleIds = useMemo(() => {
+    const now = new Date();
+    return visibleList.flatMap((item) => {
+      const rows =
+        item.type === "series" ? item.data.occurrences : [item.data];
+      return rows
+        .filter((r: any) => {
+          const end = new Date(r.end_time || r.endTime);
+          return (
+            end >= now &&
+            r.status !== "cancelled" &&
+            r.status !== "rejected"
+          );
+        })
+        .map((r: any) => String(r.id));
+    });
+  }, [visibleList]);
+
+  const [bulkCancelOpen, setBulkCancelOpen] = useState(false);
+  const [bulkCancelling, setBulkCancelling] = useState(false);
+  const [bulkNotice, setBulkNotice] = useState<string | null>(null);
+
+  const bulkLongPress = useLongPressMultiSelect({
+    orderedIds: cancellableVisibleIds,
+    disableEscape: bulkCancelOpen,
+  });
+
+  const handleConfirmBulkCancel = async (reason: string) => {
+    const ids = bulkLongPress.selectedIds;
+    if (ids.length === 0) {
+      setBulkCancelOpen(false);
+      return;
+    }
+    setBulkCancelling(true);
+    try {
+      const res = await fetch("/api/reservations/bulk-cancel", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sessionToken || ""}`,
+        },
+        body: JSON.stringify({
+          ids,
+          cancellationReason: reason || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setBulkNotice(
+          t("bulkSelect.cancelledBookingsDone", {
+            count: data.cancelledCount || 0,
+            defaultValue: `Cancelled ${data.cancelledCount || 0} reservation(s).`,
+          }),
+        );
+        window.setTimeout(() => setBulkNotice(null), 4000);
+        setBulkCancelOpen(false);
+        bulkLongPress.exitSelection();
+        fetchMyReservations();
+      } else {
+        setBulkNotice(data.error || "Failed to cancel selected reservations.");
+      }
+    } catch {
+      setBulkNotice("Failed to cancel selected reservations.");
+    } finally {
+      setBulkCancelling(false);
+    }
+  };
+
+  const bulkActions = useMemo<UniversalBulkAction[]>(
+    () => [
+      {
+        id: "btn-myres-bulk-cancel",
+        label: t("bulkSelect.cancelSelected", {
+          defaultValue: "Cancel Selected",
+        }),
+        icon: <Trash2 className="w-3.5 h-3.5" />,
+        variant: "danger",
+        disabled: bulkLongPress.selectedCount === 0,
+        loading: bulkCancelling,
+        onClick: () => setBulkCancelOpen(true),
+      },
+    ],
+    [bulkCancelling, bulkLongPress.selectedCount, t],
+  );
 
   return (
     <div
@@ -825,22 +940,55 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                   isConditionCheckWindowOpen(res, conditionWindowNow),
               );
 
+              const isCancellable = !isPast && !isCancelled;
+              const isBulkSel = bulkLongPress.selectedSet.has(String(res.id));
               return (
                 <div
                   key={res.id}
-                  className={`bg-white rounded-2xl border border-stone-200/90 border-s-[3px] ${getReservationStripeClass(
+                  {...(isCancellable
+                    ? bulkLongPress.getPressHandlers(String(res.id))
+                    : {})}
+                  className={`bg-white rounded-2xl border border-s-[3px] select-none sm:select-auto ${getReservationStripeClass(
                     res.status,
-                  )} hover:border-amber-300 hover:shadow-xs transition overflow-hidden`}
+                  )} ${
+                    isBulkSel
+                      ? "border-amber-400 bg-amber-50/40 ring-1 ring-amber-400/40"
+                      : "border-stone-200/90 hover:border-amber-300 hover:shadow-xs"
+                  } transition overflow-hidden`}
                 >
                   <div className="p-2.5 sm:p-3 md:flex md:items-center md:justify-between md:gap-3">
                     {/* Clickable body */}
                     <div
-                      onClick={() => onSelectReservationDetail(res.id)}
+                      onClick={(e) => {
+                        if (
+                          isCancellable &&
+                          bulkLongPress.interceptCardClick(String(res.id), e)
+                        ) {
+                          return;
+                        }
+                        if (bulkLongPress.isSelectionMode) return;
+                        onSelectReservationDetail(res.id, visibleReservationIds);
+                      }}
                       className="flex items-start gap-2.5 flex-1 min-w-0 cursor-pointer group touch-manipulation"
                     >
-                      <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 flex items-center justify-center shrink-0 group-hover:bg-amber-100 transition mt-0.5">
-                        <Music2 className="w-4 h-4" />
-                      </div>
+                      {bulkLongPress.isSelectionMode && isCancellable ? (
+                        <div className="w-8 h-8 flex items-center justify-center shrink-0 mt-0.5">
+                          <input
+                            type="checkbox"
+                            checked={isBulkSel}
+                            onChange={() =>
+                              bulkLongPress.toggleItem(String(res.id))
+                            }
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-4 h-4 rounded accent-amber-800 border-stone-300 cursor-pointer"
+                            aria-label={`Select ${serviceLabel}`}
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 flex items-center justify-center shrink-0 group-hover:bg-amber-100 transition mt-0.5">
+                          <Music2 className="w-4 h-4" />
+                        </div>
+                      )}
 
                       <div className="min-w-0 flex-1 space-y-1">
                         {/* Line 1: Service + status + compact chips */}
@@ -949,6 +1097,34 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
 
                     {/* Inline actions (right on desktop, compact bottom row on mobile) */}
                     <div className="flex items-center flex-wrap md:flex-nowrap gap-1.5 pt-2 mt-2 border-t border-stone-100 md:pt-0 md:mt-0 md:border-t-0 md:shrink-0">
+                      {onViewInCalendar && (() => {
+                        const rawIso =
+                          res.reservation_date && /^\d{4}-\d{2}-\d{2}$/.test(res.reservation_date)
+                            ? res.reservation_date
+                            : (() => {
+                                const d = new Date(res.start_time || res.startTime);
+                                return isNaN(d.getTime()) ? null : getCairoDateString(d);
+                              })();
+                        if (!rawIso) return null;
+                        return (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onViewInCalendar(rawIso);
+                            }}
+                            title={t("common.viewInCalendar", {
+                              defaultValue: "View in Calendar",
+                            })}
+                            aria-label={t("common.viewInCalendar", {
+                              defaultValue: "View in Calendar",
+                            })}
+                            className="h-8 w-8 md:h-7 md:w-7 bg-white hover:bg-amber-50 active:bg-amber-100 text-amber-800 border border-stone-200 hover:border-amber-300 rounded-lg transition flex items-center justify-center cursor-pointer shrink-0 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+                          >
+                            <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+                          </button>
+                        );
+                      })()}
                       {!isPast && !isCancelled && (
                         <button
                           type="button"
@@ -964,7 +1140,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                       {canPay && (
                         <button
                           type="button"
-                          onClick={() => onSelectReservationDetail(res.id)}
+                          onClick={() => onSelectReservationDetail(res.id, visibleReservationIds)}
                           title={t("reservationDetail.payNow") || "Pay"}
                           className="h-8 md:h-7 px-2.5 bg-amber-800 hover:bg-amber-900 active:bg-amber-950 text-white text-[11px] font-bold rounded-lg transition flex items-center justify-center gap-1 cursor-pointer shrink-0 touch-manipulation shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/30"
                         >
@@ -998,7 +1174,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
 
                       <button
                         type="button"
-                        onClick={() => onSelectReservationDetail(res.id)}
+                        onClick={() => onSelectReservationDetail(res.id, visibleReservationIds)}
                         className="flex-1 md:flex-initial h-8 md:h-7 px-2.5 bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white text-[11px] font-bold rounded-lg transition cursor-pointer whitespace-nowrap touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
                       >
                         {t("myReservations.viewDetails")}
@@ -1088,7 +1264,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                 <div className="p-2.5 sm:p-3 md:flex md:items-center md:justify-between md:gap-3">
                   {/* Clickable body */}
                   <div
-                    onClick={() => onSelectReservationDetail(firstOcc.id)}
+                    onClick={() => onSelectReservationDetail(firstOcc.id, visibleReservationIds)}
                     className="flex items-start gap-2.5 flex-1 min-w-0 cursor-pointer group touch-manipulation"
                   >
                     <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 flex items-center justify-center shrink-0 group-hover:bg-amber-100 transition mt-0.5">
@@ -1168,6 +1344,34 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
 
                   {/* Inline actions */}
                   <div className="flex items-center gap-1.5 pt-2 mt-2 border-t border-stone-100 md:pt-0 md:mt-0 md:border-t-0 md:shrink-0">
+                    {onViewInCalendar && (() => {
+                      const rawIso =
+                        firstOcc?.reservation_date && /^\d{4}-\d{2}-\d{2}$/.test(firstOcc.reservation_date)
+                          ? firstOcc.reservation_date
+                          : (() => {
+                              const d = new Date(firstOcc?.start_time || firstOcc?.startTime);
+                              return isNaN(d.getTime()) ? null : getCairoDateString(d);
+                            })();
+                      if (!rawIso) return null;
+                      return (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onViewInCalendar(rawIso);
+                          }}
+                          title={t("common.viewInCalendar", {
+                            defaultValue: "View in Calendar",
+                          })}
+                          aria-label={t("common.viewInCalendar", {
+                            defaultValue: "View in Calendar",
+                          })}
+                          className="h-8 w-8 md:h-7 md:w-7 bg-white hover:bg-amber-50 active:bg-amber-100 text-amber-800 border border-stone-200 hover:border-amber-300 rounded-lg transition flex items-center justify-center cursor-pointer shrink-0 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+                        >
+                          <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+                        </button>
+                      );
+                    })()}
                     {hasActionableOcc && (
                       <button
                         type="button"
@@ -1187,7 +1391,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
 
                     <button
                       type="button"
-                      onClick={() => onSelectReservationDetail(firstOcc.id)}
+                      onClick={() => onSelectReservationDetail(firstOcc.id, visibleReservationIds)}
                       className="flex-1 md:flex-initial h-8 md:h-7 px-2.5 bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white text-[11px] font-bold rounded-lg transition cursor-pointer whitespace-nowrap touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
                     >
                       {t("myReservations.viewDetails")}
@@ -1369,14 +1573,40 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                               occ.status === "cancelled" ||
                               occ.status === "rejected";
 
+                            const isOccCancellable =
+                              !isOccPast && !isOccCancelled;
+                            const isOccBulkSel = bulkLongPress.selectedSet.has(
+                              String(occ.id),
+                            );
                             return (
                               <div
                                 key={occ.id}
-                                className="p-2 sm:p-2.5 text-xs flex items-center justify-between gap-1.5 sm:gap-2 hover:bg-stone-50/80 transition"
+                                {...(isOccCancellable
+                                  ? bulkLongPress.getPressHandlers(
+                                      String(occ.id),
+                                    )
+                                  : {})}
+                                className={`p-2 sm:p-2.5 text-xs flex items-center justify-between gap-1.5 sm:gap-2 transition select-none sm:select-auto ${
+                                  isOccBulkSel
+                                    ? "bg-amber-50/70"
+                                    : "hover:bg-stone-50/80"
+                                }`}
                               >
                                 <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
-                                  {!isOccPast &&
-                                    !isOccCancelled &&
+                                  {isOccCancellable &&
+                                  bulkLongPress.isSelectionMode ? (
+                                    <input
+                                      type="checkbox"
+                                      checked={isOccBulkSel}
+                                      onChange={() =>
+                                        bulkLongPress.toggleItem(String(occ.id))
+                                      }
+                                      onClick={(e) => e.stopPropagation()}
+                                      aria-label={`Select session ${occIdx + 1}`}
+                                      className="w-4 h-4 rounded accent-amber-800 border-stone-300 cursor-pointer shrink-0"
+                                    />
+                                  ) : (
+                                    isOccCancellable &&
                                     isSeriesSelectActive && (
                                       <input
                                         type="checkbox"
@@ -1392,12 +1622,26 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                                         aria-label={`Select session ${occIdx + 1}`}
                                         className="w-4 h-4 rounded text-amber-800 border-stone-300 focus:ring-amber-800 cursor-pointer shrink-0"
                                       />
-                                    )}
+                                    )
+                                  )}
 
                                   <div
-                                    onClick={() =>
-                                      onSelectReservationDetail(occ.id)
-                                    }
+                                    onClick={(e) => {
+                                      if (
+                                        isOccCancellable &&
+                                        bulkLongPress.interceptCardClick(
+                                          String(occ.id),
+                                          e,
+                                        )
+                                      ) {
+                                        return;
+                                      }
+                                      if (bulkLongPress.isSelectionMode) return;
+                                      onSelectReservationDetail(
+                                        occ.id,
+                                        visibleReservationIds,
+                                      );
+                                    }}
                                     className="flex items-center gap-1.5 sm:gap-2 cursor-pointer flex-1 min-w-0 touch-manipulation group"
                                   >
                                     <span className="w-5 h-5 rounded-md bg-stone-100 text-stone-700 font-bold flex items-center justify-center text-[10px] shrink-0">
@@ -1435,7 +1679,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      onSelectReservationDetail(occ.id)
+                                      onSelectReservationDetail(occ.id, visibleReservationIds)
                                     }
                                     className="h-7 px-2 sm:px-2.5 rounded-lg bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white text-[11px] font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation shadow-2xs"
                                     title={t("common.details")}
@@ -1485,6 +1729,46 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
         </div>
       )}
       </div>
+      {bulkNotice && (
+        <div className="fixed bottom-[calc(var(--mobile-bottom-nav-height,0px)+1rem)] start-1/2 -translate-x-1/2 rtl:translate-x-1/2 z-[90] px-4 py-2 rounded-xl bg-stone-900 text-white text-xs font-bold shadow-xl">
+          {bulkNotice}
+        </div>
+      )}
+      <UniversalBulkBar
+        id="myres-bulk-bar"
+        isOpen={bulkLongPress.isSelectionMode}
+        selectedCount={bulkLongPress.selectedCount}
+        totalCount={cancellableVisibleIds.length}
+        allSelected={bulkLongPress.allVisibleSelected}
+        someSelected={bulkLongPress.someVisibleSelected}
+        onToggleSelectAll={bulkLongPress.toggleSelectAll}
+        onExit={bulkLongPress.exitSelection}
+        actions={bulkActions}
+        ariaLabel={t("myReservations.title", { defaultValue: "My Reservations" })}
+      />
+      <BulkActionModal
+        isOpen={bulkCancelOpen}
+        title={t("bulkSelect.cancelBookingsTitle", {
+          count: bulkLongPress.selectedCount,
+          defaultValue: `Cancel ${bulkLongPress.selectedCount} reservation(s)?`,
+        })}
+        description={t("bulkSelect.cancelBookingsDesc", {
+          defaultValue:
+            "All selected upcoming bookings will be cancelled individually.",
+        })}
+        confirmLabel={t("bulkSelect.cancelSelected", {
+          defaultValue: "Cancel Selected",
+        })}
+        confirmVariant="danger"
+        loading={bulkCancelling}
+        showReasonField
+        reasonLabel={t("bulkSelect.optionalNote", {
+          defaultValue: "Reason / note",
+        })}
+        onConfirm={({ reason }) => handleConfirmBulkCancel(reason)}
+        onClose={() => setBulkCancelOpen(false)}
+      />
+      <BackToTopButton targetId="screen-5-my-reservations" />
     </div>
   );
 };

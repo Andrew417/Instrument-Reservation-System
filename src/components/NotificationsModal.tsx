@@ -25,7 +25,14 @@ import {
   Zap,
   Send,
   Inbox,
+  Trash2,
 } from "lucide-react";
+import { useLongPressMultiSelect } from "../hooks/useLongPressMultiSelect";
+import {
+  UniversalBulkBar,
+  type UniversalBulkAction,
+} from "./shared/UniversalBulkBar";
+import { BulkActionModal } from "./shared/BulkActionModal";
 import {
   isPushSupported,
   getNotificationPermission,
@@ -977,6 +984,108 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
     return result;
   }, [filteredNotifications, t]);
 
+  const orderedNotificationIds = useMemo(
+    () => filteredNotifications.map((n) => String(n.id)),
+    [filteredNotifications],
+  );
+  const [bulkBusy, setBulkBusy] = useState<string | null>(null);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+
+  const longPress = useLongPressMultiSelect({
+    orderedIds: orderedNotificationIds,
+    disableEscape: Boolean(rejectingNotif || confirmBulkDelete),
+  });
+
+  const handleBulkMarkRead = async () => {
+    const ids = longPress.selectedIds;
+    if (ids.length === 0) return;
+    setBulkBusy("read");
+    try {
+      const res = await fetch("/api/notifications/bulk-read", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sessionToken || ""}`,
+        },
+        body: JSON.stringify({ ids }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        const idSet = new Set(ids);
+        setNotifications((prev) => {
+          const next = prev.map((n) =>
+            idSet.has(n.id) ? { ...n, is_read: true } : n,
+          );
+          onUnreadCountChange?.(next.filter((n) => !n.is_read).length);
+          return next;
+        });
+        longPress.exitSelection();
+      }
+    } catch {
+      // ignore
+    } finally {
+      setBulkBusy(null);
+    }
+  };
+
+  const handleConfirmBulkDelete = async () => {
+    const ids = longPress.selectedIds;
+    if (ids.length === 0) {
+      setConfirmBulkDelete(false);
+      return;
+    }
+    setBulkBusy("delete");
+    try {
+      const res = await fetch("/api/notifications/bulk", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sessionToken || ""}`,
+        },
+        body: JSON.stringify({ ids }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        const idSet = new Set(ids);
+        setNotifications((prev) => {
+          const next = prev.filter((n) => !idSet.has(n.id));
+          onUnreadCountChange?.(next.filter((n) => !n.is_read).length);
+          return next;
+        });
+        setConfirmBulkDelete(false);
+        longPress.exitSelection();
+      }
+    } catch {
+      // ignore
+    } finally {
+      setBulkBusy(null);
+    }
+  };
+
+  const bulkActions = useMemo<UniversalBulkAction[]>(
+    () => [
+      {
+        id: "btn-notifs-bulk-read",
+        label: t("bulkSelect.markRead", { defaultValue: "Mark Read" }),
+        icon: <CheckCheck className="w-3.5 h-3.5" />,
+        variant: "success",
+        disabled: longPress.selectedCount === 0,
+        loading: bulkBusy === "read",
+        onClick: handleBulkMarkRead,
+      },
+      {
+        id: "btn-notifs-bulk-delete",
+        label: t("bulkSelect.deleteSelected", { defaultValue: "Delete" }),
+        icon: <Trash2 className="w-3.5 h-3.5" />,
+        variant: "danger",
+        disabled: longPress.selectedCount === 0,
+        loading: bulkBusy === "delete",
+        onClick: () => setConfirmBulkDelete(true),
+      },
+    ],
+    [bulkBusy, longPress.selectedCount, t],
+  );
+
   const FILTERS: {
     key: typeof filter;
     label: string;
@@ -1188,17 +1297,25 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                       }
                     })();
 
+                  const isSel = longPress.selectedSet.has(String(notif.id));
                   return (
                     <div
                       key={notif.id}
                       id={`notification-card-${notif.id}`}
-                      onClick={() => handleNotificationClick(notif)}
-                      className={`group relative rounded-xl transition-all duration-150 border cursor-pointer active:scale-[0.995] touch-manipulation overflow-hidden ${
+                      {...longPress.getPressHandlers(String(notif.id))}
+                      onClick={(e) => {
+                        if (longPress.interceptCardClick(String(notif.id), e))
+                          return;
+                        handleNotificationClick(notif);
+                      }}
+                      className={`group relative rounded-xl transition-all duration-150 border cursor-pointer active:scale-[0.995] touch-manipulation select-none overflow-hidden ${
                         visuals.borderAccent
                       } border-s-[3.5px] ${
-                        isUnread
-                          ? "bg-white hover:bg-amber-50/30 border-amber-300/80 shadow-2xs ring-1 ring-amber-200/40"
-                          : "bg-white hover:bg-stone-50 border-stone-200/90 shadow-2xs"
+                        isSel
+                          ? "bg-amber-50/60 border-amber-400 ring-1 ring-amber-400/40"
+                          : isUnread
+                            ? "bg-white hover:bg-amber-50/30 border-amber-300/80 shadow-2xs ring-1 ring-amber-200/40"
+                            : "bg-white hover:bg-stone-50 border-stone-200/90 shadow-2xs"
                       }`}
                     >
                       <div
@@ -1208,6 +1325,18 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                             : "p-3 sm:p-3.5 flex items-start gap-3"
                         }`}
                       >
+                        {longPress.isSelectionMode && (
+                          <input
+                            type="checkbox"
+                            checked={isSel}
+                            onChange={() =>
+                              longPress.toggleItem(String(notif.id))
+                            }
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-4 h-4 mt-1.5 rounded accent-amber-800 border-stone-300 shrink-0 cursor-pointer"
+                            aria-label="Select notification"
+                          />
+                        )}
                         {/* Status Icon */}
                         <div
                           className={`shrink-0 rounded-lg flex items-center justify-center ${visuals.iconBg} ${
@@ -1559,6 +1688,35 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
           </div>
         </div>
       )}
+
+      <UniversalBulkBar
+        id="notifications-bulk-bar"
+        isOpen={longPress.isSelectionMode}
+        selectedCount={longPress.selectedCount}
+        totalCount={orderedNotificationIds.length}
+        allSelected={longPress.allVisibleSelected}
+        someSelected={longPress.someVisibleSelected}
+        onToggleSelectAll={longPress.toggleSelectAll}
+        onExit={longPress.exitSelection}
+        actions={bulkActions}
+        ariaLabel={t("notifications.title", { defaultValue: "Notifications" })}
+      />
+
+      <BulkActionModal
+        isOpen={confirmBulkDelete}
+        title={t("bulkSelect.deleteNotifsTitle", {
+          count: longPress.selectedCount,
+          defaultValue: `Delete ${longPress.selectedCount} notification(s)?`,
+        })}
+        description={t("bulkSelect.deleteNotifsDesc", {
+          defaultValue: "Selected notifications will be permanently removed.",
+        })}
+        confirmLabel={t("bulkSelect.deleteSelected", { defaultValue: "Delete" })}
+        confirmVariant="danger"
+        loading={bulkBusy === "delete"}
+        onConfirm={handleConfirmBulkDelete}
+        onClose={() => setConfirmBulkDelete(false)}
+      />
     </div>
   );
 };

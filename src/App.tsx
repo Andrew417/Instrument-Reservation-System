@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { AuthProvider, useAuth } from "./contexts/AuthContext.tsx";
-import { ThemeProvider, useTheme } from "./contexts/ThemeContext.tsx";
+import { ThemeProvider } from "./contexts/ThemeContext.tsx";
 import { LanguageProfileDropdown } from "./components/LanguageProfileDropdown.tsx";
 import { AuthScreen } from "./components/AuthScreen.tsx";
 import {
@@ -19,6 +19,18 @@ import { NotificationsModal } from "./components/NotificationsModal.tsx";
 import { AdminPortal } from "./components/AdminPortal.tsx";
 import { UserChatView } from "./components/UserChatView.tsx";
 import { getTodayDateString } from "./lib/date-utils";
+import {
+  readNavParams,
+  updateNavParams,
+  readAutoAdvancePreference,
+  writeAutoAdvancePreference,
+  readDrawerModePreference,
+  writeDrawerModePreference,
+  type AppView,
+  type NavAdminTab,
+  type ResDetailTab,
+} from "./lib/url-nav";
+import { QuickJumpPalette } from "./components/shared/QuickJumpPalette";
 import { PolicyExplainerModal } from "./components/PolicyExplainerModal.tsx";
 import { UserDetailModal } from "./components/UserDetailModal.tsx";
 import { ConditionCheckModal } from "./components/ConditionCheckModal.tsx";
@@ -71,8 +83,7 @@ import {
   ChevronRight,
   ArrowLeft,
   KeyRound,
-  Moon,
-  Sun,
+  Search,
 } from "lucide-react";
 
 interface SelectedSlotInfo {
@@ -141,7 +152,10 @@ interface UserPortalMainProps {
 const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
   // Admin tab list (published by AdminPortal via event bus)
   const [adminTabs, setAdminTabs] = useState<AdminTabInfo[]>([]);
-  const [activeAdminTabId, setActiveAdminTabId] = useState<string>("dashboard");
+  const [activeAdminTabId, setActiveAdminTabId] = useState<string>(() => {
+    const p = readNavParams();
+    return p.adminTab || "dashboard";
+  });
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -157,7 +171,6 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
   }, []);
   const { profile, logout, sessionToken } = useAuth();
   const { t, i18n } = useTranslation();
-  const { isDark, toggleTheme } = useTheme();
   const isRTL = i18n.language === "ar";
   const isAdminOrSuperAdmin =
     profile?.role === "admin" ||
@@ -217,20 +230,96 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
     isIOSManualInstall,
     isAndroidManualInstall,
   ]);
-  // Navigation View: 'calendar' (Screen 2) | 'my_reservations' (Screen 5) | 'chat' | 'admin_portal'
-  const [currentView, setCurrentView] = useState<
-    "calendar" | "my_reservations" | "chat" | "admin_portal" | "notifications"
-  >(() => (isAdminOrSuperAdmin ? "calendar" : "my_reservations"));
+  // Navigation View: 'calendar' | 'my_reservations' | 'chat' | 'admin_portal' | 'notifications'
+  const [currentView, setCurrentView] = useState<AppView>(() => {
+    const p = readNavParams();
+    if (p.view) return p.view;
+    if (p.adminTab) return "admin_portal";
+    return isAdminOrSuperAdmin ? "calendar" : "my_reservations";
+  });
   const hasInitializedRoleViewRef = useRef<string | null>(null);
+
+  const [initialAdminTab, setInitialAdminTab] = useState<NavAdminTab>(() => {
+    const p = readNavParams();
+    return p.adminTab || "dashboard";
+  });
+
+  const navigateToView = useCallback(
+    (
+      nextView: AppView,
+      opts?: { adminTab?: NavAdminTab; replace?: boolean },
+    ) => {
+      const targetAdminTab = opts?.adminTab;
+      setCurrentView(nextView);
+      setActiveMobileTab(nextView);
+      if (nextView === "admin_portal" && targetAdminTab) {
+        setInitialAdminTab(targetAdminTab);
+        setActiveAdminTabId(targetAdminTab);
+      }
+      updateNavParams(
+        {
+          view: nextView,
+          adminTab:
+            nextView === "admin_portal"
+              ? (targetAdminTab || (activeAdminTabId as NavAdminTab) || "dashboard")
+              : null,
+        },
+        opts?.replace ? "replace" : "push",
+      );
+    },
+    [activeAdminTabId],
+  );
 
   useEffect(() => {
     if (profile?.id && hasInitializedRoleViewRef.current !== profile.id) {
       hasInitializedRoleViewRef.current = profile.id;
-      const targetView = isAdminOrSuperAdmin ? "calendar" : "my_reservations";
-      setCurrentView(targetView);
-      setActiveMobileTab(targetView);
+      const p = readNavParams();
+      const roleDefault: AppView = isAdminOrSuperAdmin
+        ? "calendar"
+        : "my_reservations";
+
+      if (p.adminTab === "messaging" && hasAdminTabAccess) {
+        setInitialAdminTab("dashboard");
+        navigateToView("chat", { replace: true });
+        return;
+      }
+
+      if (p.view === "admin_portal" || p.adminTab) {
+        if (hasAdminTabAccess) {
+          const targetTab: NavAdminTab = isRoomServant
+            ? "dashboard"
+            : p.adminTab || "dashboard";
+          setInitialAdminTab(targetTab);
+          setActiveAdminTabId(targetTab);
+          setCurrentView("admin_portal");
+          setActiveMobileTab("admin_portal");
+          updateNavParams(
+            { view: "admin_portal", adminTab: targetTab },
+            "replace",
+          );
+          return;
+        }
+        navigateToView(roleDefault, { replace: true });
+        return;
+      }
+
+      if (p.view) {
+        setCurrentView(p.view);
+        setActiveMobileTab(p.view);
+        return;
+      }
+
+      setCurrentView(roleDefault);
+      setActiveMobileTab(roleDefault);
+      updateNavParams({ view: roleDefault, adminTab: null }, "replace");
     }
-  }, [profile?.id, isAdminOrSuperAdmin]);
+  }, [
+    profile?.id,
+    isAdminOrSuperAdmin,
+    hasAdminTabAccess,
+    isRoomServant,
+    navigateToView,
+  ]);
 
   const prevViewRef = useRef<typeof currentView | null>(null);
   useEffect(() => {
@@ -239,17 +328,6 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
     }
     prevViewRef.current = currentView;
   }, [currentView]);
-  const [initialAdminTab, setInitialAdminTab] = useState<
-    | "dashboard"
-    | "review"
-    | "approvals"
-    | "instruments"
-    | "issue_reports"
-    | "users"
-    | "analytics"
-    | "messaging"
-    | "door_passcodes"
-  >("dashboard");
 
   // Modals & Active Selections
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlotInfo | null>(
@@ -257,12 +335,38 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
   );
   const [selectedInstrument, setSelectedInstrument] =
     useState<Instrument | null>(null);
+  const [pendingInstrumentId, setPendingInstrumentId] = useState<string | null>(
+    () => readNavParams().instrumentId,
+  );
+  const [instrumentNavList, setInstrumentNavList] = useState<Instrument[]>([]);
+  const [calendarDate, setCalendarDate] = useState<string>(
+    () => readNavParams().date || getTodayDateString(),
+  );
 
   // Screen 6 (Reservation Detail Modal) and Edit Modal
   const [selectedReservationDetailId, setSelectedReservationDetailId] =
-    useState<string | null>(null);
+    useState<string | null>(() => readNavParams().reservationId);
+  const [reservationNavList, setReservationNavList] = useState<string[]>([]);
+  const [autoAdvanceEnabled, setAutoAdvanceEnabled] = useState<boolean>(() =>
+    readAutoAdvancePreference(),
+  );
+  const handleToggleAutoAdvance = useCallback((enabled: boolean) => {
+    setAutoAdvanceEnabled(enabled);
+    writeAutoAdvancePreference(enabled);
+  }, []);
+  const [triageDrawerMode, setTriageDrawerMode] = useState<boolean>(() =>
+    readDrawerModePreference(),
+  );
+  const handleToggleTriageDrawerMode = useCallback(() => {
+    setTriageDrawerMode((prev) => {
+      const next = !prev;
+      writeDrawerModePreference(next);
+      return next;
+    });
+  }, []);
+  const [isQuickJumpOpen, setIsQuickJumpOpen] = useState<boolean>(false);
   const [reservationDetailInitialTab, setReservationDetailInitialTab] =
-    useState<"details" | "chat">("details");
+    useState<ResDetailTab>(() => readNavParams().resTab || "details");
   const [
     reservationDetailFromNotifications,
     setReservationDetailFromNotifications,
@@ -294,9 +398,12 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [unreadChatCount, setUnreadChatCount] = useState<number>(0);
   // Bottom nav — which tab is visually active
-  const [activeMobileTab, setActiveMobileTab] = useState<
-    "calendar" | "my_reservations" | "chat" | "notifications" | "admin_portal"
-  >(() => (isAdminOrSuperAdmin ? "calendar" : "my_reservations"));
+  const [activeMobileTab, setActiveMobileTab] = useState<AppView>(() => {
+    const p = readNavParams();
+    if (p.view) return p.view;
+    if (p.adminTab) return "admin_portal";
+    return isAdminOrSuperAdmin ? "calendar" : "my_reservations";
+  });
   // Admin sidebar (left menu) — opens as drawer on mobile, fixed on desktop
   const [isAdminSidebarOpen, setIsAdminSidebarOpen] = useState<boolean>(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
@@ -331,14 +438,20 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
       .catch(() => {});
   }, [sessionToken, refreshTrigger]);
 
-  // User Profile Modal with URL query param sync (?userId=<id>)
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      return params.get("userId") || null;
+  useEffect(() => {
+    if (!pendingInstrumentId || allInstruments.length === 0) return;
+    const match = allInstruments.find((i) => i.id === pendingInstrumentId);
+    if (match) {
+      setSelectedInstrument(match);
     }
-    return null;
-  });
+    setPendingInstrumentId(null);
+  }, [pendingInstrumentId, allInstruments]);
+
+  // User Profile Modal with URL query param sync (?userId=<id>)
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(
+    () => readNavParams().userId,
+  );
+  const [userNavList, setUserNavList] = useState<string[]>([]);
 
   const isAnyModalActive = Boolean(
     editingReservation ||
@@ -352,75 +465,151 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
     showInstallPrompt,
   );
 
-  const handleOpenUserProfile = (userId: string) => {
-    setSelectedUserId(userId);
-    setModalStackOrder("user_over_reservation");
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      url.searchParams.set("userId", userId);
-      window.history.pushState({}, "", url.toString());
-    }
-  };
+  const openReservationDetail = useCallback(
+    (
+      id: string,
+      opts?: {
+        initialTab?: ResDetailTab;
+        fromNotifications?: boolean;
+        fromUserProfile?: boolean;
+        orderedIds?: string[];
+        replace?: boolean;
+      },
+    ) => {
+      const nextTab = opts?.initialTab || "details";
+      setSelectedReservationDetailId(id);
+      setReservationDetailInitialTab(nextTab);
+      setReservationDetailFromNotifications(Boolean(opts?.fromNotifications));
+      setReservationDetailFromUserProfile(Boolean(opts?.fromUserProfile));
+      setModalStackOrder("reservation_over_user");
+      if (opts?.orderedIds) {
+        setReservationNavList(opts.orderedIds);
+      } else {
+        setReservationNavList([]);
+      }
+      updateNavParams(
+        { reservationId: id, resTab: nextTab },
+        opts?.replace ? "replace" : "push",
+      );
+    },
+    [],
+  );
 
-  const handleCloseUserProfile = () => {
+  const handleNavigateReservationItem = useCallback((id: string) => {
+    setSelectedReservationDetailId(id);
+    updateNavParams({ reservationId: id }, "replace");
+  }, []);
+
+  const handleCloseReservationDetail = useCallback(() => {
+    setSelectedReservationDetailId(null);
+    setReservationDetailInitialTab("details");
+    setReservationDetailFromNotifications(false);
+    setReservationDetailFromUserProfile(false);
+    setModalStackOrder("user_over_reservation");
+    updateNavParams({ reservationId: null, resTab: null }, "push");
+  }, []);
+
+  const handleOpenUserProfile = useCallback(
+    (userId: string, orderedIds?: string[]) => {
+      setSelectedUserId(userId);
+      setUserNavList(orderedIds ?? []);
+      setModalStackOrder("user_over_reservation");
+      updateNavParams({ userId }, "push");
+    },
+    [],
+  );
+
+  const handleNavigateUserItem = useCallback((userId: string) => {
+    setSelectedUserId(userId);
+    updateNavParams({ userId }, "replace");
+  }, []);
+
+  const handleCloseUserProfile = useCallback(() => {
     setSelectedUserId(null);
     setReservationDetailFromUserProfile(false);
     setModalStackOrder("reservation_over_user");
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      url.searchParams.delete("userId");
-      window.history.pushState({}, "", url.toString());
-    }
-  };
+    updateNavParams({ userId: null }, "push");
+  }, []);
 
   useEffect(() => {
     const handlePopState = () => {
-      const params = new URLSearchParams(window.location.search);
-      setSelectedUserId(params.get("userId") || null);
+      const p = readNavParams();
+      const roleDefault: AppView = isAdminOrSuperAdmin
+        ? "calendar"
+        : "my_reservations";
+      const nextView: AppView =
+        p.view && (p.view !== "admin_portal" || hasAdminTabAccess)
+          ? p.view
+          : p.adminTab && hasAdminTabAccess
+            ? "admin_portal"
+            : roleDefault;
+
+      setCurrentView(nextView);
+      setActiveMobileTab(nextView);
+
+      if (nextView === "admin_portal" && hasAdminTabAccess) {
+        const nextAdminTab: NavAdminTab = isRoomServant
+          ? "dashboard"
+          : p.adminTab || "dashboard";
+        setInitialAdminTab(nextAdminTab);
+        setActiveAdminTabId(nextAdminTab);
+        window.dispatchEvent(
+          new CustomEvent(ADMIN_TABS_EVENT + ":select", {
+            detail: { id: nextAdminTab, fromPopState: true },
+          }),
+        );
+      }
+
+      setSelectedReservationDetailId(!isRoomServant ? p.reservationId : null);
+      setReservationDetailInitialTab(p.resTab || "details");
+      setSelectedUserId(isAdminOrSuperAdmin ? p.userId : null);
+
+      if (p.date) {
+        setCalendarDate(p.date);
+      } else if (nextView === "calendar") {
+        setCalendarDate(getTodayDateString());
+      }
+
+      if (p.instrumentId) {
+        const match = allInstruments.find((i) => i.id === p.instrumentId);
+        if (match) {
+          setSelectedInstrument(match);
+        } else {
+          setPendingInstrumentId(p.instrumentId);
+        }
+      } else {
+        setSelectedInstrument(null);
+      }
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, []);
+  }, [isAdminOrSuperAdmin, hasAdminTabAccess, isRoomServant, allInstruments]);
 
   // Listen for Notification click deep-links (via query params or service worker message)
   useEffect(() => {
     const handleUrlDeepLink = () => {
       try {
-        const params = new URLSearchParams(window.location.search);
-        const resId = params.get("reservationId");
-        const tab = params.get("tab") as "details" | "chat" | null;
-        const adminTab = params.get("adminTab");
-
-        if (resId && !isRoomServant) {
-          setSelectedReservationDetailId(resId);
-          if (adminTab === "messaging") {
-            setCurrentView("chat");
-            setActiveMobileTab("chat");
-          } else if (tab === "chat" && !isAdminOrSuperAdmin) {
-            setCurrentView("chat");
-            setActiveMobileTab("chat");
+        const p = readNavParams();
+        if (p.reservationId && !isRoomServant) {
+          setSelectedReservationDetailId(p.reservationId);
+          if (p.adminTab === "messaging") {
+            navigateToView("chat", { replace: true });
+          } else if (p.resTab === "chat" && !isAdminOrSuperAdmin) {
+            navigateToView("chat", { replace: true });
           } else {
-            setReservationDetailInitialTab(tab || "details");
-            setReservationDetailFromNotifications(true);
+            setReservationDetailInitialTab(p.resTab || "details");
+            setReservationDetailFromNotifications(
+              p.view === "notifications" || !p.view,
+            );
           }
-          window.history.replaceState(
-            {},
-            document.title,
-            window.location.pathname,
-          );
-        } else if (adminTab && isAdminOrSuperAdmin) {
-          if (adminTab === "messaging") {
-            setCurrentView("chat");
-            setActiveMobileTab("chat");
+        } else if (p.adminTab && isAdminOrSuperAdmin) {
+          if (p.adminTab === "messaging") {
+            navigateToView("chat", { replace: true });
           } else {
-            setInitialAdminTab(adminTab as any);
+            setInitialAdminTab(p.adminTab);
+            setActiveAdminTabId(p.adminTab);
             setCurrentView("admin_portal");
           }
-          window.history.replaceState(
-            {},
-            document.title,
-            window.location.pathname,
-          );
         }
       } catch {
         // non-fatal
@@ -433,17 +622,15 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
       if (e.data?.type === "NOTIFICATION_CLICKED" && e.data?.payload) {
         const payload = e.data.payload;
         if (payload.reservationId && !isRoomServant) {
-          setSelectedReservationDetailId(payload.reservationId);
           if (payload.adminTab === "messaging" || payload.tab === "chat") {
-            setCurrentView("chat");
-            setActiveMobileTab("chat");
-          } else {
-            setReservationDetailInitialTab(payload.tab || "details");
-            setReservationDetailFromNotifications(true);
+            navigateToView("chat");
           }
+          openReservationDetail(payload.reservationId, {
+            initialTab: payload.tab || "details",
+            fromNotifications: true,
+          });
         } else if (payload.action === "approvals" && isAdminOrSuperAdmin) {
-          setInitialAdminTab("approvals");
-          setCurrentView("admin_portal");
+          navigateToView("admin_portal", { adminTab: "approvals" });
         }
       }
     };
@@ -454,7 +641,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
         navigator.serviceWorker.removeEventListener("message", onSwMessage);
       };
     }
-  }, [isAdminOrSuperAdmin]);
+  }, [isAdminOrSuperAdmin, isRoomServant, navigateToView, openReservationDetail]);
 
   // Synchronize mobile bottom tab indicator whenever currentView changes
   useEffect(() => {
@@ -542,13 +729,202 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
   };
 
   // Callback from Screen 2 when tapping a column header
-  const handleSelectInstrument = (instrument: Instrument) => {
+  const handleSelectInstrument = useCallback(
+    (instrument: Instrument) => {
+      setSelectedInstrument(instrument);
+      setInstrumentNavList(allInstruments);
+      updateNavParams({ instrumentId: instrument.id }, "push");
+    },
+    [allInstruments],
+  );
+
+  const handleNavigateInstrumentItem = useCallback((instrument: Instrument) => {
     setSelectedInstrument(instrument);
-  };
+    updateNavParams({ instrumentId: instrument.id }, "replace");
+  }, []);
+
+  const handleCloseInstrument = useCallback(() => {
+    setSelectedInstrument(null);
+    updateNavParams({ instrumentId: null }, "push");
+  }, []);
+
+  const handleCalendarDateChange = useCallback((nextDate: string) => {
+    setCalendarDate(nextDate);
+    updateNavParams({ date: nextDate }, "replace");
+  }, []);
+
+  const handleViewInCalendar = useCallback((date: string) => {
+    if (!date) return;
+    setSelectedReservationDetailId(null);
+    setReservationDetailInitialTab("details");
+    setReservationDetailFromNotifications(false);
+    setReservationDetailFromUserProfile(false);
+    setSelectedUserId(null);
+    setSelectedInstrument(null);
+    setCalendarDate(date);
+    setCurrentView("calendar");
+    setActiveMobileTab("calendar");
+    updateNavParams(
+      {
+        view: "calendar",
+        adminTab: null,
+        date,
+        reservationId: null,
+        resTab: null,
+        userId: null,
+        instrumentId: null,
+      },
+      "push",
+    );
+  }, []);
 
   const handleReservationSuccess = () => {
     setRefreshTrigger((prev) => prev + 1);
   };
+
+  // Global desktop keyboard shortcuts: Cmd/Ctrl+K (quick jump), / (focus search), Esc (close topmost overlay)
+  useEffect(() => {
+    const isTypingTarget = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target.isContentEditable
+      );
+    };
+
+    const focusCurrentSearchInput = () => {
+      const candidateIds: string[] = [];
+      if (currentView === "my_reservations") {
+        candidateIds.push("my-reservations-search-input");
+      } else if (currentView === "chat") {
+        candidateIds.push("chat-search-input");
+      } else if (currentView === "admin_portal") {
+        candidateIds.push(
+          `${activeAdminTabId}-search-input`,
+          "review-search-input",
+          "users-search-input",
+          "approvals-search-input",
+          "instruments-search-input",
+          "services-search-input",
+          "dashboard-search-input",
+          "issue-reports-search-input",
+        );
+      }
+      for (const id of candidateIds) {
+        const el = document.getElementById(id) as HTMLInputElement | null;
+        if (el && el.offsetParent !== null) {
+          el.focus();
+          el.select?.();
+          return true;
+        }
+      }
+      const fallback = document.querySelector<HTMLInputElement>(
+        'main input[id$="-search-input"], main input[type="search"]',
+      );
+      if (fallback && fallback.offsetParent !== null) {
+        fallback.focus();
+        fallback.select?.();
+        return true;
+      }
+      return false;
+    };
+
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      // Cmd/Ctrl + K -> Quick Jump Palette
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsQuickJumpOpen((open) => !open);
+        return;
+      }
+
+      // `/` -> Focus current tab's search bar (only when idle & not typing)
+      if (
+        e.key === "/" &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !isQuickJumpOpen &&
+        !isAnyModalActive &&
+        !isPolicyModalOpen &&
+        !isTypingTarget(e.target)
+      ) {
+        const focused = focusCurrentSearchInput();
+        if (focused) {
+          e.preventDefault();
+        }
+        return;
+      }
+
+      // `Esc` -> Close topmost open modal/drawer/palette if not already handled
+      if (e.key === "Escape" && !e.defaultPrevented) {
+        if (isQuickJumpOpen) {
+          e.preventDefault();
+          setIsQuickJumpOpen(false);
+        } else if (isAdminSidebarOpen) {
+          e.preventDefault();
+          setIsAdminSidebarOpen(false);
+        } else if (isPolicyModalOpen) {
+          e.preventDefault();
+          setIsPolicyModalOpen(false);
+        } else if (isMinistryProfileModalOpen) {
+          e.preventDefault();
+          setIsMinistryProfileModalOpen(false);
+        } else if (conditionCheckReservation) {
+          e.preventDefault();
+          setConditionCheckReservation(null);
+        } else if (editingReservation) {
+          e.preventDefault();
+          setEditingReservation(null);
+        } else if (assigningReservation) {
+          e.preventDefault();
+          setAssigningReservation(null);
+        } else if (selectedSlot) {
+          e.preventDefault();
+          setSelectedSlot(null);
+        } else if (selectedInstrument) {
+          e.preventDefault();
+          handleCloseInstrument();
+        } else if (
+          selectedReservationDetailId &&
+          modalStackOrder === "reservation_over_user"
+        ) {
+          e.preventDefault();
+          handleCloseReservationDetail();
+        } else if (selectedUserId) {
+          e.preventDefault();
+          handleCloseUserProfile();
+        } else if (selectedReservationDetailId) {
+          e.preventDefault();
+          handleCloseReservationDetail();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, [
+    currentView,
+    activeAdminTabId,
+    isQuickJumpOpen,
+    isAnyModalActive,
+    isPolicyModalOpen,
+    isAdminSidebarOpen,
+    isMinistryProfileModalOpen,
+    conditionCheckReservation,
+    editingReservation,
+    assigningReservation,
+    selectedSlot,
+    selectedInstrument,
+    selectedReservationDetailId,
+    selectedUserId,
+    modalStackOrder,
+    handleCloseInstrument,
+    handleCloseReservationDetail,
+    handleCloseUserProfile,
+  ]);
 
   return (
     <div
@@ -595,7 +971,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               type="button"
               onClick={() => {
                 setIsNotificationsOpen(false);
-                setCurrentView("calendar");
+                navigateToView("calendar");
               }}
               className={`px-2.5 lg:px-2 xl:px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 lg:gap-1 xl:gap-1.5 cursor-pointer whitespace-nowrap ${
                 currentView === "calendar"
@@ -612,7 +988,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               type="button"
               onClick={() => {
                 setIsNotificationsOpen(false);
-                setCurrentView("my_reservations");
+                navigateToView("my_reservations");
               }}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                 currentView === "my_reservations"
@@ -629,7 +1005,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               type="button"
               onClick={() => {
                 setIsNotificationsOpen(false);
-                setCurrentView("chat");
+                navigateToView("chat");
               }}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                 currentView === "chat"
@@ -650,8 +1026,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                 type="button"
                 onClick={() => {
                   setIsNotificationsOpen(false);
-                  setInitialAdminTab("dashboard");
-                  setCurrentView("admin_portal");
+                  navigateToView("admin_portal", { adminTab: "dashboard" });
                 }}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                   currentView === "admin_portal"
@@ -673,6 +1048,25 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
 
           {/* User Profile & Actions */}
           <div className="flex items-center gap-2 sm:gap-2.5">
+            <button
+              id="header-quick-jump-btn"
+              type="button"
+              onClick={() => setIsQuickJumpOpen(true)}
+              className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-stone-200 text-stone-600 hover:text-stone-900 hover:bg-stone-50 transition text-xs font-semibold cursor-pointer shrink-0"
+              title={t("quickJump.openTooltip", {
+                defaultValue: "Quick jump (Ctrl/Cmd+K)",
+              })}
+              aria-label={t("quickJump.title", { defaultValue: "Quick Jump" })}
+            >
+              <Search className="w-3.5 h-3.5 text-stone-500" />
+              <span className="hidden xl:inline text-[11px] font-medium">
+                {t("quickJump.buttonShort", { defaultValue: "Jump" })}
+              </span>
+              <kbd className="px-1.5 py-0.5 rounded bg-stone-100 border border-stone-200 text-[9px] font-bold text-stone-500 font-mono leading-none">
+                ⌘K
+              </kbd>
+            </button>
+
             {policyExplainerEnabled && (
               <button
                 id="header-policy-help-btn"
@@ -692,7 +1086,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
             <button
               id="header-notifications-bell-btn"
               type="button"
-              onClick={() => setCurrentView("notifications")}
+              onClick={() => navigateToView("notifications")}
               className={`hidden lg:flex relative p-2 sm:px-3 sm:py-1.5 rounded-xl border text-xs font-bold transition items-center gap-2 cursor-pointer ${
                 unreadCount > 0
                   ? "bg-amber-50 border-amber-200 text-amber-900 shadow-2xs"
@@ -705,7 +1099,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                   className={`w-4 h-4 ${unreadCount > 0 ? "text-amber-800" : "text-stone-600"}`}
                 />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-amber-800 text-white font-bold text-[9px] rounded-full flex items-center justify-center ring-2 ring-white">
+                  <span className="absolute -top-1.5 -end-1.5 w-4 h-4 bg-amber-800 text-white font-bold text-[9px] rounded-full flex items-center justify-center ring-2 ring-white">
                     {unreadCount > 9 ? "9+" : unreadCount}
                   </span>
                 )}
@@ -715,38 +1109,6 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                   ? `${unreadCount} ${t("nav.alerts")}`
                   : t("nav.alerts")}
               </span>
-            </button>
-
-            {/* Quick Dark / Light Mode Toggle (also available inside profile dropdown on mobile) */}
-            <button
-              id="header-theme-toggle-btn"
-              type="button"
-              onClick={toggleTheme}
-              className="hidden sm:flex p-2 rounded-xl border border-stone-200 text-stone-700 hover:bg-stone-50 transition items-center justify-center cursor-pointer shrink-0"
-              aria-label={
-                isDark
-                  ? isRTL
-                    ? "تفعيل الوضع الفاتح"
-                    : "Switch to light mode"
-                  : isRTL
-                    ? "تفعيل الوضع الداكن"
-                    : "Switch to dark mode"
-              }
-              title={
-                isDark
-                  ? isRTL
-                    ? "الوضع الفاتح"
-                    : "Light mode"
-                  : isRTL
-                    ? "الوضع الداكن"
-                    : "Dark mode"
-              }
-            >
-              {isDark ? (
-                <Sun className="w-4 h-4 text-amber-800" />
-              ) : (
-                <Moon className="w-4 h-4 text-amber-800" />
-              )}
             </button>
 
             {/* Profile Dropdown with Arabic / English Language Toggle & Ministry Profile */}
@@ -785,6 +1147,8 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
         <div key={currentView} className="screen-transition-fade">
           {currentView === "calendar" && (
             <AvailabilityCalendar
+              initialDate={calendarDate}
+              onDateChange={handleCalendarDateChange}
               onSelectSlot={handleSelectSlot}
               onSelectInstrument={handleSelectInstrument}
               refreshTrigger={refreshTrigger}
@@ -797,11 +1161,9 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               onOpenReservationDetail={
                 canViewCalendarDetails
                   ? (reservationId) => {
-                      setSelectedReservationDetailId(reservationId);
-                      setReservationDetailInitialTab("details");
-                      setReservationDetailFromNotifications(false);
-                      setReservationDetailFromUserProfile(false);
-                      setModalStackOrder("reservation_over_user");
+                      openReservationDetail(reservationId, {
+                        initialTab: "details",
+                      });
                     }
                   : undefined
               }
@@ -814,27 +1176,24 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                 const defaultView = isAdminOrSuperAdmin
                   ? "calendar"
                   : "my_reservations";
-                setCurrentView(defaultView);
-                setActiveMobileTab(defaultView);
+                navigateToView(defaultView);
               }}
               onUnreadCountChange={(cnt) => setUnreadCount(cnt)}
               onOpenAccountApprovals={
                 isRoomServant
                   ? undefined
                   : () => {
-                      setInitialAdminTab("approvals");
-                      setCurrentView("admin_portal");
+                      navigateToView("admin_portal", { adminTab: "approvals" });
                     }
               }
               onSelectReservation={
                 isRoomServant
                   ? undefined
                   : (reservationId, initialTab) => {
-                      setSelectedReservationDetailId(reservationId);
-                      setReservationDetailInitialTab(initialTab || "details");
-                      setReservationDetailFromNotifications(true);
-                      setReservationDetailFromUserProfile(false);
-                      setModalStackOrder("reservation_over_user");
+                      openReservationDetail(reservationId, {
+                        initialTab: initialTab || "details",
+                        fromNotifications: true,
+                      });
                     }
               }
               onOpenUserProfile={
@@ -855,17 +1214,18 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                   duration: 2,
                 });
               }}
-              onSelectReservationDetail={(id) => {
-                setSelectedReservationDetailId(id);
-                setReservationDetailFromNotifications(false);
-                setReservationDetailFromUserProfile(false);
-                setModalStackOrder("reservation_over_user");
+              onSelectReservationDetail={(id, orderedIds) => {
+                openReservationDetail(id, {
+                  initialTab: "details",
+                  orderedIds,
+                });
               }}
               onEditReservation={(res) => {
                 setEditingReservation(res);
                 setReservationDetailFromNotifications(false);
                 setReservationDetailFromUserProfile(false);
               }}
+              onViewInCalendar={handleViewInCalendar}
             />
           )}
           {currentView === "chat" && (
@@ -874,16 +1234,13 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                 isRoomServant
                   ? undefined
                   : (reservationId) => {
-                      setSelectedReservationDetailId(reservationId);
-                      setReservationDetailInitialTab("details");
-                      setReservationDetailFromNotifications(false);
-                      setReservationDetailFromUserProfile(false);
-                      setModalStackOrder("reservation_over_user");
+                      openReservationDetail(reservationId, {
+                        initialTab: "details",
+                      });
                     }
               }
               onNavigateToCalendar={() => {
-                setCurrentView("calendar");
-                setActiveMobileTab("calendar");
+                navigateToView("calendar");
               }}
               onUnreadChatCountChange={(cnt) => setUnreadChatCount(cnt)}
               preselectedReservationId={selectedReservationDetailId}
@@ -893,16 +1250,15 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
             <AdminPortal
               initialTab={isRoomServant ? "dashboard" : initialAdminTab}
               initialReservationId={selectedReservationDetailId}
-              onBackToMemberView={() => setCurrentView("calendar")}
+              onBackToMemberView={() => navigateToView("calendar")}
               onOpenReservationDetail={
                 isRoomServant
                   ? undefined
-                  : (id, initialTab) => {
-                      setSelectedReservationDetailId(id);
-                      setReservationDetailInitialTab(initialTab || "details");
-                      setReservationDetailFromNotifications(false);
-                      setReservationDetailFromUserProfile(false);
-                      setModalStackOrder("reservation_over_user");
+                  : (id, initialTab, orderedIds) => {
+                      openReservationDetail(id, {
+                        initialTab: initialTab || "details",
+                        orderedIds,
+                      });
                     }
               }
               onEditReservation={(res) => {
@@ -913,6 +1269,9 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               onInstrumentsChanged={() => {
                 setRefreshTrigger((prev) => prev + 1);
               }}
+              onViewInCalendar={handleViewInCalendar}
+              triageDrawerMode={triageDrawerMode}
+              onToggleTriageDrawerMode={handleToggleTriageDrawerMode}
             />
           )}
         </div>
@@ -944,9 +1303,14 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
         <InstrumentDetailModal
           instrument={selectedInstrument}
           allInstruments={allInstruments}
-          onClose={() => setSelectedInstrument(null)}
+          zIndexClass={selectedReservationDetailId ? "z-[115]" : "z-[100]"}
+          navigationList={
+            instrumentNavList.length > 0 ? instrumentNavList : allInstruments
+          }
+          onNavigateInstrument={handleNavigateInstrumentItem}
+          onClose={handleCloseInstrument}
           onSelectSlot={(inst, date, timeHhmm, durationHours) => {
-            setSelectedInstrument(null);
+            handleCloseInstrument();
             setSelectedSlot({
               instrument: inst,
               date,
@@ -971,6 +1335,14 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
           reservationId={selectedReservationDetailId}
           allInstruments={allInstruments}
           initialTab={reservationDetailInitialTab}
+          navigationList={reservationNavList}
+          onNavigateItem={handleNavigateReservationItem}
+          onTabChange={(nextTab) => {
+            setReservationDetailInitialTab(nextTab);
+            updateNavParams({ resTab: nextTab }, "replace");
+          }}
+          autoAdvanceEnabled={autoAdvanceEnabled}
+          onToggleAutoAdvance={handleToggleAutoAdvance}
           zIndexClass={
             modalStackOrder === "reservation_over_user" ? "z-[105]" : "z-[100]"
           }
@@ -982,53 +1354,52 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                   "Back to Member Profile"
                 : undefined
           }
-          onClose={() => {
-            setSelectedReservationDetailId(null);
-            setReservationDetailInitialTab("details");
-            setReservationDetailFromNotifications(false);
-            setReservationDetailFromUserProfile(false);
-            setModalStackOrder("user_over_reservation");
-          }}
+          onClose={handleCloseReservationDetail}
           onBack={
             reservationDetailFromNotifications
               ? () => {
-                  setSelectedReservationDetailId(null);
-                  setReservationDetailInitialTab("details");
-                  setReservationDetailFromNotifications(false);
+                  handleCloseReservationDetail();
                   setIsNotificationsOpen(true);
                 }
               : reservationDetailFromUserProfile
                 ? () => {
-                    setSelectedReservationDetailId(null);
-                    setReservationDetailInitialTab("details");
-                    setReservationDetailFromUserProfile(false);
+                    handleCloseReservationDetail();
                     setModalStackOrder("user_over_reservation");
                   }
                 : undefined
           }
           onEdit={(res) => {
-            setSelectedReservationDetailId(null);
-            setReservationDetailInitialTab("details");
-            setReservationDetailFromNotifications(false);
-            setReservationDetailFromUserProfile(false);
+            handleCloseReservationDetail();
             setEditingReservation(res);
           }}
           onCancelled={() => {
             setRefreshTrigger((prev) => prev + 1);
           }}
           onNavigateToReservation={(id) => {
-            setSelectedReservationDetailId(id);
+            handleNavigateReservationItem(id);
           }}
           onAssignInstrument={
             isAdminOrSuperAdmin
               ? (reservation) => {
-                  setSelectedReservationDetailId(null);
+                  handleCloseReservationDetail();
                   setAssigningReservation(reservation);
                 }
               : undefined
           }
           onOpenUserProfile={
             isAdminOrSuperAdmin ? handleOpenUserProfile : undefined
+          }
+          onViewInCalendar={handleViewInCalendar}
+          onOpenInstrument={(inst) => handleSelectInstrument(inst)}
+          layoutMode={
+            isAdminOrSuperAdmin &&
+            triageDrawerMode &&
+            currentView === "admin_portal"
+              ? "drawer"
+              : "modal"
+          }
+          onToggleLayoutMode={
+            isAdminOrSuperAdmin ? handleToggleTriageDrawerMode : undefined
           }
         />
       )}
@@ -1119,15 +1490,16 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
           userId={selectedUserId}
           isOpen={Boolean(selectedUserId)}
           onClose={handleCloseUserProfile}
+          navigationList={userNavList}
+          onNavigateUser={handleNavigateUserItem}
           zIndexClass={
             modalStackOrder === "user_over_reservation" ? "z-[105]" : "z-[100]"
           }
           onSelectReservation={(resId) => {
-            setSelectedReservationDetailId(resId);
-            setReservationDetailInitialTab("details");
-            setReservationDetailFromNotifications(false);
-            setReservationDetailFromUserProfile(true);
-            setModalStackOrder("reservation_over_user");
+            openReservationDetail(resId, {
+              initialTab: "details",
+              fromUserProfile: true,
+            });
           }}
           isSuperAdmin={Boolean(
             profile?.role === "super_admin" || profile?.isSuperAdmin,
@@ -1152,7 +1524,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               });
             }
           }}
-          className={`lg:hidden fixed bottom-20 ${
+          className={`lg:hidden fixed bottom-[calc(var(--mobile-bottom-nav-height,0px)+0.75rem)] ${
             isRTL ? "left-4" : "right-4"
           } z-40 bg-amber-800 hover:bg-amber-900 active:scale-95 text-white font-bold rounded-full py-3 px-4 shadow-xl flex items-center gap-2 border border-amber-900/20 transition-all touch-manipulation`}
           aria-label={t("myReservations.newReservation")}
@@ -1185,8 +1557,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
             id="bottom-nav-calendar"
             onClick={() => {
               setIsNotificationsOpen(false);
-              setActiveMobileTab("calendar");
-              setCurrentView("calendar");
+              navigateToView("calendar");
             }}
             aria-current={activeMobileTab === "calendar" ? "page" : undefined}
             className="relative flex-1 flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 px-1 transition-all duration-200 cursor-pointer touch-manipulation active:scale-95 group"
@@ -1224,8 +1595,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
             id="bottom-nav-bookings"
             onClick={() => {
               setIsNotificationsOpen(false);
-              setActiveMobileTab("my_reservations");
-              setCurrentView("my_reservations");
+              navigateToView("my_reservations");
             }}
             aria-current={
               activeMobileTab === "my_reservations" ? "page" : undefined
@@ -1264,8 +1634,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
             id="bottom-nav-chat"
             onClick={() => {
               setIsNotificationsOpen(false);
-              setActiveMobileTab("chat");
-              setCurrentView("chat");
+              navigateToView("chat");
             }}
             aria-current={activeMobileTab === "chat" ? "page" : undefined}
             className="relative flex-1 flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 px-1 transition-all duration-200 cursor-pointer touch-manipulation active:scale-95 group"
@@ -1312,8 +1681,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
             type="button"
             id="bottom-nav-notifications"
             onClick={() => {
-              setActiveMobileTab("notifications");
-              setCurrentView("notifications");
+              navigateToView("notifications");
             }}
             aria-current={
               activeMobileTab === "notifications" ? "page" : undefined
@@ -1364,9 +1732,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               id="bottom-nav-admin"
               onClick={() => {
                 setIsNotificationsOpen(false);
-                setActiveMobileTab("admin_portal");
-                setInitialAdminTab("dashboard");
-                setCurrentView("admin_portal");
+                navigateToView("admin_portal", { adminTab: "dashboard" });
               }}
               aria-current={
                 activeMobileTab === "admin_portal" ? "page" : undefined
@@ -1553,6 +1919,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                                 }),
                               );
                               setActiveAdminTabId(tab.id);
+                              setInitialAdminTab(tab.id as NavAdminTab);
                               setCurrentView("admin_portal");
                               setActiveMobileTab("admin_portal");
                               setIsNotificationsOpen(false);
@@ -1609,7 +1976,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                             {typeof tab.count === "number" &&
                               tab.count > 0 &&
                               (isSidebarCollapsed ? (
-                                <span className="absolute -top-1 -right-1 lg:flex hidden px-1 min-w-[16px] h-4 rounded-full text-[9px] font-extrabold bg-amber-700 text-white items-center justify-center ring-2 ring-white">
+                                <span className="absolute -top-1 -end-1 lg:flex hidden px-1 min-w-[16px] h-4 rounded-full text-[9px] font-extrabold bg-amber-700 text-white items-center justify-center ring-2 ring-white">
                                   {tab.count > 9 ? "9+" : tab.count}
                                 </span>
                               ) : (
@@ -1659,6 +2026,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                                   ),
                                 );
                                 setActiveAdminTabId(tab.id);
+                                setInitialAdminTab(tab.id as NavAdminTab);
                                 setCurrentView("admin_portal");
                                 setActiveMobileTab("admin_portal");
                                 setIsNotificationsOpen(false);
@@ -1714,7 +2082,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                               {typeof tab.count === "number" &&
                                 tab.count > 0 &&
                                 (isSidebarCollapsed ? (
-                                  <span className="absolute -top-1 -right-1 lg:flex hidden px-1 min-w-[16px] h-4 rounded-full text-[9px] font-extrabold bg-amber-700 text-white items-center justify-center ring-2 ring-white">
+                                  <span className="absolute -top-1 -end-1 lg:flex hidden px-1 min-w-[16px] h-4 rounded-full text-[9px] font-extrabold bg-amber-700 text-white items-center justify-center ring-2 ring-white">
                                     {tab.count > 9 ? "9+" : tab.count}
                                   </span>
                                 ) : (
@@ -1759,6 +2127,44 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
           </aside>
         </>
       )}
+
+      {/* Global Quick-Jump Command Palette (Cmd/Ctrl + K) */}
+      <QuickJumpPalette
+        isOpen={isQuickJumpOpen}
+        onClose={() => setIsQuickJumpOpen(false)}
+        hasAdminTabAccess={hasAdminTabAccess}
+        isAdminOrSuperAdmin={Boolean(isAdminOrSuperAdmin)}
+        isRoomServant={isRoomServant}
+        adminTabs={adminTabs}
+        instruments={allInstruments}
+        onNavigateView={(view, opts) => {
+          setIsNotificationsOpen(false);
+          navigateToView(view, opts);
+        }}
+        onSelectAdminTab={(tabId) => {
+          setIsNotificationsOpen(false);
+          const safeTab = isRoomServant ? "dashboard" : tabId;
+          setActiveAdminTabId(safeTab);
+          setInitialAdminTab(safeTab);
+          setCurrentView("admin_portal");
+          setActiveMobileTab("admin_portal");
+          window.dispatchEvent(
+            new CustomEvent(ADMIN_TABS_EVENT + ":select", {
+              detail: { id: safeTab },
+            }),
+          );
+          updateNavParams(
+            { view: "admin_portal", adminTab: safeTab },
+            "push",
+          );
+        }}
+        onSelectInstrument={(inst) => {
+          handleSelectInstrument(inst);
+        }}
+        onJumpToDate={(dateStr) => {
+          handleViewInCalendar(dateStr);
+        }}
+      />
     </div>
   );
 };

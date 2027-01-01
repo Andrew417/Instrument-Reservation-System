@@ -39,9 +39,12 @@ export async function parseJsonSafe<T = any>(
   }
 }
 
+const TRANSIENT_HTTP_STATUSES = new Set([502, 503, 504]);
+
 /**
  * Fetches JSON and retries briefly if the server/proxy returns a non-JSON
- * warm-up HTML page while booting.
+ * warm-up HTML page, transient 502/503/504 gateway response, or temporary
+ * network error while booting or restarting.
  */
 export async function fetchJsonWithRetry<T = any>(
   input: RequestInfo | URL,
@@ -50,10 +53,24 @@ export async function fetchJsonWithRetry<T = any>(
   const { retries = 2, retryDelayMs = 800, ...fetchInit } = init || {};
   let attempt = 0;
   while (true) {
-    const res = await fetch(input, fetchInit);
-    const parsed = await parseJsonSafe<T>(res);
-    if (!parsed.isNonJson || attempt >= retries) {
-      return parsed;
+    try {
+      const res = await fetch(input, fetchInit);
+      const parsed = await parseJsonSafe<T>(res);
+      const shouldRetry =
+        (parsed.isNonJson || TRANSIENT_HTTP_STATUSES.has(parsed.status)) &&
+        attempt < retries &&
+        !fetchInit.signal?.aborted;
+      if (!shouldRetry) {
+        return parsed;
+      }
+    } catch (err: any) {
+      if (
+        err?.name === "AbortError" ||
+        fetchInit.signal?.aborted ||
+        attempt >= retries
+      ) {
+        throw err;
+      }
     }
     attempt += 1;
     await new Promise((resolve) => setTimeout(resolve, retryDelayMs));

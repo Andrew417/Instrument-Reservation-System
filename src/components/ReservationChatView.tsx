@@ -21,12 +21,83 @@ import {
   Lock,
   ArrowDown,
   ChevronDown,
+  Info,
+  AlertCircle,
+  RotateCcw,
+  KeyRound,
+  Copy,
+  Zap,
+  Archive,
+  ArchiveRestore,
+  MailOpen,
+  Mail,
 } from "lucide-react";
+import { useLongPressMultiSelect } from "../hooks/useLongPressMultiSelect";
+import {
+  UniversalBulkBar,
+  type UniversalBulkAction,
+} from "./shared/UniversalBulkBar";
 import { useAuth } from "../contexts/AuthContext.tsx";
 import { LoadingSpinner } from "./shared/LoadingSpinner.tsx";
+import { ScrollFadeStrip } from "./shared/ScrollFadeStrip.tsx";
+import { CopyButton } from "./shared/CopyButton.tsx";
 import { formatDisplayDate, formatHhmmTo12Hour } from "../lib/date-utils.js";
 import { getStatusColor } from "../lib/status-colors.ts";
 import { getReservationInstrumentDisplayName } from "../lib/instrument-display";
+
+const CHAT_DRAFTS_STORAGE_KEY = "church_chat_drafts_v1";
+const CHAT_ARCHIVED_STORAGE_PREFIX = "church_chat_archived_v1_";
+
+function readArchivedIds(mode: string): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(`${CHAT_ARCHIVED_STORAGE_PREFIX}${mode}`);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeArchivedIds(mode: string, ids: string[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(
+      `${CHAT_ARCHIVED_STORAGE_PREFIX}${mode}`,
+      JSON.stringify(Array.from(new Set(ids))),
+    );
+  } catch {
+    // ignore
+  }
+}
+
+function readStoredDrafts(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = sessionStorage.getItem(CHAT_DRAFTS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeStoredDrafts(drafts: Record<string, string>): void {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(CHAT_DRAFTS_STORAGE_KEY, JSON.stringify(drafts));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function getMessageDayKey(dateStr?: string | Date): string {
+  if (!dateStr) return "";
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return "";
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 /**
  * Option A (Grace Period Lifecycle):
@@ -94,6 +165,7 @@ export interface ReservationChatViewProps {
   setMessageText?: (text: string) => void;
   handleSendMessage?: (e: React.FormEvent) => void;
   sendingMessage?: boolean;
+  onRefreshConversations?: () => void;
 
   // Backwards compatibility props
   reservations?: any[];
@@ -111,6 +183,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
   onUnreadChatCountChange,
   onOpenUserProfile,
   preselectedReservationId,
+  onRefreshConversations,
 
   // Controlled props (used if passed by admin portal)
   conversations: propConversations,
@@ -158,7 +231,33 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const isNearBottomRef = useRef<boolean>(true);
+  const lastThreadIdRef = useRef<string | null>(null);
+  const lastMsgCountRef = useRef<number>(0);
+  const shouldScrollOnNextLoadRef = useRef<boolean>(false);
+  const draftsRef = useRef<Record<string, string>>(readStoredDrafts());
+  const swipeBackRef = useRef<{ x: number; y: number; active: boolean }>({
+    x: 0,
+    y: 0,
+    active: false,
+  });
+
   const [showScrollBottom, setShowScrollBottom] = useState<boolean>(false);
+  const [newIncomingCount, setNewIncomingCount] = useState<number>(0);
+  const [showTemplatesMobile, setShowTemplatesMobile] = useState<boolean>(false);
+  const [showBookingInfo, setShowBookingInfo] = useState<boolean>(false);
+  const [sendError, setSendError] = useState<{
+    text: string;
+    message: string;
+  } | null>(null);
+  const [pendingDraftIndicator, setPendingDraftIndicator] = useState<number>(0);
+  const archiveScope = isAdmin ? "admin" : "user";
+  const [archivedIds, setArchivedIds] = useState<string[]>(() =>
+    readArchivedIds(isAdmin ? "admin" : "user"),
+  );
+  const [showArchivedFilter, setShowArchivedFilter] = useState<boolean>(false);
+  const [bulkBusy, setBulkBusy] = useState<string | null>(null);
+  const archivedSet = useMemo(() => new Set(archivedIds), [archivedIds]);
 
   const handleScrollToBottom = (smooth = true) => {
     if (messagesEndRef.current) {
@@ -167,13 +266,20 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
         block: "end",
       });
     }
+    setNewIncomingCount(0);
+    isNearBottomRef.current = true;
   };
 
   const handleMessagesScroll = () => {
     const el = scrollContainerRef.current;
     if (!el) return;
     const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distanceToBottom < 140;
+    isNearBottomRef.current = nearBottom;
     setShowScrollBottom(distanceToBottom > 160);
+    if (nearBottom && newIncomingCount > 0) {
+      setNewIncomingCount(0);
+    }
   };
 
   // Resolved reactive values (controlled if passed, else internal)
@@ -214,10 +320,11 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
     }
   };
 
-  // Quick inquiry chips for church members
+  // Quick inquiry chips for church members (short readable label + full text)
   const memberQuickReplies = [
     {
       key: "earlyPickup",
+      label: t("userChat.quickLabelEarlyPickup", { defaultValue: "Early pickup" }),
       text: t(
         "userChat.quickReplyEarlyPickup",
         "Can we pick up the instrument 30 mins early for rehearsal?",
@@ -225,6 +332,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
     },
     {
       key: "keyPickup",
+      label: t("userChat.quickLabelKeyPickup", { defaultValue: "Room key" }),
       text: t(
         "userChat.quickReplyKeyPickup",
         "Where should I collect the church room/equipment key?",
@@ -232,6 +340,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
     },
     {
       key: "paymentReceipt",
+      label: t("userChat.quickLabelPaymentReceipt", { defaultValue: "Receipt sent" }),
       text: t(
         "userChat.quickReplyPaymentReceipt",
         "I have uploaded the outside booking payment receipt.",
@@ -239,6 +348,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
     },
     {
       key: "scheduleChange",
+      label: t("userChat.quickLabelScheduleChange", { defaultValue: "Adjust time" }),
       text: t(
         "userChat.quickReplyScheduleChange",
         "Can we adjust our rehearsal schedule slightly?",
@@ -246,10 +356,11 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
     },
   ];
 
-  // Quick reply presets for church administrators
+  // Quick reply presets for church administrators (short readable label + full text)
   const adminQuickReplies = [
     {
       key: "approved",
+      label: t("userChat.adminQuickLabelApproved", { defaultValue: "Approved" }),
       text: t(
         "admin.messaging.quickReplyApproved",
         "Your reservation has been approved. You can pick up the instrument on time.",
@@ -257,6 +368,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
     },
     {
       key: "outsideFee",
+      label: t("userChat.adminQuickLabelOutsideFee", { defaultValue: "InstaPay receipt" }),
       text: t(
         "admin.messaging.quickReplyOutsideFee",
         "Please upload the InstaPay transfer screenshot to confirm your outside booking.",
@@ -264,6 +376,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
     },
     {
       key: "instructions",
+      label: t("userChat.adminQuickLabelKeyPickup", { defaultValue: "Key pickup" }),
       text: t(
         "admin.messaging.quickReplyInstructions",
         "Please collect the instrument key from the church equipment room and return it locked after usage.",
@@ -271,6 +384,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
     },
     {
       key: "contactUs",
+      label: t("userChat.adminQuickLabelContact", { defaultValue: "Schedule change" }),
       text: t(
         "admin.messaging.quickReplyContactUs",
         "Please contact church administration for schedule adjustments.",
@@ -366,12 +480,44 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
     }
   };
 
-  // Select a conversation item
+  // Save current draft text before changing threads
+  const persistCurrentDraft = (threadId: string | undefined, value: string) => {
+    if (!threadId) return;
+    const trimmed = value.trim();
+    if (trimmed) {
+      draftsRef.current[threadId] = value;
+    } else {
+      delete draftsRef.current[threadId];
+    }
+    writeStoredDrafts(draftsRef.current);
+    setPendingDraftIndicator((n) => n + 1);
+  };
+
+  // Select a conversation item (preserving per-thread drafts)
   const handleSelectConversation = (conv: any) => {
+    const prevId = selectedReservation?.id;
+    const nextId = conv?.id;
+    if (prevId && prevId !== nextId) {
+      persistCurrentDraft(prevId, messageText);
+    }
+    setSendError(null);
+    setShowBookingInfo(false);
+    setShowTemplatesMobile(false);
+    setNewIncomingCount(0);
+    shouldScrollOnNextLoadRef.current = true;
+
+    const restoredDraft = nextId ? draftsRef.current[nextId] || "" : "";
+
     if (propSelectConversation) {
       propSelectConversation(conv);
+      if (nextId !== prevId) {
+        setMessageText(restoredDraft);
+      }
     } else {
       setSelectedReservation(conv);
+      if (nextId !== prevId) {
+        setMessageText(restoredDraft);
+      }
       if (conv?.id) {
         fetchMessages(conv.id);
         if (Number(conv.unread_count || 0) > 0) {
@@ -379,6 +525,16 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
         }
       }
     }
+  };
+
+  const handleBackToList = () => {
+    if (selectedReservation?.id) {
+      persistCurrentDraft(selectedReservation.id, messageText);
+    }
+    setSendError(null);
+    setShowBookingInfo(false);
+    setShowTemplatesMobile(false);
+    setSelectedReservation(null);
   };
 
   // Initial fetch and auto-selection of preselected reservation
@@ -419,10 +575,42 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
     return () => clearInterval(msgTimer);
   }, [selectedReservation?.id, sessionToken, propActiveMessages]);
 
-  // Auto-scroll to latest message
+  // Smart auto-scroll: only scroll when switching threads, sending, or already near bottom
   useEffect(() => {
-    handleScrollToBottom(true);
-  }, [activeMessages.length, loadingMessages]);
+    const currentThreadId = selectedReservation?.id ?? null;
+    if (currentThreadId !== lastThreadIdRef.current) {
+      lastThreadIdRef.current = currentThreadId;
+      lastMsgCountRef.current = activeMessages.length;
+      if (!loadingMessages) {
+        shouldScrollOnNextLoadRef.current = false;
+        handleScrollToBottom(false);
+      } else {
+        shouldScrollOnNextLoadRef.current = true;
+      }
+      return;
+    }
+
+    if (loadingMessages) return;
+
+    if (shouldScrollOnNextLoadRef.current) {
+      shouldScrollOnNextLoadRef.current = false;
+      lastMsgCountRef.current = activeMessages.length;
+      handleScrollToBottom(false);
+      return;
+    }
+
+    const prevCount = lastMsgCountRef.current;
+    const nextCount = activeMessages.length;
+    lastMsgCountRef.current = nextCount;
+
+    if (nextCount > prevCount) {
+      if (isNearBottomRef.current) {
+        handleScrollToBottom(true);
+      } else {
+        setNewIncomingCount((c) => c + (nextCount - prevCount));
+      }
+    }
+  }, [activeMessages.length, loadingMessages, selectedReservation?.id]);
 
   // Dynamic auto-grow composer textarea height
   useEffect(() => {
@@ -435,20 +623,40 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
     }
   }, [messageText, selectedReservation?.id]);
 
-  // Send message
-  const handleSendMessage = async (e?: React.FormEvent) => {
+  // Send message with inline failure & retry handling
+  const handleSendMessage = async (
+    e?: React.FormEvent,
+    overrideText?: string,
+  ) => {
     if (e) e.preventDefault();
+    const textToSend = (overrideText ?? messageText).trim();
+    if (!textToSend || !selectedReservation?.id || sendingMessage) return;
+
+    setSendError(null);
+
     if (propSendChatMessage) {
-      await propSendChatMessage();
+      try {
+        shouldScrollOnNextLoadRef.current = true;
+        await propSendChatMessage(overrideText);
+        persistCurrentDraft(selectedReservation.id, "");
+      } catch (err: any) {
+        setSendError({
+          text: textToSend,
+          message:
+            err?.message ||
+            t("userChat.sendFailed", {
+              defaultValue: "Message failed to send.",
+            }),
+        });
+      }
       return;
     }
     if (propHandleSendMessage) {
+      shouldScrollOnNextLoadRef.current = true;
       propHandleSendMessage(e || ({ preventDefault: () => {} } as any));
+      persistCurrentDraft(selectedReservation.id, "");
       return;
     }
-
-    const content = messageText.trim();
-    if (!content || !selectedReservation?.id || sendingMessage) return;
 
     setInternalSendingMessage(true);
     try {
@@ -461,7 +669,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
             Authorization: `Bearer ${sessionToken || ""}`,
           },
           body: JSON.stringify({
-            content,
+            content: textToSend,
             senderRole: isAdmin ? "admin" : "user",
             senderName:
               profile?.name ||
@@ -470,28 +678,46 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
         },
       );
       const data = await res.json();
-      if (data.success && data.message) {
-        setMessageText("");
-        setInternalActiveMessages((prev) => [...prev, data.message]);
-
-        // Optimistically update latest message snippet in conversations list
-        setInternalConversations((prev) =>
-          prev.map((c) =>
-            c.id === selectedReservation.id
-              ? {
-                  ...c,
-                  latest_message_content: data.message.content,
-                  latest_sender_role: data.message.sender_role,
-                  latest_sender_name: data.message.sender_name,
-                  latest_message_at: data.message.created_at,
-                  total_messages: Number(c.total_messages || 0) + 1,
-                }
-              : c,
-          ),
+      if (!res.ok || !data.success || !data.message) {
+        throw new Error(
+          data?.error ||
+            t("userChat.sendFailed", {
+              defaultValue: "Message failed to send.",
+            }),
         );
       }
-    } catch (err) {
+
+      setMessageText("");
+      persistCurrentDraft(selectedReservation.id, "");
+      setShowTemplatesMobile(false);
+      shouldScrollOnNextLoadRef.current = true;
+      setInternalActiveMessages((prev) => [...prev, data.message]);
+
+      // Optimistically update latest message snippet in conversations list
+      setInternalConversations((prev) =>
+        prev.map((c) =>
+          c.id === selectedReservation.id
+            ? {
+                ...c,
+                latest_message_content: data.message.content,
+                latest_sender_role: data.message.sender_role,
+                latest_sender_name: data.message.sender_name,
+                latest_message_at: data.message.created_at,
+                total_messages: Number(c.total_messages || 0) + 1,
+              }
+            : c,
+        ),
+      );
+    } catch (err: any) {
       console.warn("Failed to send message:", err);
+      setSendError({
+        text: textToSend,
+        message:
+          err?.message ||
+          t("userChat.sendFailed", {
+            defaultValue: "Message failed to send.",
+          }),
+      });
     } finally {
       setInternalSendingMessage(false);
       setTimeout(() => {
@@ -500,9 +726,16 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
     }
   };
 
-  // Quick reply chip click
+  // Quick reply chip click — append instead of overwriting existing draft
   const handleQuickReply = (text: string) => {
-    setMessageText(text);
+    const nextValue = messageText.trim()
+      ? `${messageText.trimEnd()} ${text}`
+      : text;
+    setMessageText(nextValue);
+    if (selectedReservation?.id) {
+      persistCurrentDraft(selectedReservation.id, nextValue);
+    }
+    setShowTemplatesMobile(false);
     if (textareaRef.current) {
       textareaRef.current.focus();
     }
@@ -542,14 +775,19 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
       });
     }
 
-    if (filter === "unread") {
-      list = list.filter((c) => Number(c.unread_count || 0) > 0);
-    } else if (filter === "active" || filter === "has_messages") {
-      // An active reservation thread is open (lifecycle not ended)
-      list = list.filter((c) => !getThreadClosureStatus(c).isClosed);
-    } else if (filter === "closed") {
-      // Closed reservation threads (lifecycle ended, read-only)
-      list = list.filter((c) => getThreadClosureStatus(c).isClosed);
+    if (showArchivedFilter) {
+      list = list.filter((c) => archivedSet.has(String(c.id)));
+    } else {
+      list = list.filter((c) => !archivedSet.has(String(c.id)));
+      if (filter === "unread") {
+        list = list.filter((c) => Number(c.unread_count || 0) > 0);
+      } else if (filter === "active" || filter === "has_messages") {
+        // An active reservation thread is open (lifecycle not ended)
+        list = list.filter((c) => !getThreadClosureStatus(c).isClosed);
+      } else if (filter === "closed") {
+        // Closed reservation threads (lifecycle ended, read-only)
+        list = list.filter((c) => getThreadClosureStatus(c).isClosed);
+      }
     }
 
     list.sort((a, b) => {
@@ -567,7 +805,108 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
     });
 
     return list;
-  }, [conversations, searchTerm, filter]);
+  }, [conversations, searchTerm, filter, showArchivedFilter, archivedSet]);
+
+  const orderedConversationIds = useMemo(
+    () => filteredConversations.map((c) => String(c.id)),
+    [filteredConversations],
+  );
+  const chatLongPress = useLongPressMultiSelect({
+    orderedIds: orderedConversationIds,
+  });
+
+  const handleBulkReadState = async (isRead: boolean) => {
+    const ids = chatLongPress.selectedIds;
+    if (ids.length === 0) return;
+    setBulkBusy(isRead ? "read" : "unread");
+    try {
+      const endpoint = isAdmin
+        ? "/api/admin/conversations/bulk-read-state"
+        : "/api/reservations/bulk-read-state";
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sessionToken || ""}`,
+        },
+        body: JSON.stringify({ ids, isRead }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        const idSet = new Set(ids);
+        setInternalConversations((prev) =>
+          prev.map((c) =>
+            idSet.has(String(c.id))
+              ? {
+                  ...c,
+                  unread_count: isRead
+                    ? 0
+                    : Math.max(1, Number(c.unread_count || 0)),
+                }
+              : c,
+          ),
+        );
+        if (onRefreshConversations) {
+          onRefreshConversations();
+        } else {
+          fetchConversations(true);
+        }
+        chatLongPress.exitSelection();
+      }
+    } catch {
+      // ignore
+    } finally {
+      setBulkBusy(null);
+    }
+  };
+
+  const handleBulkArchive = (archive: boolean) => {
+    const ids = chatLongPress.selectedIds;
+    if (ids.length === 0) return;
+    const next = archive
+      ? Array.from(new Set([...archivedIds, ...ids]))
+      : archivedIds.filter((id) => !ids.includes(id));
+    setArchivedIds(next);
+    writeArchivedIds(archiveScope, next);
+    chatLongPress.exitSelection();
+  };
+
+  const chatBulkActions = useMemo<UniversalBulkAction[]>(
+    () => [
+      {
+        id: "btn-chat-bulk-read",
+        label: t("bulkSelect.markRead", { defaultValue: "Mark Read" }),
+        icon: <MailOpen className="w-3.5 h-3.5" />,
+        variant: "success",
+        disabled: chatLongPress.selectedCount === 0,
+        loading: bulkBusy === "read",
+        onClick: () => handleBulkReadState(true),
+      },
+      {
+        id: "btn-chat-bulk-unread",
+        label: t("bulkSelect.markUnread", { defaultValue: "Mark Unread" }),
+        icon: <Mail className="w-3.5 h-3.5" />,
+        variant: "warning",
+        disabled: chatLongPress.selectedCount === 0,
+        loading: bulkBusy === "unread",
+        onClick: () => handleBulkReadState(false),
+      },
+      {
+        id: "btn-chat-bulk-archive",
+        label: showArchivedFilter
+          ? t("bulkSelect.unarchive", { defaultValue: "Unarchive" })
+          : t("bulkSelect.archive", { defaultValue: "Archive" }),
+        icon: showArchivedFilter ? (
+          <ArchiveRestore className="w-3.5 h-3.5" />
+        ) : (
+          <Archive className="w-3.5 h-3.5" />
+        ),
+        disabled: chatLongPress.selectedCount === 0,
+        onClick: () => handleBulkArchive(!showArchivedFilter),
+      },
+    ],
+    [bulkBusy, chatLongPress.selectedCount, showArchivedFilter, t],
+  );
 
   // Overall counts for tabs
   const totalAllCount = conversations.length;
@@ -595,6 +934,61 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
       ),
     [conversations],
   );
+
+  // Desktop keyboard triage: Alt+ArrowUp / Alt+ArrowDown steps between visible conversations
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.altKey || e.metaKey || e.ctrlKey) return;
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      if (filteredConversations.length === 0) return;
+      e.preventDefault();
+      const idx = selectedReservation
+        ? filteredConversations.findIndex((c) => c.id === selectedReservation.id)
+        : -1;
+      const delta = e.key === "ArrowDown" ? 1 : -1;
+      const nextIdx =
+        idx === -1
+          ? delta > 0
+            ? 0
+            : filteredConversations.length - 1
+          : (idx + delta + filteredConversations.length) %
+            filteredConversations.length;
+      const nextConv = filteredConversations[nextIdx];
+      if (nextConv) {
+        handleSelectConversation(nextConv);
+        document
+          .getElementById(`chat-conv-${nextConv.id}`)
+          ?.scrollIntoView({ block: "nearest" });
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [filteredConversations, selectedReservation, messageText]);
+
+  const firstUnreadConversation = useMemo(
+    () => conversations.find((c) => Number(c.unread_count || 0) > 0) ?? null,
+    [conversations],
+  );
+
+  const formatDayDividerLabel = (dateStr?: string | Date) => {
+    if (!dateStr) return "";
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return "";
+    const now = new Date();
+    const todayKey = getMessageDayKey(now);
+    const yest = new Date(now);
+    yest.setDate(yest.getDate() - 1);
+    const yestKey = getMessageDayKey(yest);
+    const key = getMessageDayKey(d);
+    if (key === todayKey) return t("common.today", { defaultValue: "Today" });
+    if (key === yestKey)
+      return t("notifications.groupYesterday", { defaultValue: "Yesterday" });
+    return d.toLocaleDateString(isRTL ? "ar-u-nu-latn" : "en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    });
+  };
 
   // Time formatters
   const formatTimeAgo = (dateStr?: string | Date) => {
@@ -750,26 +1144,14 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
   const selectedThreadStatus = getThreadClosureStatus(selectedReservation);
 
   return (
-    <div className="bg-white border border-stone-200 rounded-3xl shadow-xs overflow-hidden flex flex-col h-[calc(100dvh-176px)] sm:h-[calc(100dvh-150px)] min-h-[440px] sm:min-h-[520px] max-h-[920px] transition-all">
-      {/* Top Header Bar */}
-      <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-stone-200/80 bg-stone-50/60 flex items-center justify-between gap-2 shrink-0">
+    <div className="bg-white border border-stone-200 rounded-3xl shadow-xs overflow-hidden flex flex-col h-[calc(100dvh-160px)] sm:h-[calc(100dvh-144px)] min-h-[460px] sm:min-h-[540px] max-h-[920px] transition-all">
+      {/* Top Header Bar — hidden on mobile when a thread is open to avoid stacked headers */}
+      <div
+        className={`${
+          selectedReservation ? "hidden lg:flex" : "flex"
+        } px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-stone-200/80 bg-stone-50/60 items-center justify-between gap-2 shrink-0`}
+      >
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-          {/* Mobile Back button in top Chat header so it never covers reservation user details */}
-          {selectedReservation && (
-            <button
-              type="button"
-              onClick={() => setSelectedReservation(null)}
-              className="lg:hidden h-8 px-2.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-100 active:bg-stone-200 text-stone-800 transition cursor-pointer flex items-center gap-1.5 shrink-0 touch-manipulation shadow-2xs"
-              aria-label={t("common.back", "Back")}
-              title={t("common.back", "Back")}
-            >
-              <ArrowLeft className="w-4 h-4 rtl:rotate-180 text-amber-900" />
-              <span className="text-xs font-bold text-amber-900">
-                {t("common.back", "Back")}
-              </span>
-            </button>
-          )}
-
           <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-amber-800 text-white flex items-center justify-center shadow-2xs shrink-0">
             <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </div>
@@ -779,7 +1161,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                 {t("nav.chat", "Chat")}
               </h2>
               {totalUnreadCount > 0 && (
-                <span className="px-1.5 sm:px-2 py-0.2 sm:py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold bg-yellow-400 text-yellow-950 border border-yellow-500/40 shadow-2xs animate-pulse shrink-0">
+                <span className="px-1.5 sm:px-2 py-0.2 sm:py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold bg-yellow-400 text-yellow-950 border border-yellow-500/40 shadow-2xs shrink-0">
                   {t("admin.messaging.unreadBadge", {
                     count: totalUnreadCount,
                     defaultValue: `${totalUnreadCount} new`,
@@ -796,12 +1178,8 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
           </div>
         </div>
 
-        <div
-          className={`${
-            selectedReservation ? "hidden sm:flex" : "flex"
-          } items-center gap-1.5 sm:gap-2 text-xs font-semibold text-stone-500 shrink-0`}
-        >
-          <span className="px-2 sm:px-2.5 py-0.5 sm:py-1 bg-stone-200/70 rounded-lg text-[10px] sm:text-[11px] font-bold text-stone-700">
+        <div className="flex items-center gap-1.5 sm:gap-2 text-xs font-semibold text-stone-500 shrink-0">
+          <span className="px-2 sm:px-2.5 py-0.5 sm:py-1 bg-stone-200/70 rounded-lg text-[10px] sm:text-[11px] font-bold text-stone-700 tabular-nums">
             {isAdmin
               ? t("admin.messaging.totalChatsCount", {
                   count: totalAllCount,
@@ -815,20 +1193,21 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
         </div>
       </div>
 
-      {/* Main Two-Pane Messenger Layout */}
-      <div className="flex-1 min-h-0 overflow-hidden flex flex-col lg:grid lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-stone-200 rtl:lg:divide-x-reverse">
-        {/* Left Pane: Conversations List (5 Cols ~ 1/3) */}
+      {/* Main Two-Pane Messenger Layout — wider thread pane on desktop */}
+      <div className="flex-1 min-h-0 overflow-hidden flex flex-col lg:grid lg:grid-cols-[minmax(300px,360px)_1fr] divide-y lg:divide-y-0 lg:divide-x divide-stone-200 rtl:lg:divide-x-reverse">
+        {/* Left Pane: Conversations List */}
         <div
           className={`${
             selectedReservation ? "hidden lg:flex" : "flex"
-          } lg:col-span-5 flex-col bg-stone-50/40 min-h-0 h-full overflow-hidden`}
+          } flex-col bg-stone-50/40 min-h-0 h-full overflow-hidden`}
         >
           {/* Search & Filter Controls */}
           <div className="p-3 border-b border-stone-200/80 bg-stone-50/40 space-y-2.5 shrink-0">
             {/* Search Input */}
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-2.5 rtl:left-auto rtl:right-3 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-stone-400 absolute start-3 top-2.5 pointer-events-none" />
               <input
+                id="chat-search-input"
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -843,21 +1222,21 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                         "Search booking, instrument, service...",
                       )
                 }
-                className="w-full pl-8 pr-8 rtl:pl-8 rtl:pr-8 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-amber-700 focus:bg-white transition"
+                className="w-full ps-8 pe-8 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-amber-700 focus:bg-white transition"
               />
               {searchTerm && (
                 <button
                   type="button"
                   onClick={() => setSearchTerm("")}
-                  className="absolute right-2.5 top-2.5 rtl:right-auto rtl:left-2.5 text-stone-400 hover:text-stone-600 p-0.5 cursor-pointer"
+                  className="absolute end-2.5 top-2.5 text-stone-400 hover:text-stone-600 p-0.5 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            {/* Filter Tabs: [ All ] [ Unread ] [ Active ] [ Closed ] */}
-            <div className="flex items-center gap-1.5 pt-0.5 overflow-x-auto scrollbar-none touch-manipulation">
+            {/* Filter Tabs with scroll-edge fade hints */}
+            <ScrollFadeStrip className="flex items-center gap-1.5 pt-0.5 overflow-x-auto scrollbar-none touch-manipulation -mx-1 px-1">
               <button
                 type="button"
                 onClick={() => setFilter("all")}
@@ -927,9 +1306,12 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
 
               <button
                 type="button"
-                onClick={() => setFilter("closed")}
+                onClick={() => {
+                  setShowArchivedFilter(false);
+                  setFilter("closed");
+                }}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shrink-0 touch-manipulation active:scale-95 ${
-                  filter === "closed"
+                  !showArchivedFilter && filter === "closed"
                     ? "bg-amber-800 text-white shadow-2xs"
                     : "bg-stone-100 text-stone-700 hover:bg-stone-200/80"
                 }`}
@@ -938,7 +1320,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                 <span>{t("admin.messaging.closedOnly", "Closed")}</span>
                 <span
                   className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
-                    filter === "closed"
+                    !showArchivedFilter && filter === "closed"
                       ? "bg-amber-900/60 text-white"
                       : "bg-stone-200 text-stone-600"
                   }`}
@@ -947,12 +1329,36 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                 </span>
               </button>
 
+              {archivedIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowArchivedFilter((v) => !v)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shrink-0 touch-manipulation active:scale-95 ${
+                    showArchivedFilter
+                      ? "bg-amber-800 text-white shadow-2xs"
+                      : "bg-stone-100 text-stone-700 hover:bg-stone-200/80"
+                  }`}
+                >
+                  <Archive className="w-3 h-3 shrink-0" />
+                  <span>{t("bulkSelect.archived", { defaultValue: "Archived" })}</span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
+                      showArchivedFilter
+                        ? "bg-amber-900/60 text-white"
+                        : "bg-stone-200 text-stone-600"
+                    }`}
+                  >
+                    {archivedIds.length}
+                  </span>
+                </button>
+              )}
+
               {loadingConversations && (
                 <div className="ms-auto shrink-0">
                   <LoadingSpinner size="xs" color="amber" />
                 </div>
               )}
-            </div>
+            </ScrollFadeStrip>
           </div>
 
           {/* Conversations Scrollable List */}
@@ -1052,19 +1458,46 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
 
                 const latestMessageTimestamp = conv.latest_message_at || null;
 
+                const hasDraft = Boolean(
+                  pendingDraftIndicator >= 0 &&
+                    conv.id !== activeId &&
+                    draftsRef.current[conv.id]?.trim(),
+                );
+
+                const isBulkSel = chatLongPress.selectedSet.has(String(conv.id));
                 return (
                   <button
                     key={conv.id}
+                    id={`chat-conv-${conv.id}`}
                     type="button"
-                    onClick={() => handleSelectConversation(conv)}
-                    className={`w-full text-left rtl:text-right p-2.5 sm:p-3 rounded-xl border transition cursor-pointer relative group flex items-start gap-2.5 sm:gap-3 touch-manipulation active:scale-[0.99] ${
-                      isSelected
-                        ? "bg-amber-50/90 border-amber-300 ring-1 ring-amber-300 shadow-xs"
-                        : hasUnread
-                          ? "bg-amber-50/40 border-amber-300/80 hover:border-amber-400 shadow-2xs"
-                          : "bg-white border-stone-200/90 hover:bg-stone-50 hover:border-stone-300"
+                    {...chatLongPress.getPressHandlers(String(conv.id))}
+                    onClick={(e) => {
+                      if (chatLongPress.interceptCardClick(String(conv.id), e))
+                        return;
+                      handleSelectConversation(conv);
+                    }}
+                    className={`w-full text-start p-2.5 sm:p-3 rounded-xl border transition cursor-pointer relative group flex items-start gap-2.5 sm:gap-3 touch-manipulation select-none active:scale-[0.99] ${
+                      isBulkSel
+                        ? "bg-amber-50 border-amber-400 ring-1 ring-amber-400/50 shadow-xs"
+                        : isSelected
+                          ? "bg-amber-50/90 border-amber-300 ring-1 ring-amber-300 shadow-xs"
+                          : hasUnread
+                            ? "bg-amber-50/40 border-amber-300/80 hover:border-amber-400 shadow-2xs"
+                            : "bg-white border-stone-200/90 hover:bg-stone-50 hover:border-stone-300"
                     }`}
                   >
+                    {chatLongPress.isSelectionMode && (
+                      <input
+                        type="checkbox"
+                        checked={isBulkSel}
+                        onChange={() =>
+                          chatLongPress.toggleItem(String(conv.id))
+                        }
+                        onClick={(e) => e.stopPropagation()}
+                        className="w-4 h-4 mt-2.5 rounded accent-amber-800 border-stone-300 shrink-0 cursor-pointer"
+                        aria-label="Select conversation"
+                      />
+                    )}
                     {/* Status Dot / Indicator (Music icon for single, Repeat icon for recurring) */}
                     <div className="relative shrink-0 mt-0.5">
                       <div
@@ -1173,11 +1606,20 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                         )}
                       </div>
 
-                      {/* Row 3: Snippet Preview & Unread Pill Badge (completely omitted if no messages exchanged) */}
-                      {(latestSnippet || hasUnread) && (
+                      {/* Row 3: Snippet Preview / Draft indicator & Unread Pill Badge */}
+                      {(latestSnippet || hasUnread || hasDraft) && (
                         <div className="flex items-center justify-between gap-2 mt-1.5">
                           <div className="text-[11px] text-stone-600 truncate flex-1 min-w-0">
-                            {latestSnippet ? (
+                            {hasDraft ? (
+                              <span className="truncate">
+                                <span className="font-bold text-rose-700">
+                                  {t("userChat.draftPrefix", {
+                                    defaultValue: "Draft:",
+                                  })}{" "}
+                                </span>
+                                {draftsRef.current[conv.id]}
+                              </span>
+                            ) : latestSnippet ? (
                               <span className="truncate">
                                 {isAdmin ? (
                                   isLatestFromAdmin ? (
@@ -1219,18 +1661,55 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
           </div>
         </div>
 
-        {/* Right Pane: Active Chat Window (7 Cols ~ 2/3) */}
+        {/* Right Pane: Active Chat Window (edge-swipe back on mobile) */}
         <div
           className={`${
             selectedReservation ? "flex" : "hidden lg:flex"
-          } lg:col-span-7 flex-col bg-white min-h-0 h-full overflow-hidden`}
+          } flex-col bg-white min-h-0 h-full overflow-hidden`}
+          onTouchStart={(e) => {
+            if (!selectedReservation) return;
+            const touch = e.touches[0];
+            if (!touch) return;
+            const vw = window.innerWidth;
+            const nearStartEdge = isRTL
+              ? touch.clientX >= vw - 44
+              : touch.clientX <= 44;
+            if (!nearStartEdge) return;
+            swipeBackRef.current = {
+              x: touch.clientX,
+              y: touch.clientY,
+              active: true,
+            };
+          }}
+          onTouchEnd={(e) => {
+            if (!swipeBackRef.current.active) return;
+            swipeBackRef.current.active = false;
+            const touch = e.changedTouches[0];
+            if (!touch) return;
+            const dx = touch.clientX - swipeBackRef.current.x;
+            const dy = touch.clientY - swipeBackRef.current.y;
+            const isBackSwipe = isRTL ? dx <= -70 : dx >= 70;
+            if (isBackSwipe && Math.abs(dx) > Math.abs(dy) * 1.4) {
+              handleBackToList();
+            }
+          }}
         >
           {selectedReservation ? (
             <div className="flex flex-col h-full min-h-0">
-              {/* Chat Header */}
+              {/* Single unified Chat Header (Back button embedded on mobile) */}
               <div className="px-2.5 sm:px-4 py-2 sm:py-2.5 border-b border-stone-200 bg-white sm:bg-stone-50/70 shrink-0 space-y-1.5 shadow-2xs sm:shadow-none z-10">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+                  <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={handleBackToList}
+                      className="lg:hidden w-8 h-8 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 active:bg-stone-200 text-amber-900 transition cursor-pointer flex items-center justify-center shrink-0 touch-manipulation"
+                      aria-label={t("common.back", "Back")}
+                      title={t("common.back", "Back")}
+                    >
+                      <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
+                    </button>
+
                     <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-800 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
                       {isAdmin ? (
                         <User className="w-4 h-4" />
@@ -1291,8 +1770,28 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Header Actions (Call, User Profile, View Reservation) */}
+                  {/* Header Actions (Summary Info, Call, User Profile, View Reservation) */}
                   <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      id="chat-toggle-booking-info-btn"
+                      onClick={() => setShowBookingInfo((v) => !v)}
+                      aria-expanded={showBookingInfo}
+                      title={t("userChat.bookingSummaryToggle", {
+                        defaultValue: "Booking summary",
+                      })}
+                      aria-label={t("userChat.bookingSummaryToggle", {
+                        defaultValue: "Booking summary",
+                      })}
+                      className={`h-8 w-8 rounded-xl border transition flex items-center justify-center cursor-pointer shadow-2xs touch-manipulation ${
+                        showBookingInfo
+                          ? "bg-amber-100 border-amber-300 text-amber-900"
+                          : "bg-stone-50 border-stone-200 hover:bg-stone-100 text-stone-600"
+                      }`}
+                    >
+                      <Info className="w-3.5 h-3.5" />
+                    </button>
+
                     {isAdmin && selectedReservation.user_phone && (
                       <a
                         href={`tel:${selectedReservation.user_phone}`}
@@ -1315,12 +1814,12 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                           onClick={() =>
                             onOpenUserProfile(selectedReservation.user_id)
                           }
-                          className="h-8 px-2 rounded-xl bg-stone-50 border border-stone-200 hover:bg-amber-50 hover:border-amber-300 text-stone-800 font-bold text-xs transition flex items-center gap-1 cursor-pointer shadow-2xs touch-manipulation"
+                          className="hidden sm:flex h-8 px-2 rounded-xl bg-stone-50 border border-stone-200 hover:bg-amber-50 hover:border-amber-300 text-stone-800 font-bold text-xs transition items-center gap-1 cursor-pointer shadow-2xs touch-manipulation"
                           title={t("admin.users.viewProfile", "Profile")}
                           aria-label={t("admin.users.viewProfile", "Profile")}
                         >
                           <User className="w-3.5 h-3.5 text-amber-800" />
-                          <span className="hidden md:inline">
+                          <span className="hidden xl:inline">
                             {t("admin.users.viewProfile", "Profile")}
                           </span>
                         </button>
@@ -1352,6 +1851,96 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                       t("common.active", "Active")}
                   </span>
                 </div>
+
+                {/* Expandable In-Thread Booking Summary Card */}
+                {showBookingInfo && (
+                  <div className="mt-1.5 p-2.5 rounded-2xl bg-stone-50 border border-stone-200/90 text-[11px] space-y-2 animate-in fade-in slide-in-from-top-1 duration-150">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-stone-500 font-semibold">
+                          ID:
+                        </span>
+                        <span className="font-mono font-bold text-stone-800">
+                          #{String(selectedReservation.id).slice(0, 8)}
+                        </span>
+                        <CopyButton
+                          value={String(selectedReservation.id)}
+                          iconOnly
+                          title={t("common.copyId", {
+                            defaultValue: "Copy booking ID",
+                          })}
+                        />
+                      </div>
+
+                      {selectedReservation.reservation_type && (
+                        <span className="px-2 py-0.5 rounded-md bg-white border border-stone-200 text-[10px] font-bold text-stone-700">
+                          {selectedReservation.reservation_type ===
+                          "outside_church"
+                            ? t("common.outsideChurch")
+                            : t("common.inChurch")}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-stone-700">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Music className="w-3 h-3 text-amber-700 shrink-0" />
+                        <span className="truncate font-semibold">
+                          {getReservationInstrumentDisplayName(
+                            selectedReservation,
+                            isAdmin,
+                          ) || selectedReservation.requested_type}
+                        </span>
+                      </div>
+                      {(selectedReservation.musician_name ||
+                        selectedReservation.user_name) && (
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <User className="w-3 h-3 text-amber-700 shrink-0" />
+                          <span className="truncate">
+                            {selectedReservation.musician_name ||
+                              selectedReservation.user_name}
+                          </span>
+                        </div>
+                      )}
+                      {isAdmin && selectedReservation.user_phone && (
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <Phone className="w-3 h-3 text-emerald-700 shrink-0" />
+                          <a
+                            href={`tel:${selectedReservation.user_phone}`}
+                            className="font-mono font-semibold text-emerald-800 hover:underline truncate"
+                            dir="ltr"
+                          >
+                            {selectedReservation.user_phone}
+                          </a>
+                          <CopyButton
+                            value={selectedReservation.user_phone}
+                            iconOnly
+                          />
+                        </div>
+                      )}
+                      {(selectedReservation.door_passcode_code ||
+                        selectedReservation.door_passcode?.code) && (
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <KeyRound className="w-3 h-3 text-amber-700 shrink-0" />
+                          <span className="font-mono font-bold text-stone-900">
+                            {selectedReservation.door_passcode_code ||
+                              selectedReservation.door_passcode?.code}
+                          </span>
+                          <CopyButton
+                            value={String(
+                              selectedReservation.door_passcode_code ||
+                                selectedReservation.door_passcode?.code,
+                            )}
+                            iconOnly
+                            title={t("common.copyCode", {
+                              defaultValue: "Copy code",
+                            })}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Messages History Area with Scroll-To-Bottom Floating Button */}
@@ -1403,9 +1992,35 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                       </p>
                     </div>
                   ) : (
-                    activeMessages.map((msg: any) => {
+                    activeMessages.map((msg: any, index: number) => {
+                      const prevMsg = index > 0 ? activeMessages[index - 1] : null;
+                      const nextMsg =
+                        index < activeMessages.length - 1
+                          ? activeMessages[index + 1]
+                          : null;
+
                       const isSenderUser = msg.sender_role === "user";
                       const isMe = isAdmin ? !isSenderUser : isSenderUser;
+
+                      const dayKey = getMessageDayKey(msg.created_at);
+                      const prevDayKey = prevMsg
+                        ? getMessageDayKey(prevMsg.created_at)
+                        : "";
+                      const nextDayKey = nextMsg
+                        ? getMessageDayKey(nextMsg.created_at)
+                        : "";
+                      const showDayDivider = Boolean(dayKey && dayKey !== prevDayKey);
+
+                      const sameSenderAsPrev =
+                        !showDayDivider &&
+                        prevMsg &&
+                        prevMsg.sender_role === msg.sender_role &&
+                        (prevMsg.sender_name || "") === (msg.sender_name || "");
+                      const sameSenderAsNext =
+                        dayKey === nextDayKey &&
+                        nextMsg &&
+                        nextMsg.sender_role === msg.sender_role &&
+                        (nextMsg.sender_name || "") === (msg.sender_name || "");
 
                       const roleLabel = isMe
                         ? t("admin.messaging.youPrefix", "You").replace(":", "")
@@ -1416,116 +2031,150 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                           : t("userChat.churchAdmin", "Church Administration");
 
                       return (
-                        <div
-                          key={msg.id}
-                          className={`flex flex-col ${
-                            isMe ? "items-end" : "items-start"
-                          }`}
-                        >
-                          {/* Header: [Author] • Time */}
-                          <div className="flex items-center gap-1.5 text-[10px] text-stone-400 mb-0.5 px-1.5">
-                            <span
-                              className={`font-bold ${
-                                isMe ? "text-amber-900" : "text-stone-700"
-                              }`}
-                            >
-                              {roleLabel}
-                            </span>
-                            <span>•</span>
-                            <span>{formatMessageTime(msg.created_at)}</span>
-                          </div>
-
-                          {/* Message Bubble: optimized rounded geometry and text size */}
-                          <div
-                            className={`px-3.5 py-2.5 sm:px-4 sm:py-3 text-[12.5px] sm:text-xs max-w-[88%] sm:max-w-[75%] whitespace-pre-wrap leading-relaxed shadow-xs break-words ${
-                              isMe
-                                ? "bg-amber-800 text-white rounded-2xl rounded-tr-xs"
-                                : "bg-white text-stone-900 border border-stone-200/90 rounded-2xl rounded-tl-xs shadow-2xs"
-                            }`}
-                          >
-                            {msg.content}
-                          </div>
-
-                          {/* Read receipt */}
-                          {isMe && (
-                            <div className="flex items-center gap-1 text-[10px] text-stone-400 mt-0.5 px-1.5">
-                              {msg.is_read ? (
-                                <span className="flex items-center gap-0.5 text-emerald-700 font-semibold text-[9.5px]">
-                                  <CheckCheck className="w-3 h-3" />
-                                  <span>
-                                    {isAdmin
-                                      ? t(
-                                          "admin.messaging.readStatus",
-                                          "Read by Member",
-                                        )
-                                      : t(
-                                          "admin.messaging.readStatus",
-                                          "Read by Admin",
-                                        )}
-                                  </span>
-                                </span>
-                              ) : (
-                                <span className="flex items-center gap-0.5 text-stone-400 text-[9.5px]">
-                                  <Check className="w-3 h-3" />
-                                  <span>
-                                    {t("admin.messaging.unreadStatus", "Sent")}
-                                  </span>
-                                </span>
-                              )}
+                        <React.Fragment key={msg.id}>
+                          {showDayDivider && (
+                            <div className="flex items-center gap-2 py-1.5 select-none">
+                              <span className="flex-1 h-px bg-stone-200/80" />
+                              <span className="px-2.5 py-0.5 rounded-full bg-stone-200/75 text-stone-600 text-[10px] font-bold whitespace-nowrap">
+                                {formatDayDividerLabel(msg.created_at)}
+                              </span>
+                              <span className="flex-1 h-px bg-stone-200/80" />
                             </div>
                           )}
-                        </div>
+
+                          <div
+                            className={`flex flex-col group/msg ${
+                              isMe ? "items-end" : "items-start"
+                            } ${sameSenderAsPrev ? "-mt-1.5 sm:-mt-2" : ""}`}
+                          >
+                            {/* Author header only on first bubble of consecutive group */}
+                            {!sameSenderAsPrev && (
+                              <div className="flex items-center gap-1.5 text-[10px] text-stone-400 mb-0.5 px-1.5">
+                                <span
+                                  className={`font-bold ${
+                                    isMe ? "text-amber-900" : "text-stone-700"
+                                  }`}
+                                >
+                                  {roleLabel}
+                                </span>
+                                <span>•</span>
+                                <span>{formatMessageTime(msg.created_at)}</span>
+                              </div>
+                            )}
+
+                            {/* Bubble + subtle hover/tap Copy action */}
+                            <div
+                              className={`flex items-end gap-1 max-w-[92%] sm:max-w-[78%] ${
+                                isMe ? "flex-row-reverse" : "flex-row"
+                              }`}
+                            >
+                              <div
+                                className={`px-3.5 py-2 sm:px-4 sm:py-2.5 text-[12.5px] sm:text-xs whitespace-pre-wrap leading-relaxed shadow-xs break-words min-w-0 ${
+                                  isMe
+                                    ? "bg-amber-800 text-white rounded-2xl rounded-tr-xs rtl:rounded-tr-2xl rtl:rounded-tl-xs"
+                                    : "bg-white text-stone-900 border border-stone-200/90 rounded-2xl rounded-tl-xs rtl:rounded-tl-2xl rtl:rounded-tr-xs shadow-2xs"
+                                }`}
+                              >
+                                {msg.content}
+                              </div>
+
+                              <CopyButton
+                                value={String(msg.content || "")}
+                                iconOnly
+                                icon={<Copy className="w-2.5 h-2.5 shrink-0" />}
+                                title={t("common.copy", {
+                                  defaultValue: "Copy",
+                                })}
+                                className="!h-5 !w-5 opacity-0 group-hover/msg:opacity-100 focus:opacity-100 transition-opacity border-stone-200/80 mb-0.5"
+                              />
+                            </div>
+
+                            {/* Read receipt on last message of outgoing group */}
+                            {isMe && !sameSenderAsNext && (
+                              <div className="flex items-center gap-1 text-[10px] text-stone-400 mt-0.5 px-1.5">
+                                {msg.is_read ? (
+                                  <span className="flex items-center gap-0.5 text-emerald-700 font-semibold text-[9.5px]">
+                                    <CheckCheck className="w-3 h-3" />
+                                    <span>
+                                      {isAdmin
+                                        ? t(
+                                            "admin.messaging.readStatus",
+                                            "Read by Member",
+                                          )
+                                        : t(
+                                            "admin.messaging.readStatus",
+                                            "Read by Admin",
+                                          )}
+                                    </span>
+                                  </span>
+                                ) : (
+                                  <span className="flex items-center gap-0.5 text-stone-400 text-[9.5px]">
+                                    <Check className="w-3 h-3" />
+                                    <span>
+                                      {t("admin.messaging.unreadStatus", "Sent")}
+                                    </span>
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </React.Fragment>
                       );
                     })
                   )}
                   <div ref={messagesEndRef} />
                 </div>
 
-                {/* Floating "Scroll to bottom" button when user scrolls up */}
-                {showScrollBottom && (
+                {/* Calm floating "Scroll to bottom" button with new-message badge */}
+                {(showScrollBottom || newIncomingCount > 0) && (
                   <button
                     type="button"
                     onClick={() => handleScrollToBottom(true)}
-                    className="absolute bottom-3 right-4 rtl:right-auto rtl:left-4 z-10 w-8 h-8 rounded-full bg-white/95 border border-stone-200 text-amber-900 shadow-md hover:bg-stone-50 active:scale-95 flex items-center justify-center transition cursor-pointer backdrop-blur-xs animate-in fade-in zoom-in-90"
+                    className="absolute bottom-3 end-4 z-10 h-8 px-2.5 min-w-[2rem] rounded-full bg-white/95 border border-stone-200 text-amber-900 shadow-md hover:bg-stone-50 active:scale-95 flex items-center justify-center gap-1 transition cursor-pointer backdrop-blur-xs"
                     title={t("userChat.scrollToLatest", "Scroll to latest")}
                     aria-label={t("userChat.scrollToLatest", "Scroll to latest")}
                   >
-                    <ArrowDown className="w-4 h-4 text-amber-800 animate-bounce" />
+                    {newIncomingCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-amber-800 text-white text-[10px] font-bold leading-none tabular-nums">
+                        {newIncomingCount}
+                      </span>
+                    )}
+                    <ArrowDown className="w-4 h-4 text-amber-800 shrink-0" />
                   </button>
                 )}
               </div>
 
-              {/* Quick Suggestion Chips (only when thread is open) */}
+              {/* Quick Suggestion Chips — always visible on desktop, collapsible on mobile */}
               {!selectedThreadStatus.isClosed && quickReplies.length > 0 && (
-                <div className="px-2.5 sm:px-3 py-1.5 sm:py-2 bg-stone-50/90 border-t border-stone-200/70 overflow-x-auto scrollbar-none flex items-center gap-1.5 shrink-0 touch-manipulation">
+                <ScrollFadeStrip
+                  className={`${
+                    showTemplatesMobile ? "flex" : "hidden sm:flex"
+                  } px-2.5 sm:px-3 py-1.5 sm:py-2 bg-stone-50/90 border-t border-stone-200/70 overflow-x-auto scrollbar-none items-center gap-1.5 shrink-0 touch-manipulation`}
+                >
                   <span className="text-[9.5px] sm:text-[10px] font-bold text-stone-500 uppercase tracking-wider shrink-0 me-0.5">
                     {isAdmin
-                      ? t(
-                          "admin.messaging.quickReplies",
-                          "Templates",
-                        ) + ":"
-                      : t("userChat.suggestionsLabel", "Quick Inquiries") + ":"}
+                      ? t("admin.messaging.quickReplies", "Templates") + ":"
+                      : t("userChat.suggestionsLabel", "Quick") + ":"}
                   </span>
                   {quickReplies.map((reply) => (
                     <button
                       key={reply.key}
                       type="button"
                       onClick={() => handleQuickReply(reply.text)}
-                      className="px-2.5 py-1 rounded-xl bg-white border border-stone-200 hover:border-amber-400 hover:bg-amber-50/70 active:scale-95 text-[11px] font-medium text-stone-700 transition shrink-0 cursor-pointer shadow-2xs leading-snug touch-manipulation whitespace-nowrap"
+                      title={reply.text}
+                      className="px-2.5 py-1 rounded-xl bg-white border border-stone-200 hover:border-amber-400 hover:bg-amber-50/70 active:scale-95 text-[11px] font-semibold text-stone-700 transition shrink-0 cursor-pointer shadow-2xs leading-snug touch-manipulation whitespace-nowrap"
                     >
-                      {reply.text.length > 36
-                        ? reply.text.substring(0, 34) + "..."
-                        : reply.text}
+                      {reply.label}
                     </button>
                   ))}
-                </div>
+                </ScrollFadeStrip>
               )}
 
               {/* Message Composer or Closed Banner */}
               {selectedThreadStatus.isClosed ? (
                 <div className="p-3 sm:p-4 bg-stone-50/95 border-t border-stone-200 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                   <div className="p-3 sm:p-3.5 bg-white border border-stone-200/90 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 shadow-2xs">
-                    <div className="flex items-center gap-2.5 min-w-0 text-center sm:text-left rtl:sm:text-right w-full sm:w-auto">
+                    <div className="flex items-center gap-2.5 min-w-0 text-center sm:text-start w-full sm:w-auto">
                       <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-stone-100 text-stone-600 border border-stone-200 flex items-center justify-center shrink-0">
                         <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-stone-500" />
                       </div>
@@ -1555,12 +2204,52 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="shrink-0 bg-white border-t border-stone-200/90 pb-[env(safe-area-inset-bottom)]">
+                <div className="shrink-0 bg-white border-t border-stone-200/90">
+                  {/* Inline Send Failure & Retry Banner */}
+                  {sendError && (
+                    <div className="px-3 py-1.5 bg-red-50 border-b border-red-200 flex items-center justify-between gap-2 text-[11px] text-red-900">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <AlertCircle className="w-3.5 h-3.5 text-red-700 shrink-0" />
+                        <span className="truncate font-medium">
+                          {sendError.message}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleSendMessage(undefined, sendError.text)
+                          }
+                          disabled={sendingMessage}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-red-700 hover:bg-red-800 text-white text-[10px] font-bold cursor-pointer"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>
+                            {t("userChat.retrySend", { defaultValue: "Retry" })}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSendError(null)}
+                          className="p-0.5 text-red-500 hover:text-red-800 cursor-pointer"
+                          aria-label={t("common.dismiss")}
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Subtle grace period notice if applicable */}
                   {selectedThreadStatus.inGracePeriod && (
                     <div className="px-3 py-1 bg-amber-50/70 border-b border-amber-200/50 flex items-center gap-1.5 text-[10.5px] text-amber-900">
                       <Clock className="w-3 h-3 text-amber-700 shrink-0" />
-                      <span className="truncate">{t("userChat.gracePeriodNotice", "This thread is in a grace period and will automatically close soon.")}</span>
+                      <span className="truncate">
+                        {t(
+                          "userChat.gracePeriodNotice",
+                          "This thread is in a grace period and will automatically close soon.",
+                        )}
+                      </span>
                     </div>
                   )}
 
@@ -1569,11 +2258,35 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                     className="p-2 sm:p-3"
                   >
                     <div className="flex items-end gap-1.5 sm:gap-2">
+                      {/* Mobile-only compact toggle for quick-reply templates */}
+                      {quickReplies.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowTemplatesMobile((v) => !v)}
+                          aria-expanded={showTemplatesMobile}
+                          title={t("admin.messaging.quickReplies", "Templates")}
+                          aria-label={t("admin.messaging.quickReplies", "Templates")}
+                          className={`sm:hidden h-10 w-10 rounded-xl border flex items-center justify-center shrink-0 transition cursor-pointer touch-manipulation ${
+                            showTemplatesMobile
+                              ? "bg-amber-100 border-amber-300 text-amber-900"
+                              : "bg-stone-50 border-stone-200 text-stone-600"
+                          }`}
+                        >
+                          <Zap className="w-4 h-4" />
+                        </button>
+                      )}
+
                       <div className="flex-1 relative">
                         <textarea
                           ref={textareaRef}
                           value={messageText}
-                          onChange={(e) => setMessageText(e.target.value)}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setMessageText(val);
+                            if (selectedReservation?.id) {
+                              persistCurrentDraft(selectedReservation.id, val);
+                            }
+                          }}
                           onKeyDown={handleKeyDown}
                           rows={1}
                           placeholder={
@@ -1644,10 +2357,45 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                       "Choose an instrument booking from the list to communicate with Church Administration regarding keys, rehearsal access, or payment.",
                     )}
               </p>
+              {firstUnreadConversation && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleSelectConversation(firstUnreadConversation)
+                  }
+                  className="mt-4 px-4 py-2 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>
+                    {t("userChat.openNextUnread", {
+                      count: totalUnreadCount,
+                      defaultValue: `Open next unread (${totalUnreadCount})`,
+                    })}
+                  </span>
+                </button>
+              )}
+              <p className="text-[10px] text-stone-400 mt-4 hidden lg:block">
+                {t("userChat.keyboardHint", {
+                  defaultValue: "Tip: Press / to search · Alt+↑/↓ to switch threads",
+                })}
+              </p>
             </div>
           )}
         </div>
       </div>
+
+      <UniversalBulkBar
+        id="chat-bulk-bar"
+        isOpen={chatLongPress.isSelectionMode}
+        selectedCount={chatLongPress.selectedCount}
+        totalCount={orderedConversationIds.length}
+        allSelected={chatLongPress.allVisibleSelected}
+        someSelected={chatLongPress.someVisibleSelected}
+        onToggleSelectAll={chatLongPress.toggleSelectAll}
+        onExit={chatLongPress.exitSelection}
+        actions={chatBulkActions}
+        ariaLabel={t("userChat.title", { defaultValue: "Conversations" })}
+      />
     </div>
   );
 };

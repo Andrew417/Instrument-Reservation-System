@@ -18,6 +18,8 @@ import {
   compareSortableReservations,
   matchesReservationSearch,
 } from "../../../lib/reservation-sort";
+import { useSessionState } from "../../../hooks/useSessionState";
+import { getCairoDateString } from "../../../lib/date-utils";
 
 const DASHBOARD_SORT_KEYS: ReservationSortKey[] = [
   "soonest",
@@ -49,7 +51,12 @@ export interface DashboardTabProps {
   loadingPastReservations: boolean;
   pastReservations: any[];
   filterDashboardReservations: (list: any[]) => any[];
-  onOpenReservationDetail?: (id: string) => void;
+  onOpenReservationDetail?: (
+    id: string,
+    initialTab?: "details" | "chat",
+    orderedIds?: string[],
+  ) => void;
+  onViewInCalendar?: (date: string) => void;
   isReservationAdminBooked: (r: any) => boolean;
   getAdminDisplayName: (r: any) => string;
 }
@@ -73,12 +80,45 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   pastReservations,
   filterDashboardReservations,
   onOpenReservationDetail,
+  onViewInCalendar,
   isReservationAdminBooked,
   getAdminDisplayName,
 }) => {
   const { t } = useTranslation();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState<ReservationSortKey>("soonest");
+
+  const renderCalendarBtn = (r: any) => {
+    if (!onViewInCalendar || !r) return null;
+    const rawIso =
+      r.reservation_date && /^\d{4}-\d{2}-\d{2}$/.test(r.reservation_date)
+        ? r.reservation_date
+        : (() => {
+            const d = new Date(r.start_time || r.startTime);
+            return isNaN(d.getTime()) ? null : getCairoDateString(d);
+          })();
+    if (!rawIso) return null;
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onViewInCalendar(rawIso);
+        }}
+        title={t("common.viewInCalendar", { defaultValue: "View in Calendar" })}
+        aria-label={t("common.viewInCalendar", { defaultValue: "View in Calendar" })}
+        className="h-7 w-7 rounded-lg bg-white hover:bg-amber-50 active:bg-amber-100 text-amber-800 border border-stone-200 hover:border-amber-300 transition flex items-center justify-center cursor-pointer shrink-0 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+      >
+        <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+      </button>
+    );
+  };
+  const [searchQuery, setSearchQuery] = useSessionState(
+    "admin.state.dashboardSearch",
+    "",
+  );
+  const [sortBy, setSortBy] = useSessionState<ReservationSortKey>(
+    "admin.state.dashboardSort",
+    "soonest",
+  );
   const [showSortPopover, setShowSortPopover] = useState(false);
   const sortOptions = useReservationSortOptions(DASHBOARD_SORT_KEYS);
   const locale = isAr ? "ar" : "en";
@@ -128,6 +168,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     const dayKeys = Object.keys(groups).sort((a, b) =>
       shouldReverseDays ? b.localeCompare(a) : a.localeCompare(b),
     );
+    const orderedIds = dayKeys.flatMap((key) => groups[key].map((row) => row.id));
     return (
       <div className="space-y-5">
         {dayKeys.map((dayKey) => {
@@ -160,7 +201,12 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                     tabIndex={onOpenReservationDetail ? 0 : undefined}
                     onClick={
                       onOpenReservationDetail
-                        ? () => onOpenReservationDetail(r.id)
+                        ? () =>
+                            onOpenReservationDetail(
+                              r.id,
+                              "details",
+                              orderedIds,
+                            )
                         : undefined
                     }
                     onKeyDown={
@@ -168,7 +214,11 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                         ? (e) => {
                             if (e.key === "Enter" || e.key === " ") {
                               e.preventDefault();
-                              onOpenReservationDetail(r.id);
+                              onOpenReservationDetail(
+                                r.id,
+                                "details",
+                                orderedIds,
+                              );
                             }
                           }
                         : undefined
@@ -214,13 +264,16 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                         </span>
                       </div>
                     </div>
-                    <span
-                      className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusColor(
-                        r.status,
-                      )}`}
-                    >
-                      {translateStatus(r.status)}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {renderCalendarBtn(r)}
+                      <span
+                        className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusColor(
+                          r.status,
+                        )}`}
+                      >
+                        {translateStatus(r.status)}
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -365,6 +418,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                     <EmptyStateCard description={t("admin.dashboard.empty")} />
                   );
                 }
+                const todayIds = todayApproved.map((row) => row.id);
                 return (
                   <div className="space-y-2">
                     {todayApproved.map((r) => (
@@ -374,7 +428,12 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                         tabIndex={onOpenReservationDetail ? 0 : undefined}
                         onClick={
                           onOpenReservationDetail
-                            ? () => onOpenReservationDetail(r.id)
+                            ? () =>
+                                onOpenReservationDetail(
+                                  r.id,
+                                  "details",
+                                  todayIds,
+                                )
                             : undefined
                         }
                         onKeyDown={
@@ -382,7 +441,11 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                             ? (e) => {
                                 if (e.key === "Enter" || e.key === " ") {
                                   e.preventDefault();
-                                  onOpenReservationDetail(r.id);
+                                  onOpenReservationDetail(
+                                    r.id,
+                                    "details",
+                                    todayIds,
+                                  );
                                 }
                               }
                             : undefined
@@ -420,13 +483,16 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                             </span>
                           </div>
                         </div>
-                        <span
-                          className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusColor(
-                            r.status,
-                          )}`}
-                        >
-                          {translateStatus(r.status)}
-                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {renderCalendarBtn(r)}
+                          <span
+                            className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusColor(
+                              r.status,
+                            )}`}
+                          >
+                            {translateStatus(r.status)}
+                          </span>
+                        </div>
                       </div>
                     ))}
                   </div>

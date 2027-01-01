@@ -184,92 +184,153 @@ export const TrustedStatusTab: React.FC<TrustedStatusTabProps> = ({
           {t("admin.trustedStatus.empty")}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-stone-300/60">
-          <table className="w-full text-start text-xs border-collapse min-w-[540px]">
-            <thead>
-              <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
-                <th className="py-2.5 px-3">
-                  {sortableHeader(
-                    "created_at",
-                    t("admin.trustedStatus.colDateTime"),
-                  )}
-                </th>
-                <th className="py-2.5 px-3">
-                  {sortableHeader("action", t("admin.trustedStatus.colAction"))}
-                </th>
-                <th className="py-2.5 px-3">
-                  {sortableHeader(
-                    "target_user_name",
-                    t("admin.trustedStatus.colTargetMember"),
-                  )}
-                </th>
-                <th className="py-2.5 px-3">
-                  {sortableHeader(
-                    "granted_by_admin_name",
-                    t("admin.trustedStatus.colAuthorizedBy"),
-                  )}
-                </th>
-                <th className="py-2.5 px-3">
-                  {activeLogType === "service"
-                    ? sortableHeader(
-                        "service_name",
-                        t("admin.trustedStatus.colService", {
-                          defaultValue: "Service",
-                        }),
-                      )
-                    : sortableHeader(
-                        "reason",
-                        t("admin.trustedStatus.colNote"),
-                      )}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
-              {sortedAuditLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-stone-50/60 transition">
-                  <td className="py-3 px-3 text-stone-600 font-mono text-[11px]">
+        <>
+          {/* Compact mobile cards (< md) */}
+          <div className="md:hidden space-y-2">
+            {sortedAuditLogs.map((log) => (
+              <div
+                key={log.id}
+                className={`rounded-2xl border border-stone-200/90 border-s-[3px] ${
+                  log.action === "granted"
+                    ? "border-s-emerald-600"
+                    : "border-s-rose-400"
+                } bg-white p-2.5 space-y-1.5`}
+              >
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <span className="font-bold text-stone-900 text-[13px] truncate">
+                    {log.target_user_name}
+                  </span>
+                  <span
+                    className={`shrink-0 px-2 py-0.5 rounded text-[10px] font-bold ${getStatusColor(
+                      log.action === "granted" ? "approved" : "rejected",
+                    )}`}
+                  >
+                    {log.action === "granted"
+                      ? t("admin.trustedStatus.granted")
+                      : t("admin.trustedStatus.revoked")}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-600">
+                  <span className="font-medium text-stone-700">
+                    {t("admin.trustedStatus.colAuthorizedBy")}: {log.granted_by_admin_name}
+                  </span>
+                  <span className="text-stone-300">·</span>
+                  <span className="font-mono text-[10px] text-stone-500 tabular-nums">
                     {new Date(log.created_at).toLocaleString([], {
                       hour12: true,
                     })}
-                  </td>
-                  <td className="py-3 px-3">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${getStatusColor(
-                        log.action === "granted" ? "approved" : "rejected",
-                      )}`}
-                    >
-                      {log.action === "granted"
-                        ? t("admin.trustedStatus.granted")
-                        : t("admin.trustedStatus.revoked")}
+                  </span>
+                </div>
+
+                <div className="text-[11px]">
+                  {activeLogType === "service" ? (
+                    <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
+                      {log.service_name || "-"}
                     </span>
-                  </td>
-                  <td className="py-3 px-3 font-medium text-stone-900">
-                    {log.target_user_name}
-                  </td>
-                  <td className="py-3 px-3 text-stone-700">
-                    {log.granted_by_admin_name}
-                  </td>
-                  <td className="py-3 px-3">
-                    {activeLogType === "service" ? (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
-                        {log.service_name || "-"}
-                      </span>
-                    ) : (
-                      <span className="text-stone-500">
-                        {log.reason ||
-                          t(
-                            log.action === "granted"
-                              ? "admin.trustedStatus.grantedReason"
-                              : "admin.trustedStatus.revokedReason",
-                          )}
-                      </span>
+                  ) : (
+                    <span className="text-stone-500 leading-snug">
+                      {log.reason ||
+                        t(
+                          log.action === "granted"
+                            ? "admin.trustedStatus.grantedReason"
+                            : "admin.trustedStatus.revokedReason",
+                        )}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop table (>= md) */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-stone-300/60">
+            <table className="w-full text-start text-xs border-collapse min-w-[540px]">
+              <thead>
+                <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
+                  <th className="py-2.5 px-3">
+                    {sortableHeader(
+                      "created_at",
+                      t("admin.trustedStatus.colDateTime"),
                     )}
-                  </td>
+                  </th>
+                  <th className="py-2.5 px-3">
+                    {sortableHeader("action", t("admin.trustedStatus.colAction"))}
+                  </th>
+                  <th className="py-2.5 px-3">
+                    {sortableHeader(
+                      "target_user_name",
+                      t("admin.trustedStatus.colTargetMember"),
+                    )}
+                  </th>
+                  <th className="py-2.5 px-3">
+                    {sortableHeader(
+                      "granted_by_admin_name",
+                      t("admin.trustedStatus.colAuthorizedBy"),
+                    )}
+                  </th>
+                  <th className="py-2.5 px-3">
+                    {activeLogType === "service"
+                      ? sortableHeader(
+                          "service_name",
+                          t("admin.trustedStatus.colService", {
+                            defaultValue: "Service",
+                          }),
+                        )
+                      : sortableHeader(
+                          "reason",
+                          t("admin.trustedStatus.colNote"),
+                        )}
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {sortedAuditLogs.map((log) => (
+                  <tr key={log.id} className="hover:bg-stone-50/60 transition">
+                    <td className="py-3 px-3 text-stone-600 font-mono text-[11px]">
+                      {new Date(log.created_at).toLocaleString([], {
+                        hour12: true,
+                      })}
+                    </td>
+                    <td className="py-3 px-3">
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${getStatusColor(
+                          log.action === "granted" ? "approved" : "rejected",
+                        )}`}
+                      >
+                        {log.action === "granted"
+                          ? t("admin.trustedStatus.granted")
+                          : t("admin.trustedStatus.revoked")}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 font-medium text-stone-900">
+                      {log.target_user_name}
+                    </td>
+                    <td className="py-3 px-3 text-stone-700">
+                      {log.granted_by_admin_name}
+                    </td>
+                    <td className="py-3 px-3">
+                      {activeLogType === "service" ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
+                          {log.service_name || "-"}
+                        </span>
+                      ) : (
+                        <span className="text-stone-500">
+                          {log.reason ||
+                            t(
+                              log.action === "granted"
+                                ? "admin.trustedStatus.grantedReason"
+                                : "admin.trustedStatus.revokedReason",
+                            )}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
 import { getCairoDateString, addDaysToDateString } from "../lib/date-utils";
+import { ScrollFadeStrip } from "./shared/ScrollFadeStrip";
 import {
   CalendarCheck,
   Clock,
@@ -239,7 +240,7 @@ export const AnalyticsTab: React.FC = () => {
         </div>
 
         {/* Row 2: date pills + current range inline */}
-        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide -mx-1 px-1 pb-2">
+        <ScrollFadeStrip className="flex items-center gap-1.5 overflow-x-auto scrollbar-none -mx-1 px-1 pb-2">
           {(
             [
               ["7", t("analytics.dateRange.last7Days")],
@@ -264,7 +265,7 @@ export const AnalyticsTab: React.FC = () => {
           <span className="shrink-0 ms-auto font-mono text-[10px] text-stone-400 whitespace-nowrap ps-2">
             {dateRange.from} → {dateRange.to}
           </span>
-        </div>
+        </ScrollFadeStrip>
 
         {/* Custom range picker (compact) */}
         {rangePreset === "custom" && (

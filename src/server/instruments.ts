@@ -271,6 +271,9 @@ router.get("/types", async (_req: Request, res: Response): Promise<void> => {
   }
 });
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 function buildInstrumentVisibilityFilter(
   isAdmin: boolean,
   isMusician: boolean,
@@ -281,7 +284,8 @@ function buildInstrumentVisibilityFilter(
     return sql`${baseWhere} AND (${instruments.visibilityLevel} IN ('public', 'musician', 'room_stock') OR (${instruments.visibilityLevel} = 'service' AND EXISTS (SELECT 1 FROM services s WHERE s.id = ${instruments.serviceId} AND s.is_archived = false)))`;
   }
 
-  const serviceCondition = userId
+  const hasValidUserId = Boolean(userId && UUID_REGEX.test(userId));
+  const serviceCondition = hasValidUserId
     ? sql`(${instruments.visibilityLevel} = 'service' AND EXISTS (SELECT 1 FROM user_services us JOIN services s ON us.service_id = s.id WHERE us.user_id = ${userId}::uuid AND us.service_id = ${instruments.serviceId} AND s.is_archived = false))`
     : sql`FALSE`;
 
@@ -353,130 +357,154 @@ router.get("/", async (req: Request, res: Response): Promise<void> => {
  * 2. Get availability for all instruments on a given date (YYYY-MM-DD)
  * Returns instruments grouped by type, with their approved reservation time-slots for privacy
  */
-router.get(
-  "/availability/date",
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      await ensureCurrentReservationStatuses().catch(() => {});
-      const dateStr = (req.query.date as string) || getCairoDateString();
+function isValidIsoCalendarDate(dateStr: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
 
-      const { isAdmin, isRoomServant, isMusician, userId } =
-        await resolveUserRoleFromRequest(req);
+async function handleGetAvailabilityByDate(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  try {
+    await ensureCurrentReservationStatuses().catch(() => {});
+    const rawDate =
+      typeof req.query.date === "string" ? req.query.date.trim() : "";
+    const dateStr = rawDate || getCairoDateString();
 
-      // Filter visible instruments (Room Servants can view the full room schedule on calendar)
-      const whereClause = buildInstrumentVisibilityFilter(
-        isAdmin || isRoomServant,
-        isMusician,
-        userId,
-      );
-
-      const allInstruments = await db
-        .select({
-          id: instruments.id,
-          name: instruments.name,
-          alias: instruments.alias,
-          type: instruments.type,
-          photoUrl: instruments.photoUrl,
-          description: instruments.description,
-          outsideFeePerDay: instruments.outsideFeePerDay,
-          bookingMode: instruments.bookingMode,
-          visibilityLevel: instruments.visibilityLevel,
-          serviceId: instruments.serviceId,
-          serviceName: services.name,
-          isOutOfService: instruments.isOutOfService,
-          isRemoved: instruments.isRemoved,
-          isReservePool: instruments.isReservePool,
-          createdAt: instruments.createdAt,
-        })
-        .from(instruments)
-        .leftJoin(services, eq(instruments.serviceId, services.id))
-        .where(whereClause)
-        .orderBy(asc(instruments.type), asc(instruments.name));
-
-      const formattedInstruments = sortInstrumentsByManualOrder(
-        allInstruments,
-      ).map((inst) => ({
-        ...inst,
-        alias: inst.alias || null,
-        booking_mode: inst.bookingMode,
-        outside_fee_per_day: inst.outsideFeePerDay,
-        visibility_level: inst.visibilityLevel,
-        service_id: inst.serviceId,
-        service_name: inst.serviceName,
-        serviceName: inst.serviceName,
-        is_out_of_service: inst.isOutOfService,
-        photo_url: inst.photoUrl,
-        is_removed: inst.isRemoved,
-        created_at: inst.createdAt,
-      }));
-
-      // Query approved / ongoing reservations on that date
-      // Note: Only reservations with an assigned instrumentId are relevant for slots.
-      // Pending type requests without an instrument never appear on the calendar and don't block slots.
-      const reservationsOnDate = await db.execute(sql`
-      SELECT 
-        r.id,
-        r.instrument_id,
-        r.status,
-        r.reservation_type,
-        r.user_id,
-        r.admin_id,
-        r.service_name,
-        COALESCE(u.name, a.name, 'Administrator') as user_name,
-        lower(r.time_range) as start_time,
-        upper(r.time_range) as end_time,
-        to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') as start_hhmm,
-        to_char(upper(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') as end_hhmm,
-        ROUND(EXTRACT(EPOCH FROM (upper(r.time_range) - lower(r.time_range))) / 3600.0, 1) as duration_hours
-      FROM reservations r
-      LEFT JOIN users u ON r.user_id = u.id
-      LEFT JOIN admins a ON r.admin_id = a.id
-      WHERE r.status IN ('approved', 'ongoing', 'completed')
-        AND r.instrument_id IS NOT NULL
-        AND (lower(r.time_range) AT TIME ZONE 'Africa/Cairo')::date = ${dateStr}::date
-      ORDER BY lower(r.time_range) ASC
-    `);
-
-      const reservedSlots = (reservationsOnDate as any).rows || [];
-
-      res.json({
-        success: true,
-        date: dateStr,
-        instruments: formattedInstruments,
-        reservations: reservedSlots.map((r: any) => {
-          const isFullDay =
-            (r.start_hhmm === "09:00" && r.end_hhmm === "22:00") ||
-            Number(r.duration_hours) >= 13;
-          return {
-            id: r.id,
-            instrumentId: r.instrument_id,
-            status: r.status,
-            reservationType: r.reservation_type,
-            isFullDay,
-            // Reveal reservant identity, userId & service name to admins, super admins, and room servants
-            userId:
-              isAdmin || isRoomServant ? r.user_id || r.admin_id : undefined,
-            userName: isAdmin || isRoomServant ? r.user_name : undefined,
-            serviceName: isAdmin || isRoomServant ? r.service_name : undefined,
-            startTime: r.start_time,
-            endTime: r.end_time,
-            startHhmm: r.start_hhmm,
-            endHhmm: r.end_hhmm,
-          };
-        }),
+    if (!isValidIsoCalendarDate(dateStr)) {
+      res.status(400).json({
+        success: false,
+        error: "Invalid date format. Expected YYYY-MM-DD.",
       });
-    } catch (err: any) {
-      sendSafeErrorResponse(res, "[Instruments] Availability error:", err);
+      return;
     }
-  },
-);
+
+    const { isAdmin, isRoomServant, isMusician, userId } =
+      await resolveUserRoleFromRequest(req);
+
+    // Filter visible instruments (Room Servants can view the full room schedule on calendar)
+    const whereClause = buildInstrumentVisibilityFilter(
+      isAdmin || isRoomServant,
+      isMusician,
+      userId,
+    );
+
+    const [allInstruments, reservationsOnDate] = await withRetry(
+      () =>
+        Promise.all([
+          db
+            .select({
+              id: instruments.id,
+              name: instruments.name,
+              alias: instruments.alias,
+              type: instruments.type,
+              photoUrl: instruments.photoUrl,
+              description: instruments.description,
+              outsideFeePerDay: instruments.outsideFeePerDay,
+              bookingMode: instruments.bookingMode,
+              visibilityLevel: instruments.visibilityLevel,
+              serviceId: instruments.serviceId,
+              serviceName: services.name,
+              isOutOfService: instruments.isOutOfService,
+              isRemoved: instruments.isRemoved,
+              isReservePool: instruments.isReservePool,
+              createdAt: instruments.createdAt,
+            })
+            .from(instruments)
+            .leftJoin(services, eq(instruments.serviceId, services.id))
+            .where(whereClause)
+            .orderBy(asc(instruments.type), asc(instruments.name)),
+          // Query approved / ongoing reservations on that date
+          // Note: Only reservations with an assigned instrumentId are relevant for slots.
+          // Pending type requests without an instrument never appear on the calendar and don't block slots.
+          db.execute(sql`
+            SELECT 
+              r.id,
+              r.instrument_id,
+              r.status,
+              r.reservation_type,
+              r.user_id,
+              r.admin_id,
+              r.service_name,
+              COALESCE(u.name, a.name, 'Administrator') as user_name,
+              lower(r.time_range) as start_time,
+              upper(r.time_range) as end_time,
+              to_char(lower(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') as start_hhmm,
+              to_char(upper(r.time_range) AT TIME ZONE 'Africa/Cairo', 'HH24:MI') as end_hhmm,
+              ROUND(EXTRACT(EPOCH FROM (upper(r.time_range) - lower(r.time_range))) / 3600.0, 1) as duration_hours
+            FROM reservations r
+            LEFT JOIN users u ON r.user_id = u.id
+            LEFT JOIN admins a ON r.admin_id = a.id
+            WHERE r.status IN ('approved', 'ongoing', 'completed')
+              AND r.instrument_id IS NOT NULL
+              AND (lower(r.time_range) AT TIME ZONE 'Africa/Cairo')::date = ${dateStr}::date
+            ORDER BY lower(r.time_range) ASC
+          `),
+        ]),
+      { retries: 3, delayMs: 800, label: "Instruments Availability" },
+    );
+
+    const formattedInstruments = sortInstrumentsByManualOrder(
+      allInstruments,
+    ).map((inst) => ({
+      ...inst,
+      alias: inst.alias || null,
+      booking_mode: inst.bookingMode,
+      outside_fee_per_day: inst.outsideFeePerDay,
+      visibility_level: inst.visibilityLevel,
+      service_id: inst.serviceId,
+      service_name: inst.serviceName,
+      serviceName: inst.serviceName,
+      is_out_of_service: inst.isOutOfService,
+      photo_url: inst.photoUrl,
+      is_removed: inst.isRemoved,
+      created_at: inst.createdAt,
+    }));
+
+    const reservedSlots = (reservationsOnDate as any).rows || [];
+
+    res.json({
+      success: true,
+      date: dateStr,
+      instruments: formattedInstruments,
+      reservations: reservedSlots.map((r: any) => {
+        const isFullDay =
+          (r.start_hhmm === "09:00" && r.end_hhmm === "22:00") ||
+          Number(r.duration_hours) >= 13;
+        return {
+          id: r.id,
+          instrumentId: r.instrument_id,
+          status: r.status,
+          reservationType: r.reservation_type,
+          isFullDay,
+          // Reveal reservant identity, userId & service name to admins, super admins, and room servants
+          userId:
+            isAdmin || isRoomServant ? r.user_id || r.admin_id : undefined,
+          userName: isAdmin || isRoomServant ? r.user_name : undefined,
+          serviceName: isAdmin || isRoomServant ? r.service_name : undefined,
+          startTime: r.start_time,
+          endTime: r.end_time,
+          startHhmm: r.start_hhmm,
+          endHhmm: r.end_hhmm,
+        };
+      }),
+    });
+  } catch (err: any) {
+    sendSafeErrorResponse(res, "[Instruments] Availability error:", err);
+  }
+}
+
+router.get("/availability/date", handleGetAvailabilityByDate);
 
 // Alias for convenience /availability -> /availability/date
-router.get("/availability", async (req: Request, res: Response): Promise<void> => {
-  // Delegate directly to the availability/date handler logic
-  req.url = "/availability/date" + (req.url.includes("?") ? req.url.substring(req.url.indexOf("?")) : "");
-  (router as any).handle(req, res, () => {});
-});
+router.get("/availability", handleGetAvailabilityByDate);
 
 /**
  * 3. Get single instrument by ID (Enforces visibility level rules)

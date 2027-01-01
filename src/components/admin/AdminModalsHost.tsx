@@ -102,9 +102,11 @@ export const AdminModalsHost: React.FC<AdminModalsHostProps> = ({
           userId={admin.internalSelectedUserId}
           entityType={admin.internalSelectedEntityType}
           isOpen={Boolean(admin.internalSelectedUserId)}
-          onClose={() => admin.setInternalSelectedUserId(null)}
+          onClose={() => admin.closeInternalUserProfile()}
+          navigationList={admin.userNavList}
+          onNavigateUser={(nextUserId) => admin.navigateInternalUser(nextUserId)}
           onSelectReservation={(resId) => {
-            admin.setInternalSelectedUserId(null);
+            admin.closeInternalUserProfile();
             if (onOpenReservationDetail) {
               onOpenReservationDetail(resId);
             }
@@ -121,7 +123,7 @@ export const AdminModalsHost: React.FC<AdminModalsHostProps> = ({
           onPromoteUser={admin.handleOpenPromoteModal}
           onDeleteUser={admin.handleDeleteUser}
           onBookOnBehalf={(userData) => {
-            admin.setInternalSelectedUserId(null);
+            admin.closeInternalUserProfile();
             admin.setBookOnBehalfUser(userData);
           }}
         />

@@ -7,11 +7,17 @@ import {
   AlertTriangle,
   X,
   Download,
+  CalendarCheck,
+  UserCheck,
+  Users,
+  Guitar,
 } from "lucide-react";
+import { getTabScroll, saveTabScroll } from "../hooks/useSessionState";
+import { BackToTopButton } from "./shared/BackToTopButton";
+import { ScrollFadeStrip } from "./shared/ScrollFadeStrip";
 
 import { AnalyticsTab } from "./AnalyticsTab";
 import { AdminStatCards } from "./admin/AdminStatCards";
-import { BulkSelectionBottomBar } from "./admin/BulkSelectionBottomBar";
 import { AdminModalsHost } from "./admin/AdminModalsHost";
 
 import { DashboardTab } from "./admin/tabs/DashboardTab";
@@ -39,9 +45,16 @@ import {
 import { DEFAULT_INSTRUMENT_TYPE } from "../constants/instruments";
 import { getTodayDateString } from "../lib/date-utils";
 
-export interface AdminPortalProps extends UseAdminPortalDataProps {}
+export interface AdminPortalProps extends UseAdminPortalDataProps {
+  triageDrawerMode?: boolean;
+  onToggleTriageDrawerMode?: () => void;
+}
 
-export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
+export const AdminPortal: React.FC<AdminPortalProps> = ({
+  triageDrawerMode,
+  onToggleTriageDrawerMode,
+  ...props
+}) => {
   const admin = useAdminPortalData(props);
   const {
     setEditingInstrument,
@@ -189,13 +202,117 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
 
   const translateStatus = (status: string) => t(`common.${status}`, status);
 
-  const prevTabRef = React.useRef<AdminTab | null>(null);
+  const activeTabRef = React.useRef<AdminTab>(admin.activeTab);
+  const restoringScrollRef = React.useRef(false);
+  const mobileQuickStripRef = React.useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    if (prevTabRef.current !== null && prevTabRef.current !== admin.activeTab) {
-      window.scrollTo({ top: 0, behavior: "auto" });
+    let ticking = false;
+    const onScroll = () => {
+      if (restoringScrollRef.current) return;
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(() => {
+          ticking = false;
+          if (!restoringScrollRef.current) {
+            saveTabScroll(activeTabRef.current, window.scrollY);
+          }
+        });
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    activeTabRef.current = admin.activeTab;
+    const targetY = getTabScroll(admin.activeTab);
+    restoringScrollRef.current = true;
+
+    let cancelled = false;
+    const cancelOnUserScroll = () => {
+      cancelled = true;
+      restoringScrollRef.current = false;
+    };
+    window.addEventListener("wheel", cancelOnUserScroll, {
+      passive: true,
+      once: true,
+    });
+    window.addEventListener("touchstart", cancelOnUserScroll, {
+      passive: true,
+      once: true,
+    });
+
+    const rafId = window.requestAnimationFrame(() => {
+      if (!cancelled) {
+        window.scrollTo({ top: targetY, behavior: "auto" });
+      }
+    });
+    const timerId = window.setTimeout(() => {
+      if (!cancelled && targetY > 0) {
+        window.scrollTo({ top: targetY, behavior: "auto" });
+      }
+      restoringScrollRef.current = false;
+    }, 110);
+
+    // Keep active mobile quick-tab chip scrolled into view
+    const strip = mobileQuickStripRef.current;
+    const chip = document.getElementById(`mobile-quick-tab-${admin.activeTab}`);
+    if (strip && chip) {
+      const stripRect = strip.getBoundingClientRect();
+      const chipRect = chip.getBoundingClientRect();
+      const nextScrollLeft =
+        chipRect.left -
+        stripRect.left +
+        strip.scrollLeft -
+        (strip.clientWidth - chipRect.width) / 2;
+      strip.scrollTo({ left: nextScrollLeft, behavior: "smooth" });
     }
-    prevTabRef.current = admin.activeTab;
+
+    return () => {
+      cancelled = true;
+      restoringScrollRef.current = false;
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
+      window.removeEventListener("wheel", cancelOnUserScroll);
+      window.removeEventListener("touchstart", cancelOnUserScroll);
+    };
   }, [admin.activeTab]);
+
+  const mobileQuickTabs = React.useMemo(() => {
+    if (admin.isRoomServant) return [];
+    const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+      dashboard: LayoutDashboard,
+      review: CalendarCheck,
+      approvals: UserCheck,
+      users: Users,
+      instruments: Guitar,
+    };
+    const order: AdminTab[] = [
+      "dashboard",
+      "review",
+      "approvals",
+      "users",
+      "instruments",
+    ];
+    return order
+      .map((id) => {
+        const meta = admin.operationsTabs.find((tab) => tab.id === id);
+        if (!meta) return null;
+        return {
+          id,
+          label: meta.label,
+          count: meta.count || 0,
+          Icon: iconMap[id] || LayoutDashboard,
+        };
+      })
+      .filter(Boolean) as Array<{
+      id: AdminTab;
+      label: string;
+      count: number;
+      Icon: React.ComponentType<{ className?: string }>;
+    }>;
+  }, [admin.isRoomServant, admin.operationsTabs]);
 
   return (
     <div
@@ -311,17 +428,77 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
         )}
       </div>
 
+      {/* Compact mobile horizontal quick-tab strip */}
+      {!admin.isRoomServant && mobileQuickTabs.length > 0 && (
+        <ScrollFadeStrip
+          innerRef={mobileQuickStripRef}
+          role="tablist"
+          ariaLabel={t("admin.quickTabs", { defaultValue: "Quick navigation" })}
+          className="lg:hidden flex items-center gap-1.5 overflow-x-auto scrollbar-none -mx-1 px-1 py-0.5 scroll-smooth"
+        >
+          {mobileQuickTabs.map(({ id, label, count, Icon }) => {
+            const isActive = admin.activeTab === id;
+            return (
+              <button
+                key={id}
+                id={`mobile-quick-tab-${id}`}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => admin.setActiveTab(id)}
+                className={`shrink-0 h-8 px-2.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer touch-manipulation active:scale-95 whitespace-nowrap border ${
+                  isActive
+                    ? "bg-amber-800 text-white border-amber-900 shadow-xs"
+                    : "bg-white/95 text-stone-700 border-stone-200 hover:border-amber-300"
+                }`}
+              >
+                <Icon
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    isActive ? "text-amber-100" : "text-amber-800"
+                  }`}
+                />
+                <span>{label}</span>
+                {count > 0 && (
+                  <span
+                    className={`px-1.5 min-w-[18px] h-[18px] rounded-full text-[10px] font-extrabold inline-flex items-center justify-center tabular-nums leading-none ${
+                      isActive
+                        ? "bg-amber-100 text-amber-950"
+                        : "bg-amber-100 text-amber-900 border border-amber-200"
+                    }`}
+                  >
+                    {count > 99 ? "99+" : count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </ScrollFadeStrip>
+      )}
+
       {/* Content Area for active tab */}
       <main className="flex-1 min-w-0 space-y-4">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-[11px] px-1">
-          <span className="font-bold uppercase tracking-wider text-stone-200/80">
-            {admin.isSuperAdmin
-              ? t("common.superAdmin")
-              : admin.isRoomServant
-                ? t("common.roomServant", { defaultValue: "Room Servant" })
+          {!admin.isRoomServant && admin.activeTab !== "dashboard" ? (
+            <button
+              type="button"
+              onClick={() => admin.setActiveTab("dashboard")}
+              title={t("admin.tabs.dashboard", { defaultValue: "Dashboard" })}
+              className="font-bold uppercase tracking-wider text-stone-200/85 hover:text-white hover:underline underline-offset-2 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60 transition"
+            >
+              {admin.isSuperAdmin
+                ? t("common.superAdmin")
                 : t("common.admin")}
-          </span>
+            </button>
+          ) : (
+            <span className="font-bold uppercase tracking-wider text-stone-200/80">
+              {admin.isSuperAdmin
+                ? t("common.superAdmin")
+                : admin.isRoomServant
+                  ? t("common.roomServant", { defaultValue: "Room Servant" })
+                  : t("common.admin")}
+            </span>
+          )}
           <span className="text-white/40">/</span>
           <span className="font-bold text-white drop-shadow-xs">
             {admin.activeTabTitle}
@@ -349,6 +526,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
             pastReservations={admin.pastReservations}
             filterDashboardReservations={admin.filterDashboardReservations}
             onOpenReservationDetail={props.onOpenReservationDetail}
+            onViewInCalendar={props.onViewInCalendar}
             isReservationAdminBooked={admin.isReservationAdminBooked}
             getAdminDisplayName={admin.getAdminDisplayName}
           />
@@ -379,6 +557,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
             translateStatus={translateStatus}
             openUserProfile={admin.openUserProfile}
             onOpenReservationDetail={props.onOpenReservationDetail}
+            onViewInCalendar={props.onViewInCalendar}
             handleApprove={admin.handleApprove}
             handleApproveSeries={admin.handleApproveSeries}
             openRejectModal={admin.openRejectModal}
@@ -406,6 +585,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
                 isReassign,
               })
             }
+            triageDrawerMode={triageDrawerMode}
+            onToggleTriageDrawerMode={onToggleTriageDrawerMode}
+            onRefreshAfterBulk={() => {
+              admin.fetchReservations();
+              admin.refreshAllStats();
+            }}
+            onShowNotice={admin.showNotice}
           />
         )}
 
@@ -428,6 +614,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
               admin.setActiveTab("users");
               admin.setUserSearch(name);
             }}
+            onShowNotice={admin.showNotice}
+            onRefreshStats={admin.refreshAllStats}
           />
         )}
 
@@ -477,6 +665,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
             setBookOnBehalfUser={admin.setBookOnBehalfUser}
             isSuperAdmin={Boolean(admin.isSuperAdmin)}
             onPromoteUser={admin.handleOpenPromoteModal}
+            onRefreshAfterBulk={() => {
+              admin.fetchUsers();
+              admin.refreshAllStats();
+            }}
+            onShowNotice={admin.showNotice}
           />
         )}
 
@@ -491,6 +684,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
             setConversationFilter={admin.setConversationFilter}
             selectConversation={admin.selectConversation}
             sendChatMessage={admin.sendChatMessage}
+            onRefreshConversations={admin.fetchConversations}
             onOpenReservationDetail={props.onOpenReservationDetail}
             onOpenUserProfile={admin.openUserProfile}
             reservations={admin.reservations}
@@ -609,24 +803,19 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
         </div>
       </main>
 
-      {/* STICKY BOTTOM BAR — Bulk selection (mobile-first) */}
-      {!admin.isRoomServant && (
-        <BulkSelectionBottomBar
-          isOpen={admin.activeTab === "review" && admin.isSelectionMode}
-          reservations={admin.reservations}
-          selectedReservationIds={admin.selectedReservationIds}
-          isSuperAdmin={Boolean(admin.isSuperAdmin)}
-          onToggleSelectAll={admin.handleToggleSelectAllReservations}
-          onExitSelection={admin.exitSelectionMode}
-          onBulkCancel={admin.handleTriggerBulkCancel}
-          onBulkDelete={admin.handleTriggerBulkDelete}
-        />
-      )}
-
       {/* Admin Modals Host */}
       <AdminModalsHost
         admin={admin}
         onOpenReservationDetail={props.onOpenReservationDetail}
+      />
+
+      <BackToTopButton
+        targetId="admin-portal-root"
+        positionClass={
+          admin.activeTab === "review" && admin.isSelectionMode
+            ? "bottom-[calc(var(--mobile-bottom-nav-height,0px)+4.5rem)] sm:bottom-[calc(var(--mobile-bottom-nav-height,0px)+0.75rem)] lg:bottom-6 end-4"
+            : "bottom-[calc(var(--mobile-bottom-nav-height,0px)+0.75rem)] lg:bottom-6 end-4"
+        }
       />
     </div>
   );

@@ -45,10 +45,19 @@ export interface InstrumentDetailModalProps {
     durationHours: number,
   ) => void;
   onInstrumentUpdated?: (updated: Instrument) => void;
+  navigationList?: Instrument[];
+  onNavigateInstrument?: (instrument: Instrument) => void;
+  zIndexClass?: string;
 }
 
 import { TIME_SLOTS } from "../constants/reservationTimes";
 import { isFlexibleTimeEnabled } from "../lib/dev-flags";
+import {
+  ModalNavStepper,
+  resolveStepState,
+  useModalSteppingShortcuts,
+} from "./shared/ModalNavStepper";
+import { ScrollFadeStrip } from "./shared/ScrollFadeStrip";
 
 function hhmmToMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number);
@@ -62,6 +71,9 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
   onClose,
   onSelectSlot,
   onInstrumentUpdated,
+  navigationList,
+  onNavigateInstrument,
+  zIndexClass = "z-[100]",
 }) => {
   const { profile, sessionToken } = useAuth();
   const { t, i18n } = useTranslation();
@@ -94,6 +106,31 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
     setCurrentInstrument(instrument);
   }, [instrument]);
 
+  const stepState = useMemo(
+    () =>
+      resolveStepState(
+        navigationList ?? allInstruments,
+        currentInstrument,
+        (item) => item.id,
+      ),
+    [navigationList, allInstruments, currentInstrument],
+  );
+  const canStep = Boolean(
+    onNavigateInstrument && stepState.total > 1 && stepState.index >= 0,
+  );
+
+  const handleStepPrev = React.useCallback(() => {
+    if (stepState.prevItem && onNavigateInstrument) {
+      onNavigateInstrument(stepState.prevItem);
+    }
+  }, [stepState.prevItem, onNavigateInstrument]);
+
+  const handleStepNext = React.useCallback(() => {
+    if (stepState.nextItem && onNavigateInstrument) {
+      onNavigateInstrument(stepState.nextItem);
+    }
+  }, [stepState.nextItem, onNavigateInstrument]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -104,6 +141,15 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
+
+  useModalSteppingShortcuts({
+    enabled: canStep,
+    hasPrev: stepState.hasPrev,
+    hasNext: stepState.hasNext,
+    onPrev: handleStepPrev,
+    onNext: handleStepNext,
+    isRTL: isAr,
+  });
 
   const handleToggleMode = async () => {
     if (!isAdminOrSuperAdmin || isUpdatingMode) return;
@@ -537,7 +583,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
   return (
     <div
       id="instrument-detail-modal-backdrop"
-      className="fixed inset-0 z-[100] bg-stone-900/60 backdrop-blur-xs flex items-stretch sm:items-center justify-center p-0 sm:p-4"
+      className={`fixed inset-0 ${zIndexClass} bg-stone-900/60 backdrop-blur-xs flex items-stretch sm:items-center justify-center p-0 sm:p-4`}
     >
       <div
         id="instrument-detail-modal"
@@ -560,14 +606,26 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
             </div>
           </div>
 
-          <button
-            id="btn-close-instrument-detail"
-            onClick={onClose}
-            className="shrink-0 w-11 h-11 -mr-2 rounded-full bg-transparent text-stone-300 hover:text-white hover:bg-stone-700 active:bg-stone-600 flex items-center justify-center transition cursor-pointer touch-manipulation"
-            aria-label={t("common.close")}
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {canStep && (
+              <ModalNavStepper
+                currentIndex={stepState.index}
+                total={stepState.total}
+                onPrev={handleStepPrev}
+                onNext={handleStepNext}
+                tone="dark"
+                isRTL={isAr}
+              />
+            )}
+            <button
+              id="btn-close-instrument-detail"
+              onClick={onClose}
+              className="shrink-0 w-10 h-10 sm:w-11 sm:h-11 -me-1 rounded-full bg-transparent text-stone-300 hover:text-white hover:bg-stone-700 active:bg-stone-600 flex items-center justify-center transition cursor-pointer touch-manipulation"
+              aria-label={t("common.close")}
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Scrollable Content Container */}
@@ -759,7 +817,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
           {/* VIEW MODE TOGGLE & NAVIGATION BAR */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-2 rounded-2xl border border-stone-200 shadow-2xs">
             {/* View Mode Toggle */}
-            <div className="inline-flex p-1 bg-stone-100 rounded-xl border border-stone-200 overflow-x-auto scrollbar-hide">
+            <ScrollFadeStrip className="inline-flex p-1 bg-stone-100 rounded-xl border border-stone-200 overflow-x-auto scrollbar-none max-w-full">
               <button
                 type="button"
                 id="btn-view-daily"
@@ -801,7 +859,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                 <CalendarDays className="w-3.5 h-3.5" />
                 <span>{t("instrumentDetail.monthlyView")}</span>
               </button>
-            </div>
+            </ScrollFadeStrip>
 
             {/* Date Navigator depending on View */}
             <div className="flex items-center gap-2 justify-end">
@@ -1077,13 +1135,13 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                   <div className="min-w-[620px]">
                     {/* Day Headers (sticky) */}
                     <div className="grid grid-cols-[56px_repeat(7,80px)] sm:grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b border-stone-300/80 bg-stone-100/80 backdrop-blur-md text-center text-xs font-bold text-stone-800 sticky top-0 z-30">
-                      <div className="px-1 py-1.5 text-stone-700 border-r border-stone-300/80 text-[10px] sticky left-0 top-0 z-40 bg-stone-200/85 backdrop-blur-md">
+                      <div className="px-1 py-1.5 text-stone-700 border-e border-stone-300/80 text-[10px] sticky start-0 top-0 z-40 bg-stone-200/85 backdrop-blur-md">
                         {t("instrumentDetail.timeColumnLabel")}
                       </div>
                       {weekDays.map((d) => (
                         <div
                           key={d.dateStr}
-                          className={`px-1 py-1.5 border-r last:border-r-0 border-stone-200 ${
+                          className={`px-1 py-1.5 border-e last:border-e-0 border-stone-200 ${
                             d.isSelected
                               ? "bg-amber-800 text-white font-bold"
                               : ""
@@ -1111,7 +1169,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                           className="grid grid-cols-[56px_repeat(7,80px)] sm:grid-cols-[64px_repeat(7,minmax(0,1fr))] text-center text-xs"
                         >
                           {/* Time Column (sticky) */}
-                          <div className="px-1 py-0.5 text-[10px] font-semibold text-stone-700 bg-stone-200/70 backdrop-blur-md border-r border-stone-300/80 flex items-center justify-center sticky left-0 z-10 h-7 tabular-nums">
+                          <div className="px-1 py-0.5 text-[10px] font-semibold text-stone-700 bg-stone-200/70 backdrop-blur-md border-e border-stone-300/80 flex items-center justify-center sticky start-0 z-10 h-7 tabular-nums">
                             {formatHhmmTo12Hour(slotHhmm)}
                           </div>
 
@@ -1158,7 +1216,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                                       backgroundColor: colorTheme.bgHex,
                                       borderColor: colorTheme.borderHex,
                                     }}
-                                    className="p-1 border-r last:border-r-0 transition h-7 flex items-center justify-center select-none cursor-not-allowed text-white"
+                                    className="p-1 border-e last:border-e-0 transition h-7 flex items-center justify-center select-none cursor-not-allowed text-white"
                                   >
                                     <div className="flex flex-col items-center justify-center leading-tight w-full px-0.5 overflow-hidden text-center">
                                       <span
@@ -1186,7 +1244,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                                   type="button"
                                   disabled={true}
                                   title={t("instrumentDetail.bookedLegend")}
-                                  className="p-1 border-r last:border-r-0 border-stone-900 bg-black text-white cursor-not-allowed flex items-center justify-center select-none h-7"
+                                  className="p-1 border-e last:border-e-0 border-stone-900 bg-black text-white cursor-not-allowed flex items-center justify-center select-none h-7"
                                 >
                                   <span className="text-[9px] font-bold tracking-wider uppercase text-white">
                                     {t("instrumentDetail.bookedLegend")}
@@ -1213,7 +1271,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                                     time: formatHhmmTo12Hour(slotHhmm),
                                   },
                                 )}
-                                className="p-1 border-r last:border-r-0 border-stone-100 transition h-7 flex items-center justify-center select-none bg-white hover:bg-amber-100/50 active:bg-amber-100 text-stone-300 hover:text-amber-900 cursor-pointer touch-manipulation"
+                                className="p-1 border-e last:border-e-0 border-stone-100 transition h-7 flex items-center justify-center select-none bg-white hover:bg-amber-100/50 active:bg-amber-100 text-stone-300 hover:text-amber-900 cursor-pointer touch-manipulation"
                               >
                                 <span className="text-[10px] opacity-0 hover:opacity-100 font-bold">
                                   +

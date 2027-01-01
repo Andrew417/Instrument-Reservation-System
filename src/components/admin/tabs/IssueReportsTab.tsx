@@ -20,6 +20,12 @@ import { adminFetch } from "../../../lib/auth-helpers";
 import { formatDisplayDate, formatHhmmTo12Hour } from "../../../lib/date-utils";
 import { CONDITION_TAG_OPTIONS } from "../../ConditionCheckModal";
 import { SearchInput } from "../../shared/SearchInput";
+import { useSessionState } from "../../../hooks/useSessionState";
+import { useLongPressMultiSelect } from "../../../hooks/useLongPressMultiSelect";
+import {
+  UniversalBulkBar,
+  type UniversalBulkAction,
+} from "../../shared/UniversalBulkBar";
 
 export type IssueReportResolutionStatus =
   | "open"
@@ -146,10 +152,13 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
     dismissed: 0,
     total: 0,
   });
-  const [statusFilter, setStatusFilter] = useState<
+  const [statusFilter, setStatusFilter] = useSessionState<
     "all" | IssueReportResolutionStatus
-  >("open");
-  const [searchQuery, setSearchQuery] = useState("");
+  >("admin.state.issueReportsStatus", "open");
+  const [searchQuery, setSearchQuery] = useSessionState(
+    "admin.state.issueReportsSearch",
+    "",
+  );
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -248,6 +257,92 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
         .some((field) => String(field).toLowerCase().includes(q)),
     );
   }, [reports, searchQuery]);
+
+  const orderedReportIds = useMemo(
+    () => filteredReports.map((r) => String(r.id)),
+    [filteredReports],
+  );
+  const [bulkBusy, setBulkBusy] = useState<string | null>(null);
+
+  const longPress = useLongPressMultiSelect({
+    orderedIds: orderedReportIds,
+    disableEscape: Boolean(lightboxPhoto),
+  });
+
+  const handleBulkStatus = async (nextStatus: IssueReportResolutionStatus) => {
+    if (longPress.selectedIds.length === 0) return;
+    setBulkBusy(nextStatus);
+    setErrorMsg(null);
+    try {
+      const res = await adminFetch("/issue-reports/bulk-status", {
+        method: "POST",
+        body: JSON.stringify({
+          ids: longPress.selectedIds,
+          resolutionStatus: nextStatus,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to update issue reports.");
+      }
+      longPress.exitSelection();
+      await fetchReports();
+      if (onStatsChanged) onStatsChanged();
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Failed to update issue reports.");
+    } finally {
+      setBulkBusy(null);
+    }
+  };
+
+  const bulkActions = useMemo<UniversalBulkAction[]>(
+    () => [
+      {
+        id: "btn-issues-bulk-ack",
+        label: t("admin.issueReports.markAcknowledged", {
+          defaultValue: "In Review",
+        }),
+        icon: <Clock className="w-3.5 h-3.5" />,
+        variant: "primary",
+        disabled: longPress.selectedCount === 0,
+        loading: bulkBusy === "acknowledged",
+        onClick: () => handleBulkStatus("acknowledged"),
+      },
+      {
+        id: "btn-issues-bulk-resolve",
+        label: t("admin.issueReports.markResolved", {
+          defaultValue: "Resolve",
+        }),
+        icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+        variant: "success",
+        disabled: longPress.selectedCount === 0,
+        loading: bulkBusy === "resolved",
+        onClick: () => handleBulkStatus("resolved"),
+      },
+      {
+        id: "btn-issues-bulk-dismiss",
+        label: t("admin.issueReports.dismiss", {
+          defaultValue: "Dismiss",
+        }),
+        icon: <XCircle className="w-3.5 h-3.5" />,
+        disabled: longPress.selectedCount === 0,
+        loading: bulkBusy === "dismissed",
+        onClick: () => handleBulkStatus("dismissed"),
+      },
+      {
+        id: "btn-issues-bulk-reopen",
+        label: t("admin.issueReports.reopen", {
+          defaultValue: "Reopen",
+        }),
+        icon: <RefreshCw className="w-3.5 h-3.5" />,
+        variant: "warning",
+        disabled: longPress.selectedCount === 0,
+        loading: bulkBusy === "open",
+        onClick: () => handleBulkStatus("open"),
+      },
+    ],
+    [bulkBusy, longPress.selectedCount, t],
+  );
 
   const statusLabel = (s: string) => {
     switch (s) {
@@ -431,15 +526,34 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
                 : `Instrument issue report: ${report.instrument_name || ""}`,
             );
 
+            const isSel = longPress.selectedSet.has(String(report.id));
             return (
               <div
                 key={report.id}
                 id={`issue-report-card-${report.id}`}
-                className="bg-white border border-stone-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-3"
+                {...longPress.getPressHandlers(String(report.id))}
+                onClick={(e) => {
+                  if (longPress.interceptCardClick(String(report.id), e)) return;
+                }}
+                className={`bg-white border rounded-3xl p-4 sm:p-5 shadow-xs space-y-3 select-none sm:select-auto transition ${
+                  isSel
+                    ? "border-amber-400 bg-amber-50/40 ring-1 ring-amber-400/40"
+                    : "border-stone-200"
+                } ${longPress.isSelectionMode ? "cursor-pointer" : ""}`}
               >
                 {/* Top row: Instrument + status */}
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex items-start gap-3 min-w-0">
+                    {longPress.isSelectionMode && (
+                      <input
+                        type="checkbox"
+                        checked={isSel}
+                        onChange={() => longPress.toggleItem(String(report.id))}
+                        onClick={(e) => e.stopPropagation()}
+                        className="w-4 h-4 mt-2.5 rounded accent-amber-800 border-stone-300 shrink-0 cursor-pointer"
+                        aria-label={`Select issue report for ${report.instrument_name || "instrument"}`}
+                      />
+                    )}
                     <div className="w-10 h-10 rounded-xl bg-stone-100 border border-stone-200 flex items-center justify-center shrink-0 overflow-hidden">
                       {isSafeImageSrc(report.instrument_photo_url) ? (
                         <img
@@ -839,6 +953,19 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
           </div>
         </div>
       )}
+
+      <UniversalBulkBar
+        id="issue-reports-bulk-bar"
+        isOpen={longPress.isSelectionMode}
+        selectedCount={longPress.selectedCount}
+        totalCount={orderedReportIds.length}
+        allSelected={longPress.allVisibleSelected}
+        someSelected={longPress.someVisibleSelected}
+        onToggleSelectAll={longPress.toggleSelectAll}
+        onExit={longPress.exitSelection}
+        actions={bulkActions}
+        ariaLabel={t("admin.issueReports.title", { defaultValue: "Issue Reports" })}
+      />
     </div>
   );
 };

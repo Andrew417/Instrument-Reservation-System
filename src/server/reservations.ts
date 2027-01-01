@@ -592,6 +592,157 @@ router.put(
 );
 
 /**
+ * 4b. Bulk cancel member's own selected reservation occurrences
+ */
+router.post(
+  "/bulk-cancel",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const sessionIdentity = await extractSessionIdentity(req);
+      if (!sessionIdentity?.userId && !sessionIdentity?.isAdminPrivilege) {
+        res.status(401).json({ success: false, error: "Not authenticated" });
+        return;
+      }
+      const rawIds: unknown[] = Array.isArray(req.body?.ids)
+        ? req.body.ids
+        : [];
+      const ids = Array.from(
+        new Set(
+          rawIds.filter(
+            (x): x is string => typeof x === "string" && isValidUuid(x),
+          ),
+        ),
+      ).slice(0, 100);
+      if (ids.length === 0) {
+        res
+          .status(400)
+          .json({ success: false, error: "No reservation IDs provided." });
+        return;
+      }
+      const cancellationReason =
+        typeof req.body?.cancellationReason === "string"
+          ? req.body.cancellationReason.trim().slice(0, 500)
+          : undefined;
+
+      const cancelledIds: string[] = [];
+      const errors: { id: string; error: string }[] = [];
+
+      for (const id of ids) {
+        try {
+          await cancelReservation(
+            id,
+            { cancelMode: "single", cancellationReason },
+            {
+              userId: sessionIdentity.userId || undefined,
+              adminId: sessionIdentity.adminId || undefined,
+              isAdminPrivilege: sessionIdentity.isAdminPrivilege,
+            },
+          );
+          cancelledIds.push(id);
+        } catch (err: any) {
+          errors.push({
+            id,
+            error: err?.message || "Failed to cancel reservation.",
+          });
+        }
+      }
+
+      res.json({
+        success: true,
+        cancelledCount: cancelledIds.length,
+        cancelledIds,
+        errors,
+      });
+    } catch (err: any) {
+      sendSafeErrorResponse(res, "[Reservations] Bulk cancel error:", err);
+    }
+  },
+);
+
+/**
+ * 4c. Bulk mark member conversations as read or unread
+ */
+router.post(
+  "/bulk-read-state",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const sessionIdentity = await extractSessionIdentity(req);
+      const actorId = sessionIdentity?.userId;
+      if (!actorId && !sessionIdentity?.isAdminPrivilege) {
+        res.status(401).json({ success: false, error: "Not authenticated" });
+        return;
+      }
+      const rawIds: unknown[] = Array.isArray(req.body?.ids)
+        ? req.body.ids
+        : [];
+      const ids = Array.from(
+        new Set(
+          rawIds.filter(
+            (x): x is string => typeof x === "string" && isValidUuid(x),
+          ),
+        ),
+      ).slice(0, 100);
+      if (ids.length === 0) {
+        res
+          .status(400)
+          .json({ success: false, error: "No conversation IDs provided." });
+        return;
+      }
+      const isRead = Boolean(req.body?.isRead);
+      let affectedCount = 0;
+
+      for (const id of ids) {
+        if (!sessionIdentity?.isAdminPrivilege && actorId) {
+          const ownRes = await db.execute(sql`
+            SELECT id FROM reservations WHERE id = ${id}::uuid AND user_id = ${actorId}::uuid LIMIT 1
+          `);
+          if (!((ownRes as any).rows?.length > 0)) continue;
+        }
+        if (isRead) {
+          await db.execute(sql`
+            UPDATE messages
+            SET is_read = true
+            WHERE reservation_id = ${id}::uuid
+              AND sender_role = 'admin'
+              AND is_read = false
+          `);
+          if (actorId) {
+            await db
+              .execute(sql`
+                UPDATE notifications
+                SET is_read = true
+                WHERE reservation_id = ${id}::uuid
+                  AND user_id = ${actorId}::uuid
+                  AND is_read = false
+              `)
+              .catch(() => {});
+          }
+          affectedCount += 1;
+        } else {
+          const upd = await db.execute(sql`
+            UPDATE messages
+            SET is_read = false
+            WHERE id = (
+              SELECT id FROM messages
+              WHERE reservation_id = ${id}::uuid
+                AND sender_role = 'admin'
+              ORDER BY created_at DESC
+              LIMIT 1
+            )
+            RETURNING id
+          `);
+          if ((upd as any).rows?.length > 0) affectedCount += 1;
+        }
+      }
+
+      res.json({ success: true, affectedCount, isRead });
+    } catch (err: any) {
+      sendSafeErrorResponse(res, "[Reservations] Bulk read-state error:", err);
+    }
+  },
+);
+
+/**
  * 5. Cancel a reservation (single or series)
  */
 router.post(

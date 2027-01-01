@@ -25,6 +25,7 @@ import {
   type FilterOptions,
   type ReservationFilterState,
 } from "../../ReservationFiltersPopover";
+import { useSessionState } from "../../../hooks/useSessionState";
 
 type InstrumentSortKey =
   | "active_first"
@@ -62,13 +63,19 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
   const [savingType, setSavingType] = useState<string | null>(null);
   const [showInstrumentFilters, setShowInstrumentFilters] = useState(false);
   const [showSortPopover, setShowSortPopover] = useState(false);
-  const [sortBy, setSortBy] = useState<InstrumentSortKey>("active_first");
-  const [instrumentSearch, setInstrumentSearch] = useState("");
-  const [inventorySubTab, setInventorySubTab] = useState<
+  const [sortBy, setSortBy] = useSessionState<InstrumentSortKey>(
+    "admin.state.instrumentsSort",
+    "active_first",
+  );
+  const [instrumentSearch, setInstrumentSearch] = useSessionState(
+    "admin.state.instrumentsSearch",
+    "",
+  );
+  const [inventorySubTab, setInventorySubTab] = useSessionState<
     "instruments" | "categories"
-  >("instruments");
+  >("admin.state.instrumentsSubTab", "instruments");
   const [instrumentFilters, setInstrumentFilters] =
-    useState<ReservationFilterState>({
+    useSessionState<ReservationFilterState>("admin.state.instrumentsFilters", {
       ...EMPTY_FILTER_STATE,
     });
 

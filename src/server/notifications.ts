@@ -1,8 +1,25 @@
 import { Router, Request, Response } from "express";
 import { db } from "../db/index.js";
-import { sql } from "drizzle-orm";
+import { notifications } from "../db/schema.js";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { validateSession } from "./session-manager.js";
 import { sendSafeErrorResponse } from "./error-response.js";
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function sanitizeUuidList(input: unknown): string[] {
+  if (!Array.isArray(input)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of input) {
+    if (typeof item === "string" && UUID_REGEX.test(item) && !seen.has(item)) {
+      seen.add(item);
+      out.push(item);
+    }
+  }
+  return out.slice(0, 200);
+}
 
 const router = Router();
 
@@ -86,18 +103,101 @@ router.get("/", async (req: Request, res: Response): Promise<void> => {
     sendSafeErrorResponse(res, "[Notifications] Fetch error:", err);
   }
 });
+
 /**
- * 2. POST /api/notifications/:id/read
+ * 2. POST /api/notifications/bulk-read
+ * Mark selected notifications belonging to the authenticated account as read
+ */
+router.post("/bulk-read", async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { userId, adminId } = await resolveAccountId(req);
+    if (!userId && !adminId) {
+      res.status(401).json({ success: false, error: "Not authenticated" });
+      return;
+    }
+
+    const ids = sanitizeUuidList(req.body?.ids);
+    if (ids.length === 0) {
+      res.status(400).json({ success: false, error: "No notification IDs provided." });
+      return;
+    }
+
+    const ownerCond = userId
+      ? eq(notifications.userId, userId)
+      : eq(notifications.adminId, adminId!);
+
+    const updated = await db
+      .update(notifications)
+      .set({ isRead: true })
+      .where(and(ownerCond, inArray(notifications.id, ids)))
+      .returning({ id: notifications.id });
+
+    res.json({
+      success: true,
+      updatedCount: updated.length,
+    });
+  } catch (err: any) {
+    sendSafeErrorResponse(res, "[Notifications] Bulk read error:", err);
+  }
+});
+
+/**
+ * 3. DELETE /api/notifications/bulk
+ * Delete selected notifications belonging to the authenticated account
+ */
+router.delete("/bulk", async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { userId, adminId } = await resolveAccountId(req);
+    if (!userId && !adminId) {
+      res.status(401).json({ success: false, error: "Not authenticated" });
+      return;
+    }
+
+    const ids = sanitizeUuidList(req.body?.ids);
+    if (ids.length === 0) {
+      res.status(400).json({ success: false, error: "No notification IDs provided." });
+      return;
+    }
+
+    const ownerCond = userId
+      ? eq(notifications.userId, userId)
+      : eq(notifications.adminId, adminId!);
+
+    const deleted = await db
+      .delete(notifications)
+      .where(and(ownerCond, inArray(notifications.id, ids)))
+      .returning({ id: notifications.id });
+
+    res.json({
+      success: true,
+      deletedCount: deleted.length,
+    });
+  } catch (err: any) {
+    sendSafeErrorResponse(res, "[Notifications] Bulk delete error:", err);
+  }
+});
+
+/**
+ * 4. POST /api/notifications/:id/read
  * Mark a single notification as read
  */
 router.post("/:id/read", async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
+    const { userId, adminId } = await resolveAccountId(req);
+    if (!userId && !adminId) {
+      res.status(401).json({ success: false, error: "Not authenticated" });
+      return;
+    }
+
+    const ownerCond = userId
+      ? sql`user_id = ${userId}`
+      : sql`admin_id = ${adminId}`;
 
     const result = await db.execute(sql`
       UPDATE notifications 
       SET is_read = true 
-      WHERE id = ${id}
+      WHERE id = ${id} AND ${ownerCond}
       RETURNING *
     `);
 
@@ -108,7 +208,7 @@ router.post("/:id/read", async (req: Request, res: Response): Promise<void> => {
 });
 
 /**
- * 3. POST /api/notifications/mark-all-read
+ * 5. POST /api/notifications/mark-all-read
  * Mark all notifications for user as read
  */
 

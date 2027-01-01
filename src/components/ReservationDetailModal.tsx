@@ -58,7 +58,18 @@ import {
   KeyRound,
   Loader2,
   Lock,
+  SkipForward,
+  CalendarDays,
+  Link2,
+  PanelRight,
+  Maximize2,
 } from "lucide-react";
+import {
+  ModalNavStepper,
+  resolveStepState,
+  useModalSteppingShortcuts,
+} from "./shared/ModalNavStepper";
+import { CopyButton } from "./shared/CopyButton";
 import { getStatusColor } from "../lib/status-colors.ts";
 import { adminFetch } from "../lib/auth-helpers";
 import { sortConfirmedPasscodesForReservation } from "../lib/door-passcode-helpers";
@@ -115,6 +126,15 @@ export interface ReservationDetailModalProps {
   onOpenUserProfile?: (userId: string) => void;
   zIndexClass?: string;
   onAssignInstrument?: (reservation: any) => void;
+  navigationList?: string[];
+  onNavigateItem?: (id: string) => void;
+  onTabChange?: (tab: "details" | "chat" | "history") => void;
+  autoAdvanceEnabled?: boolean;
+  onToggleAutoAdvance?: (enabled: boolean) => void;
+  onViewInCalendar?: (date: string) => void;
+  onOpenInstrument?: (instrument: Instrument) => void;
+  layoutMode?: "modal" | "drawer";
+  onToggleLayoutMode?: () => void;
 }
 
 export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
@@ -130,7 +150,17 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
   onOpenUserProfile,
   zIndexClass = "z-50",
   onAssignInstrument,
+  navigationList,
+  onNavigateItem,
+  onTabChange,
+  autoAdvanceEnabled = false,
+  onToggleAutoAdvance,
+  onViewInCalendar,
+  onOpenInstrument,
+  layoutMode = "modal",
+  onToggleLayoutMode,
 }) => {
+  const isDrawer = layoutMode === "drawer";
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === "ar";
   const ArrowIcon = isRTL ? ArrowLeft : ArrowRight;
@@ -149,6 +179,43 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
   useEffect(() => {
     if (initialTab) setActiveTab(initialTab);
   }, [initialTab]);
+
+  const stepState = React.useMemo(
+    () => resolveStepState(navigationList, reservationId),
+    [navigationList, reservationId],
+  );
+  const canStep = Boolean(
+    onNavigateItem && stepState.total > 1 && stepState.index >= 0,
+  );
+  const autoAdvanceTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (autoAdvanceTimerRef.current !== null) {
+        window.clearTimeout(autoAdvanceTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleStepPrev = React.useCallback(() => {
+    if (stepState.prevItem && onNavigateItem) {
+      onNavigateItem(stepState.prevItem);
+    }
+  }, [stepState.prevItem, onNavigateItem]);
+
+  const handleStepNext = React.useCallback(() => {
+    if (stepState.nextItem && onNavigateItem) {
+      onNavigateItem(stepState.nextItem);
+    }
+  }, [stepState.nextItem, onNavigateItem]);
+
+  const switchTab = React.useCallback(
+    (tab: "details" | "chat" | "history") => {
+      setActiveTab(tab);
+      onTabChange?.(tab);
+    },
+    [onTabChange],
+  );
 
   const [reservation, setReservation] = useState<any | null>(null);
   const [showPolicyExplainer, setShowPolicyExplainer] = useState(false);
@@ -252,6 +319,7 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        e.preventDefault();
         e.stopPropagation();
         if (cancelPrompt) {
           setCancelPrompt(null);
@@ -276,6 +344,23 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
     onClose,
   ]);
 
+  useModalSteppingShortcuts({
+    enabled:
+      canStep &&
+      !cancelPrompt &&
+      !showMoreMenu &&
+      !deleteScreenshotConfirmOpen &&
+      !showInstrumentDetails &&
+      !isRejectOpen &&
+      !showPolicyExplainer &&
+      !isConditionModalOpen,
+    hasPrev: stepState.hasPrev,
+    hasNext: stepState.hasNext,
+    onPrev: handleStepPrev,
+    onNext: handleStepNext,
+    isRTL,
+  });
+
   useEffect(() => {
     if (activeTab === "chat") {
       setTimeout(() => {
@@ -285,7 +370,7 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
   }, [activeTab, adminMessages.length]);
 
   const focusChat = () => {
-    setActiveTab("chat");
+    switchTab("chat");
     setTimeout(() => {
       messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
       chatInputRef.current?.focus();
@@ -471,8 +556,20 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
   };
 
   useEffect(() => {
+    if (autoAdvanceTimerRef.current !== null) {
+      window.clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = null;
+    }
     setDoorPickerExpanded(false);
     setDoorAccessError(null);
+    setIsRejectOpen(false);
+    setRejectReason("");
+    setRejectError(null);
+    setCancelPrompt(null);
+    setShowMoreMenu(false);
+    setActionNotice(null);
+    setErrorMsg(null);
+    setPaidConfirmedThisSession(false);
     loadReservationData();
     if (isAdminViewer) {
       void fetchDoorPasscodes(true);
@@ -990,8 +1087,15 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
         type: "success",
       });
 
+      const nextTargetId =
+        autoAdvanceEnabled && onNavigateItem ? stepState.nextItem : null;
       setIsRejectOpen(false);
       onCancelled();
+      if (nextTargetId && onNavigateItem) {
+        autoAdvanceTimerRef.current = window.setTimeout(() => {
+          onNavigateItem(nextTargetId);
+        }, 220);
+      }
     } catch (err: any) {
       setErrorMsg(err.message || t("reservationDetail.approveNetworkError"));
     } finally {
@@ -1061,7 +1165,14 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
         type: "success",
       });
 
+      const nextTargetId =
+        autoAdvanceEnabled && onNavigateItem ? stepState.nextItem : null;
       onCancelled();
+      if (nextTargetId && onNavigateItem) {
+        autoAdvanceTimerRef.current = window.setTimeout(() => {
+          onNavigateItem(nextTargetId);
+        }, 220);
+      }
     } catch (err: any) {
       setErrorMsg(err.message || t("reservationDetail.rejectNetworkError"));
     } finally {
@@ -1151,9 +1262,20 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
   if (loading) {
     return (
       <div
-        className={`fixed inset-0 ${zIndexClass} bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]`}
+        className={`fixed inset-0 ${zIndexClass} flex ${
+          isDrawer
+            ? "items-stretch justify-center lg:justify-end bg-stone-900/60 backdrop-blur-xs lg:bg-transparent lg:backdrop-blur-none lg:pointer-events-none"
+            : "items-center justify-center bg-stone-900/60 backdrop-blur-xs p-4"
+        } pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]`}
+        dir={isRTL ? "rtl" : "ltr"}
       >
-        <div className="bg-white rounded-2xl p-8 max-w-md w-full text-center space-y-4 shadow-2xl border border-stone-200">
+        <div
+          className={`bg-white p-8 text-center space-y-4 shadow-2xl border border-stone-200 flex flex-col items-center justify-center ${
+            isDrawer
+              ? "w-full lg:w-[min(34rem,46vw)] lg:h-full lg:rounded-none lg:border-y-0 lg:border-e-0 lg:border-s lg:pointer-events-auto"
+              : "rounded-2xl max-w-md w-full"
+          }`}
+        >
           <div className="w-8 h-8 border-2 border-amber-800 border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-xs font-bold text-stone-600">
             {t("reservationDetail.loadingDetails")}
@@ -1166,9 +1288,20 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
   if (!reservation) {
     return (
       <div
-        className={`fixed inset-0 ${zIndexClass} bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]`}
+        className={`fixed inset-0 ${zIndexClass} flex ${
+          isDrawer
+            ? "items-stretch justify-center lg:justify-end bg-stone-900/60 backdrop-blur-xs lg:bg-transparent lg:backdrop-blur-none lg:pointer-events-none"
+            : "items-center justify-center bg-stone-900/60 backdrop-blur-xs p-4"
+        } pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]`}
+        dir={isRTL ? "rtl" : "ltr"}
       >
-        <div className="bg-white rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl border border-stone-200">
+        <div
+          className={`bg-white p-6 space-y-4 shadow-2xl border border-stone-200 ${
+            isDrawer
+              ? "w-full lg:w-[min(34rem,46vw)] lg:h-full lg:rounded-none lg:border-y-0 lg:border-e-0 lg:border-s lg:pointer-events-auto"
+              : "rounded-2xl max-w-md w-full"
+          }`}
+        >
           <div className="flex items-center gap-2 text-red-700">
             <AlertCircle className="w-5 h-5" />
             <h3 className="font-bold text-sm">
@@ -1328,10 +1461,20 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 ${zIndexClass} bg-stone-900/60 backdrop-blur-xs flex items-stretch sm:items-center justify-center p-0 sm:p-4`}
+      className={`fixed inset-0 ${zIndexClass} flex ${
+        isDrawer
+          ? "items-stretch justify-center sm:items-center lg:items-stretch lg:justify-end bg-stone-900/60 backdrop-blur-xs lg:bg-transparent lg:backdrop-blur-none lg:pointer-events-none p-0 sm:p-4 lg:p-0"
+          : "items-stretch sm:items-center justify-center bg-stone-900/60 backdrop-blur-xs p-0 sm:p-4"
+      }`}
       dir={isRTL ? "rtl" : "ltr"}
     >
-      <div className="bg-white sm:rounded-2xl sm:border sm:border-stone-200 shadow-2xl w-full sm:max-w-xl z-10 flex flex-col h-full sm:h-auto sm:max-h-[92vh] overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      <div
+        className={`bg-white shadow-2xl w-full z-10 flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${
+          isDrawer
+            ? "sm:rounded-2xl sm:border sm:border-stone-200 sm:max-w-xl h-full sm:h-auto sm:max-h-[92vh] lg:pointer-events-auto lg:w-[min(34rem,46vw)] lg:max-w-none lg:h-full lg:max-h-screen lg:rounded-none lg:border-y-0 lg:border-e-0 lg:border-s lg:border-stone-300 lg:shadow-[-12px_0_40px_-16px_rgba(0,0,0,0.35)] rtl:lg:shadow-[12px_0_40px_-16px_rgba(0,0,0,0.35)]"
+            : "sm:rounded-2xl sm:border sm:border-stone-200 sm:max-w-xl h-full sm:h-auto sm:max-h-[92vh]"
+        }`}
+      >
         {/* Modal Top Header */}
         <div className="shrink-0 bg-stone-900 text-white px-4 sm:px-5 py-3 sm:py-3.5 flex items-center justify-between border-b border-stone-800">
           <div className="flex items-center gap-3 min-w-0">
@@ -1356,17 +1499,48 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
               <h2 className="text-[13px] sm:text-sm font-bold text-white leading-tight truncate">
                 {t("reservationDetail.title")}
               </h2>
-              <p className="text-[10px] sm:text-[11px] text-stone-400 truncate">
-                {getReservationInstrumentDisplayName(
-                  reservation,
-                  isAdminViewer,
-                ) || "Instrument"}{" "}
-                · #{reservation.id.substring(0, 6)}
-              </p>
+              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                <p className="text-[10px] sm:text-[11px] text-stone-400 truncate">
+                  {getReservationInstrumentDisplayName(
+                    reservation,
+                    isAdminViewer,
+                  ) || "Instrument"}{" "}
+                  · <span className="font-mono">#{reservation.id.substring(0, 6)}</span>
+                </p>
+                <CopyButton
+                  value={reservation.id}
+                  tone="dark"
+                  iconOnly
+                  title={t("common.copyId", { defaultValue: "Copy booking ID" })}
+                />
+                <CopyButton
+                  value={
+                    typeof window !== "undefined"
+                      ? `${window.location.origin}${window.location.pathname}?reservationId=${encodeURIComponent(reservation.id)}&resTab=${activeTab}`
+                      : ""
+                  }
+                  tone="dark"
+                  iconOnly
+                  icon={<Link2 className="w-3 h-3 shrink-0" />}
+                  title={t("common.copyLink", { defaultValue: "Copy link" })}
+                />
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            {canStep && (
+              <ModalNavStepper
+                currentIndex={stepState.index}
+                total={stepState.total}
+                onPrev={handleStepPrev}
+                onNext={handleStepNext}
+                tone="dark"
+                isRTL={isRTL}
+                disabled={isApproving || isRejecting || isCancelling}
+              />
+            )}
+
             <span
               className={`hidden sm:inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase whitespace-nowrap ${getStatusColor(reservation.status)}`}
             >
@@ -1391,6 +1565,39 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                 </button>
               )}
 
+            {onToggleLayoutMode && (
+              <button
+                type="button"
+                id="btn-res-detail-toggle-drawer"
+                onClick={onToggleLayoutMode}
+                title={
+                  isDrawer
+                    ? t("reservationDetail.centerModal", {
+                        defaultValue: "Switch to centered modal",
+                      })
+                    : t("reservationDetail.sideDrawer", {
+                        defaultValue: "Open as side drawer",
+                      })
+                }
+                aria-label={
+                  isDrawer
+                    ? t("reservationDetail.centerModal", {
+                        defaultValue: "Switch to centered modal",
+                      })
+                    : t("reservationDetail.sideDrawer", {
+                        defaultValue: "Open as side drawer",
+                      })
+                }
+                className="hidden lg:flex shrink-0 w-9 h-9 sm:w-10 sm:h-10 items-center justify-center rounded-full bg-stone-800 text-stone-300 hover:text-white hover:bg-stone-700 active:bg-stone-600 transition cursor-pointer touch-manipulation"
+              >
+                {isDrawer ? (
+                  <Maximize2 className="w-4 h-4" />
+                ) : (
+                  <PanelRight className="w-4 h-4 rtl:scale-x-[-1]" />
+                )}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onClose}
@@ -1407,7 +1614,7 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
           <div className="flex items-center bg-stone-800 rounded-lg p-0.5">
             <button
               type="button"
-              onClick={() => setActiveTab("details")}
+              onClick={() => switchTab("details")}
               className={`flex-1 min-w-0 py-1.5 text-[11px] sm:text-xs font-bold rounded-md transition cursor-pointer ${
                 activeTab === "details"
                   ? "bg-white text-stone-900 shadow-sm"
@@ -1418,7 +1625,7 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab("history")}
+              onClick={() => switchTab("history")}
               className={`flex-1 min-w-0 py-1.5 text-[11px] sm:text-xs font-bold rounded-md transition cursor-pointer flex items-center justify-center gap-1 ${
                 activeTab === "history"
                   ? "bg-white text-stone-900 shadow-sm"
@@ -1744,30 +1951,49 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                     <span>{t("reservationDetail.dateTimeSlot")}</span>
                   </div>
 
-                  {/* Top-right slot: Full Day badge takes priority, else Transform button */}
-                  {isFullDay ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px] whitespace-nowrap">
-                      <Sun className="w-3 h-3" />
-                      {t("common.fullDay")}
-                    </span>
-                  ) : (
-                    isAdminViewer &&
-                    !isPast &&
-                    !isCancelled &&
-                    !isCompleted && (
+                  {/* Top-right slot: View in Calendar + Full Day badge / Transform button */}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {onViewInCalendar && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) && (
                       <button
                         type="button"
-                        onClick={() => setFullDayConfirmOpen(true)}
-                        title={t("reservationDetail.transformToFullDay")}
-                        className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-md px-2 py-0.5 transition cursor-pointer whitespace-nowrap"
+                        onClick={() => onViewInCalendar(rawDate)}
+                        title={t("common.viewInCalendar", {
+                          defaultValue: "View in Calendar",
+                        })}
+                        className="inline-flex items-center gap-1 text-[10px] font-bold text-stone-700 bg-white hover:bg-amber-50 hover:text-amber-900 hover:border-amber-300 border border-stone-200 rounded-md px-2 py-0.5 transition cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
                       >
-                        <Sun className="w-3 h-3" />
+                        <CalendarDays className="w-3 h-3 text-amber-800 shrink-0" />
                         <span className="hidden sm:inline">
-                          {t("reservationDetail.transformToFullDay")}
+                          {t("common.viewInCalendar", {
+                            defaultValue: "View in Calendar",
+                          })}
                         </span>
                       </button>
-                    )
-                  )}
+                    )}
+                    {isFullDay ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px] whitespace-nowrap">
+                        <Sun className="w-3 h-3" />
+                        {t("common.fullDay")}
+                      </span>
+                    ) : (
+                      isAdminViewer &&
+                      !isPast &&
+                      !isCancelled &&
+                      !isCompleted && (
+                        <button
+                          type="button"
+                          onClick={() => setFullDayConfirmOpen(true)}
+                          title={t("reservationDetail.transformToFullDay")}
+                          className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-md px-2 py-0.5 transition cursor-pointer whitespace-nowrap"
+                        >
+                          <Sun className="w-3 h-3" />
+                          <span className="hidden sm:inline">
+                            {t("reservationDetail.transformToFullDay")}
+                          </span>
+                        </button>
+                      )
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -1826,64 +2052,100 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
               )}
 
               {/* Instrument row inside the same Date & Time card */}
-              <div className="border-t border-stone-200">
-                <button
-                  type="button"
-                  onClick={() => setShowInstrumentDetails(!showInstrumentDetails)}
-                  className="w-full px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-stone-100/60 transition"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-amber-100/70 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0 overflow-hidden">
-                      {reservation.instrument_photo_url ||
-                      reservation.photoUrl ? (
-                        <img
-                          src={
-                            reservation.instrument_photo_url ||
-                            reservation.photoUrl
-                          }
-                          alt=""
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <Music2 className="w-4 h-4" />
-                      )}
-                    </div>
-                    <div className="min-w-0 text-start">
-                      <div className="text-[10px] uppercase font-bold text-stone-500 leading-tight">
-                        {reservation.is_type_request && !reservation.instrument_id
-                          ? t("reservationDetail.requestedCategory", {
-                              defaultValue: "Requested Category",
-                            })
-                          : t("reservationDetail.instrument")}
-                      </div>
-                      <div className="font-bold text-stone-900 text-[13px] flex items-center gap-1.5 flex-wrap leading-tight">
-                        <span className="truncate">
-                          {reservation.is_type_request &&
-                          !reservation.instrument_id
-                            ? `${reservation.requested_type || reservation.instrument_type} (${t("reservations.awaitingAssignment", { defaultValue: "Awaiting assignment" })})`
-                            : getReservationInstrumentDisplayName(
-                                reservation,
-                                isAdminViewer,
-                              ) || t("reservationDetail.instrument")}
-                        </span>
-                        {isAdminViewer &&
-                          (reservation.instrument_alias ||
-                            reservation.instrumentAlias) && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-violet-50 text-violet-800 border border-violet-200 shrink-0">
-                              {reservation.instrument_alias ||
-                                reservation.instrumentAlias}
-                            </span>
+              {(() => {
+                const matchedInstrument = reservation.instrument_id
+                  ? allInstruments.find((i) => i.id === reservation.instrument_id)
+                  : undefined;
+                const displayInstrumentName =
+                  reservation.is_type_request && !reservation.instrument_id
+                    ? `${reservation.requested_type || reservation.instrument_type} (${t("reservations.awaitingAssignment", { defaultValue: "Awaiting assignment" })})`
+                    : getReservationInstrumentDisplayName(
+                        reservation,
+                        isAdminViewer,
+                      ) || t("reservationDetail.instrument");
+
+                return (
+                  <div className="border-t border-stone-200">
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() =>
+                        setShowInstrumentDetails(!showInstrumentDetails)
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setShowInstrumentDetails(!showInstrumentDetails);
+                        }
+                      }}
+                      className="w-full px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-stone-100/60 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 focus-visible:ring-inset"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-lg bg-amber-100/70 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0 overflow-hidden">
+                          {reservation.instrument_photo_url ||
+                          reservation.photoUrl ? (
+                            <img
+                              src={
+                                reservation.instrument_photo_url ||
+                                reservation.photoUrl
+                              }
+                              alt=""
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <Music2 className="w-4 h-4" />
                           )}
+                        </div>
+                        <div className="min-w-0 text-start">
+                          <div className="text-[10px] uppercase font-bold text-stone-500 leading-tight">
+                            {reservation.is_type_request &&
+                            !reservation.instrument_id
+                              ? t("reservationDetail.requestedCategory", {
+                                  defaultValue: "Requested Category",
+                                })
+                              : t("reservationDetail.instrument")}
+                          </div>
+                          <div className="font-bold text-stone-900 text-[13px] flex items-center gap-1.5 flex-wrap leading-tight">
+                            {matchedInstrument && onOpenInstrument ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onOpenInstrument(matchedInstrument);
+                                }}
+                                title={t("common.openInstrument", {
+                                  defaultValue: "Open instrument schedule",
+                                })}
+                                className="inline-flex items-center gap-1 min-w-0 max-w-full text-amber-900 hover:text-amber-700 underline decoration-amber-400/70 underline-offset-2 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/30"
+                              >
+                                <span className="truncate">
+                                  {displayInstrumentName}
+                                </span>
+                                <ExternalLink className="w-3 h-3 shrink-0 opacity-80" />
+                              </button>
+                            ) : (
+                              <span className="truncate">
+                                {displayInstrumentName}
+                              </span>
+                            )}
+                            {isAdminViewer &&
+                              (reservation.instrument_alias ||
+                                reservation.instrumentAlias) && (
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-violet-50 text-violet-800 border border-violet-200 shrink-0">
+                                  {reservation.instrument_alias ||
+                                    reservation.instrumentAlias}
+                                </span>
+                              )}
+                          </div>
+                        </div>
                       </div>
+                      <ChevronRight
+                        className={`w-4 h-4 text-stone-400 shrink-0 transition-transform ${
+                          showInstrumentDetails ? "rotate-90" : ""
+                        }`}
+                      />
                     </div>
-                  </div>
-                  <ChevronRight
-                    className={`w-4 h-4 text-stone-400 shrink-0 transition-transform ${
-                      showInstrumentDetails ? "rotate-90" : ""
-                    }`}
-                  />
-                </button>
 
                 {showInstrumentDetails && (
                   <div className="px-3 sm:px-3.5 pb-2.5 space-y-1 text-[11px] sm:text-xs border-t border-stone-200/80 pt-2">
@@ -1922,7 +2184,9 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                     )}
                   </div>
                 )}
-              </div>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* 3. Third Card: Door Access (Admin/Super Admin or eligible Member Owner) */}
@@ -1970,6 +2234,14 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                       >
                         {assignedDoorPasscode.code}
                       </span>
+                      <CopyButton
+                        value={assignedDoorPasscode.code}
+                        tone="amber"
+                        label={t("common.copy", { defaultValue: "Copy" })}
+                        title={t("common.copyCode", {
+                          defaultValue: "Copy code",
+                        })}
+                      />
                       {assignedDoorPasscode.label && (
                         <span className="text-xs font-medium text-stone-700 truncate max-w-[180px]">
                           {assignedDoorPasscode.label}
@@ -2010,6 +2282,14 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                           >
                             {assignedDoorPasscode.code}
                           </span>
+                          <CopyButton
+                            value={assignedDoorPasscode.code}
+                            tone="amber"
+                            label={t("common.copy", { defaultValue: "Copy" })}
+                            title={t("common.copyCode", {
+                              defaultValue: "Copy code",
+                            })}
+                          />
                           {assignedDoorPasscode.label && (
                             <span className="text-xs font-medium text-stone-700 truncate max-w-[160px]">
                               {assignedDoorPasscode.label}
@@ -3288,7 +3568,38 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
         )}
 
         {activeTab === "details" && showFooter && (
-          <div className="shrink-0 flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] border-t border-stone-200 bg-white">
+          <div className="shrink-0 border-t border-stone-200 bg-white">
+            {isAdminViewer &&
+              canStep &&
+              onToggleAutoAdvance &&
+              (showApprove || showReject) && (
+                <div className="px-3.5 sm:px-5 pt-2 flex items-center justify-between gap-2 text-[11px]">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer select-none text-stone-600 hover:text-stone-900 font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={autoAdvanceEnabled}
+                      onChange={(e) => onToggleAutoAdvance(e.target.checked)}
+                      className="w-3.5 h-3.5 rounded border-stone-300 text-emerald-700 focus:ring-emerald-600/30 cursor-pointer"
+                    />
+                    <SkipForward className="w-3 h-3 text-stone-500 shrink-0" />
+                    <span>
+                      {t("common.modalNav.autoAdvance", {
+                        defaultValue: "Auto-open next after approve / reject",
+                      })}
+                    </span>
+                  </label>
+                  {stepState.hasNext && (
+                    <button
+                      type="button"
+                      onClick={handleStepNext}
+                      className="text-[11px] font-bold text-amber-800 hover:text-amber-900 cursor-pointer whitespace-nowrap"
+                    >
+                      {t("common.modalNav.skip", { defaultValue: "Skip" })}
+                    </button>
+                  )}
+                </div>
+              )}
+            <div className="flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-5 pt-2.5 pb-[max(12px,env(safe-area-inset-bottom))]">
             {showReject && (
               <button
                 type="button"
@@ -3420,6 +3731,7 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                 </span>
               </button>
             )}
+            </div>
           </div>
         )}
       </div>

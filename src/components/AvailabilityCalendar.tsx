@@ -15,9 +15,14 @@ import {
   SlidersHorizontal,
   Sun,
   AlertTriangle,
+  LayoutGrid,
+  List,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.tsx";
 import { useTranslation } from "react-i18next";
+import { BackToTopButton } from "./shared/BackToTopButton";
+import { ScrollFadeStrip } from "./shared/ScrollFadeStrip";
+import { useSessionState } from "../hooks/useSessionState";
 import { getReservantColorTheme } from "../lib/reservant-colors";
 import { QuickRebookCard } from "./QuickRebookCard.tsx";
 import {
@@ -31,6 +36,7 @@ import {
   getCairoTimeString,
 } from "../lib/date-utils";
 import { getInstrumentDisplayName } from "../lib/instrument-display";
+import { fetchJsonWithRetry } from "../lib/safe-fetch";
 
 export interface Instrument {
   id: string;
@@ -78,6 +84,8 @@ interface AvailabilityCalendarProps {
   onLoadedInstruments?: (instruments: Instrument[]) => void;
   onReservationSuccess?: () => void;
   onOpenReservationDetail?: (reservationId: string) => void;
+  initialDate?: string;
+  onDateChange?: (date: string) => void;
 }
 
 import { TIME_SLOTS } from "../constants/reservationTimes";
@@ -163,6 +171,8 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
   onLoadedInstruments,
   onReservationSuccess,
   onOpenReservationDetail,
+  initialDate,
+  onDateChange,
 }) => {
   const { profile, sessionToken } = useAuth();
   const { t, i18n } = useTranslation();
@@ -174,9 +184,27 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
   const isRoomServant = profile?.role === "room_servant";
   const canViewCalendarDetails = isAdminOrSuperAdmin || isRoomServant;
 
+  const isValidDate = (d?: string | null): d is string =>
+    Boolean(d && /^\d{4}-\d{2}-\d{2}$/.test(d));
+
   const [selectedDate, setSelectedDate] = useState<string>(() => {
-    return getTodayDateString();
+    return isValidDate(initialDate) ? initialDate : getTodayDateString();
   });
+  const lastReportedDateRef = useRef<string>(selectedDate);
+
+  useEffect(() => {
+    if (isValidDate(initialDate) && initialDate !== selectedDate) {
+      lastReportedDateRef.current = initialDate;
+      setSelectedDate(initialDate);
+    }
+  }, [initialDate]);
+
+  useEffect(() => {
+    if (selectedDate !== lastReportedDateRef.current) {
+      lastReportedDateRef.current = selectedDate;
+      onDateChange?.(selectedDate);
+    }
+  }, [selectedDate, onDateChange]);
   const [instruments, setInstruments] = useState<Instrument[]>([]);
   const [reservations, setReservations] = useState<ReservedSlot[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -190,9 +218,77 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
   const [modeNotice, setModeNotice] = useState<string | null>(null);
   const [updatingModeId, setUpdatingModeId] = useState<string | null>(null);
   const [showHelperText, setShowHelperText] = useState(false);
+  const [calendarViewMode, setCalendarViewMode] = useSessionState<
+    "grid" | "agenda"
+  >("calendar.viewMode", "grid");
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const dateStripRef = useRef<HTMLDivElement>(null);
   const filterPanelRef = useRef<HTMLDivElement>(null);
+  const autoScrolledNowKeyRef = useRef<string | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number; active: boolean }>({
+    x: 0,
+    y: 0,
+    active: false,
+  });
+  const [hoveredRowSlot, setHoveredRowSlot] = useState<string | null>(null);
+  const [hoveredColInstId, setHoveredColInstId] = useState<string | null>(null);
+  const [hoverPreview, setHoverPreview] = useState<{
+    x: number;
+    y: number;
+    inst: Instrument;
+    slotHhmm: string;
+    reservation?: ReservedSlot;
+    isOutOfService?: boolean;
+    isRestricted?: boolean;
+  } | null>(null);
+  const finePointerRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const sync = () => {
+      finePointerRef.current = mq.matches;
+      if (!mq.matches) {
+        setHoverPreview(null);
+        setHoveredRowSlot(null);
+        setHoveredColInstId(null);
+      }
+    };
+    sync();
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
+  }, []);
+
+  const clearHoverState = () => {
+    setHoveredRowSlot(null);
+    setHoveredColInstId(null);
+    setHoverPreview(null);
+  };
+
+  const handleCellEnter = (
+    e: React.MouseEvent<HTMLElement>,
+    inst: Instrument,
+    slotHhmm: string,
+    opts?: {
+      reservation?: ReservedSlot;
+      isOutOfService?: boolean;
+      isRestricted?: boolean;
+    },
+  ) => {
+    if (!finePointerRef.current) return;
+    setHoveredRowSlot(slotHhmm);
+    setHoveredColInstId(inst.id);
+    const rect = e.currentTarget.getBoundingClientRect();
+    setHoverPreview({
+      x: rect.left + rect.width / 2,
+      y: rect.top,
+      inst,
+      slotHhmm,
+      reservation: opts?.reservation,
+      isOutOfService: opts?.isOutOfService,
+      isRestricted: opts?.isRestricted,
+    });
+  };
 
   useEffect(() => {
     const timer = window.setInterval(() => setCurrentTime(new Date()), 60_000);
@@ -273,6 +369,8 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
         setIsFilterPanelOpen(false);
       }
     };
@@ -415,39 +513,53 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
     return chips;
   }, [isAr]);
 
+  const availabilityAbortRef = useRef<AbortController | null>(null);
+
   // Fetch availability for selected date
   const fetchAvailability = async (date: string) => {
+    const safeDate = isValidDate(date) ? date : getTodayDateString();
+    availabilityAbortRef.current?.abort();
+    const controller = new AbortController();
+    availabilityAbortRef.current = controller;
+
     setLoading(true);
     setError(null);
     try {
       const token =
         sessionToken || localStorage.getItem("church_session_token_v1");
-      const res = await fetch(
-        `/api/instruments/availability/date?date=${encodeURIComponent(date)}`,
+      const { ok, status, data, isNonJson } = await fetchJsonWithRetry<{
+        success?: boolean;
+        instruments?: Instrument[];
+        reservations?: ReservedSlot[];
+        error?: string;
+      }>(
+        `/api/instruments/availability/date?date=${encodeURIComponent(safeDate)}`,
         {
           headers: {
             Accept: "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
+          signal: controller.signal,
+          retries: 2,
+          retryDelayMs: 700,
         },
       );
-      if (!res.ok) {
-        let errorMsg = "Failed to fetch instrument availability";
-        try {
-          const errData = await res.json();
-          if (errData?.error) errorMsg = errData.error;
-        } catch {
-          // Response body was not JSON
+      if (controller.signal.aborted) return;
+
+      if (!ok || !data) {
+        if (isNonJson) {
+          throw new Error(
+            "Server returned an unexpected format while loading schedule. Please refresh in a moment.",
+          );
         }
+        const errorMsg =
+          data?.error ||
+          (status
+            ? `Failed to fetch instrument availability (HTTP ${status})`
+            : "Failed to fetch instrument availability");
         throw new Error(errorMsg);
       }
-      const contentType = res.headers.get("content-type") || "";
-      if (!contentType.includes("application/json")) {
-        throw new Error(
-          "Server returned an unexpected format while loading schedule. Please refresh in a moment.",
-        );
-      }
-      const data = await res.json();
+
       const insts = data.instruments || [];
       setInstruments(insts);
       setReservations(data.reservations || []);
@@ -455,15 +567,21 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
         onLoadedInstruments(insts);
       }
     } catch (err: any) {
+      if (err?.name === "AbortError" || controller.signal.aborted) return;
       console.error("Error fetching calendar data:", err);
       setError(err.message || "Unable to load schedule.");
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
     fetchAvailability(selectedDate);
+    return () => {
+      availabilityAbortRef.current?.abort();
+    };
   }, [selectedDate, refreshTrigger, sessionToken, profile?.role]);
 
   // Group instruments by type
@@ -610,6 +728,35 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
     setSelectedDate(getTodayDateString());
   };
 
+  const scrollToNowRow = () => {
+    const el = document.getElementById("calendar-now-anchor");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+
+  const jumpToNow = () => {
+    const today = getTodayDateString();
+    if (selectedDate !== today) {
+      autoScrolledNowKeyRef.current = null;
+      setSelectedDate(today);
+      window.setTimeout(scrollToNowRow, 220);
+      return;
+    }
+    scrollToNowRow();
+  };
+
+  useEffect(() => {
+    if (loading || !currentSlotHhmm || selectedDate !== currentDateCairo) return;
+    const key = `${selectedDate}:${calendarViewMode}`;
+    if (autoScrolledNowKeyRef.current === key) return;
+    autoScrolledNowKeyRef.current = key;
+    const timer = window.setTimeout(() => {
+      scrollToNowRow();
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [loading, selectedDate, currentDateCairo, currentSlotHhmm, calendarViewMode]);
+
   return (
     <div
       id="availability-calendar-container"
@@ -658,7 +805,10 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
       />
 
       {/* 1. Header Controls & Date Navigator */}
-      <div className="relative z-20 bg-white rounded-3xl border border-stone-200 px-3.5 py-2.5 sm:px-5 sm:py-3.5 shadow-xs space-y-2 sm:space-y-2.5">
+      <div
+        id="calendar-top-anchor"
+        className="scroll-mt-20 relative z-20 bg-white rounded-3xl border border-stone-200 px-3.5 py-2.5 sm:px-5 sm:py-3.5 shadow-xs space-y-2 sm:space-y-2.5"
+      >
         {/* Title row */}
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex items-baseline gap-2 flex-wrap">
@@ -667,8 +817,62 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
             </h1>
           </div>
 
-          {/* Right-side corner actions: Refresh + Help */}
+          {/* Right-side corner actions: View toggle + Jump to Now + Refresh + Help */}
           <div className="shrink-0 flex items-center gap-1">
+            {currentSlotHhmm && (
+              <button
+                id="btn-jump-now"
+                type="button"
+                onClick={jumpToNow}
+                className="inline-flex items-center gap-1 h-[30px] px-2 rounded-xl bg-stone-900 hover:bg-stone-800 active:scale-95 text-white transition text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
+                title={t("calendar.jumpToNow", { defaultValue: "Jump to current time" })}
+              >
+                <Clock className="w-3 h-3 shrink-0" />
+                <span>{t("calendar.jumpToNow", { defaultValue: "Now" })}</span>
+              </button>
+            )}
+
+            <div
+              role="group"
+              aria-label={t("calendar.title")}
+              className="inline-flex items-center p-0.5 rounded-xl bg-stone-100 border border-stone-200 shrink-0"
+            >
+              <button
+                id="btn-calendar-view-grid"
+                type="button"
+                onClick={() => setCalendarViewMode("grid")}
+                aria-pressed={calendarViewMode === "grid"}
+                title={t("calendar.gridView", { defaultValue: "Grid" })}
+                className={`h-[26px] px-2 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer touch-manipulation ${
+                  calendarViewMode === "grid"
+                    ? "bg-white text-stone-900 shadow-2xs"
+                    : "text-stone-500 hover:text-stone-800"
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">
+                  {t("calendar.gridView", { defaultValue: "Grid" })}
+                </span>
+              </button>
+              <button
+                id="btn-calendar-view-agenda"
+                type="button"
+                onClick={() => setCalendarViewMode("agenda")}
+                aria-pressed={calendarViewMode === "agenda"}
+                title={t("calendar.agendaView", { defaultValue: "Agenda" })}
+                className={`h-[26px] px-2 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer touch-manipulation ${
+                  calendarViewMode === "agenda"
+                    ? "bg-white text-stone-900 shadow-2xs"
+                    : "text-stone-500 hover:text-stone-800"
+                }`}
+              >
+                <List className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">
+                  {t("calendar.agendaView", { defaultValue: "Agenda" })}
+                </span>
+              </button>
+            </div>
+
             <button
               id="btn-refresh-calendar"
               type="button"
@@ -842,8 +1046,31 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
           </div>
         )}
 
-        {/* Date navigation row */}
-        <div className="flex items-center gap-2">
+        {/* Date navigation row — supports swipe left/right between days */}
+        <div
+          className="flex items-center gap-2 touch-pan-y select-none"
+          onTouchStart={(e) => {
+            const touch = e.touches[0];
+            if (!touch) return;
+            swipeStartRef.current = {
+              x: touch.clientX,
+              y: touch.clientY,
+              active: true,
+            };
+          }}
+          onTouchEnd={(e) => {
+            if (!swipeStartRef.current.active) return;
+            swipeStartRef.current.active = false;
+            const touch = e.changedTouches[0];
+            if (!touch) return;
+            const dx = touch.clientX - swipeStartRef.current.x;
+            const dy = touch.clientY - swipeStartRef.current.y;
+            if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+              const goNext = isAr ? dx > 0 : dx < 0;
+              navigateDate(goNext ? "next" : "prev");
+            }
+          }}
+        >
           <button
             id="btn-date-prev"
             onClick={() => navigateDate("prev")}
@@ -873,11 +1100,11 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
           </button>
         </div>
 
-        {/* Date chip strip — centered on the selected date */}
-        <div
+        {/* Date chip strip — centered on the selected date with subtle scroll-edge fades */}
+        <ScrollFadeStrip
           id="date-chip-strip"
-          ref={dateStripRef}
-          className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pt-0.5 scroll-smooth -mx-1 px-1"
+          innerRef={dateStripRef}
+          className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none pt-0.5 scroll-smooth -mx-1 px-1"
         >
           {dateChips.map((chip) => {
             const isSelected = chip.dateStr === selectedDate;
@@ -903,13 +1130,13 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
               </button>
             );
           })}
-        </div>
+        </ScrollFadeStrip>
       </div>
 
       {/* 3. Resource Timeline Grid */}
       <div
         id="resource-timeline-wrapper"
-        className="relative z-10 bg-white rounded-3xl border border-stone-200 shadow-xs overflow-hidden"
+        className="relative z-10 bg-white rounded-3xl border border-stone-200 shadow-xs"
       >
         {loading && instruments.length === 0 ? (
           <div className="p-16 flex flex-col items-center justify-center gap-3">
@@ -937,22 +1164,245 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
             </p>
             <p className="mt-1">{t("calendar.noInstrumentsMatchFilter")}</p>
           </div>
+        ) : calendarViewMode === "agenda" ? (
+          <div className="divide-y divide-stone-200/80">
+            {calendarSlots.map((slotHhmm) => {
+              const isHourStart = slotHhmm.endsWith(":00");
+              const isCurrentSlot =
+                selectedDate === currentDateCairo &&
+                slotHhmm === currentSlotHhmm;
+              const flatInstruments = Object.values(groupedInstruments).flat();
+              const slotBookedCount = flatInstruments.filter(
+                (inst) =>
+                  !(inst.isOutOfService || (inst as any).is_out_of_service) &&
+                  isSlotBooked(inst.id, slotHhmm),
+              ).length;
+              const slotOpenCount = flatInstruments.filter((inst) => {
+                const oos =
+                  inst.isOutOfService || (inst as any).is_out_of_service;
+                if (oos || isSlotBooked(inst.id, slotHhmm)) return false;
+                const vis =
+                  inst.visibilityLevel ||
+                  (inst as any).visibility_level ||
+                  "public";
+                return !(
+                  isRoomServant &&
+                  (vis === "room_stock" ||
+                    vis === "service" ||
+                    vis === "musician")
+                );
+              }).length;
+
+              return (
+                <section
+                  key={slotHhmm}
+                  id={isCurrentSlot ? "calendar-now-anchor" : undefined}
+                  className={`scroll-mt-24 px-3 py-2.5 sm:px-4 space-y-2 border-s-[3px] ${
+                    isCurrentSlot
+                      ? "border-s-amber-600 bg-amber-50/45"
+                      : isHourStart
+                        ? "border-s-stone-300 bg-stone-900/[0.02]"
+                        : "border-s-transparent bg-transparent"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`text-xs font-mono tabular-nums ${
+                          isCurrentSlot
+                            ? "font-extrabold text-stone-900"
+                            : isHourStart
+                              ? "font-bold text-stone-900"
+                              : "font-semibold text-stone-700"
+                        }`}
+                      >
+                        {formatHhmmTo12Hour(slotHhmm, isAr ? "ar" : "en")}
+                      </span>
+                      {isCurrentSlot && (
+                        <span className="calendar-now-badge rounded-md px-1.5 py-0.5 text-[9px] font-bold leading-none whitespace-nowrap shadow-2xs">
+                          {t("common.now")}{" "}
+                          {formatHhmmTo12Hour(
+                            currentTimeHhmm,
+                            isAr ? "ar" : "en",
+                          )}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 text-[10px] font-bold tabular-nums shrink-0">
+                      {slotBookedCount > 0 ? (
+                        <span className="px-2 py-0.5 rounded-full bg-stone-900/10 text-stone-700">
+                          {t("calendar.bookedCount", {
+                            count: slotBookedCount,
+                            defaultValue: `${slotBookedCount} booked`,
+                          })}
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80">
+                          {t("calendar.allOpen", { defaultValue: "All open" })}
+                        </span>
+                      )}
+                      {slotBookedCount > 0 && slotOpenCount > 0 && (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80">
+                          {t("calendar.openCount", {
+                            count: slotOpenCount,
+                            defaultValue: `${slotOpenCount} open`,
+                          })}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                    {flatInstruments.map((inst) => {
+                      const isOutOfService =
+                        inst.isOutOfService ||
+                        (inst as any).is_out_of_service;
+                      const displayName = getInstrumentDisplayName(
+                        inst,
+                        isAdminOrSuperAdmin,
+                      );
+
+                      if (isOutOfService) {
+                        return (
+                          <div
+                            key={`${inst.id}-${slotHhmm}`}
+                            className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-stone-200 bg-stone-100/70 text-stone-500 text-xs"
+                          >
+                            <span className="font-semibold truncate">
+                              {displayName}
+                            </span>
+                            <span className="text-[10px] font-bold shrink-0">
+                              {t("calendar.outOfServiceShort", {
+                                defaultValue: "Unavailable",
+                              })}
+                            </span>
+                          </div>
+                        );
+                      }
+
+                      if (isSlotBooked(inst.id, slotHhmm)) {
+                        const slotRes = getSlotReservation(inst.id, slotHhmm);
+                        if (canViewCalendarDetails) {
+                          const reservantKey =
+                            slotRes?.userId ||
+                            slotRes?.userName ||
+                            slotRes?.id ||
+                            "admin-booking";
+                          const colorTheme =
+                            getReservantColorTheme(reservantKey);
+                          return (
+                            <button
+                              key={`${inst.id}-${slotHhmm}`}
+                              type="button"
+                              onClick={() => {
+                                if (slotRes?.id) {
+                                  onOpenReservationDetail?.(slotRes.id);
+                                }
+                              }}
+                              disabled={!(slotRes?.id && onOpenReservationDetail)}
+                              style={{
+                                backgroundColor: colorTheme.bgHex,
+                                borderColor: colorTheme.borderHex,
+                              }}
+                              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-start text-xs shadow-2xs transition cursor-pointer disabled:cursor-default active:scale-[0.99] touch-manipulation min-w-0"
+                            >
+                              <div className="min-w-0">
+                                <div
+                                  className="font-bold truncate leading-tight"
+                                  style={{ color: colorTheme.nameHex }}
+                                >
+                                  {displayName}
+                                </div>
+                                <div
+                                  className="text-[10px] truncate opacity-90"
+                                  style={{ color: colorTheme.serviceHex }}
+                                >
+                                  {slotRes?.userName || "Reservant"} ·{" "}
+                                  {slotRes?.serviceName || "Reserved Service"}
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        }
+
+                        return (
+                          <div
+                            key={`${inst.id}-${slotHhmm}`}
+                            className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-stone-900 text-white border border-stone-800 text-xs"
+                          >
+                            <span className="font-semibold truncate">
+                              {displayName}
+                            </span>
+                            <span className="text-[10px] font-bold text-stone-300 shrink-0">
+                              {t("common.booked")}
+                            </span>
+                          </div>
+                        );
+                      }
+
+                      const vis =
+                        inst.visibilityLevel ||
+                        (inst as any).visibility_level ||
+                        "public";
+                      const restricted =
+                        isRoomServant &&
+                        (vis === "room_stock" ||
+                          vis === "service" ||
+                          vis === "musician");
+                      if (restricted) return null;
+
+                      return (
+                        <button
+                          key={`${inst.id}-${slotHhmm}`}
+                          type="button"
+                          onClick={() =>
+                            onSelectSlot(inst, selectedDate, slotHhmm, 1)
+                          }
+                          className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-stone-200 bg-white hover:border-amber-400 hover:bg-amber-50/70 active:scale-[0.99] text-start text-xs transition cursor-pointer touch-manipulation min-w-0"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-bold text-stone-900 truncate leading-tight">
+                              {displayName}
+                            </div>
+                            <div className="text-[10px] text-stone-500 truncate">
+                              {inst.type}
+                            </div>
+                          </div>
+                          <span className="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-amber-100 text-amber-900 text-[10px] font-bold shrink-0">
+                            <Plus className="w-3 h-3 shrink-0" />
+                            <span>{t("calendar.reserveSlot")}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
         ) : (
-          <div className="overflow-x-auto overscroll-x-contain scrollbar-thin rounded-3xl">
+          <div
+            className="overflow-auto overscroll-contain scrollbar-thin rounded-3xl max-h-[calc(100dvh-10.5rem)] lg:max-h-[calc(100dvh-6.75rem)]"
+            onScroll={() => {
+              if (hoverPreview) setHoverPreview(null);
+            }}
+            onMouseLeave={clearHoverState}
+          >
             <table
               className={`w-full border-collapse min-w-[760px] ${isAr ? "text-right" : "text-left"}`}
             >
-              {/* TOP SPANNING HEADER: Instrument Group / Type */}
-              <thead>
-                <tr className="bg-stone-900/[0.09] border-b border-stone-300/70">
-                  {/* Sticky Time column */}
+              {/* STICKY TOP HEADERS: Instrument Group + Individual Instrument Details */}
+              <thead className="sticky top-0 z-30 shadow-xs">
+                <tr className="calendar-sticky-group-row border-b border-stone-300/70">
+                  {/* Sticky Corner Time column */}
                   <th
                     scope="col"
                     className={`sticky ${
                       isAr
                         ? "right-0 border-l rounded-tr-3xl"
                         : "left-0 border-r rounded-tl-3xl"
-                    } z-20 bg-stone-200/80 backdrop-blur-md w-px px-2 py-3 text-[11px] font-bold text-stone-800 border-stone-300/80 tracking-wide text-center whitespace-nowrap`}
+                    } z-40 calendar-sticky-corner w-px px-2 py-3 text-[11px] font-bold text-stone-800 border-stone-300/80 tracking-wide text-center whitespace-nowrap`}
                   >
                     {t("common.time")}
                   </th>
@@ -980,12 +1430,12 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                 </tr>
 
                 {/* INDIVIDUAL COLUMN HEADERS: Instrument Details */}
-                <tr className="bg-stone-100/70 border-b border-stone-300/80">
+                <tr className="calendar-sticky-inst-row border-b border-stone-300/80">
                   <th
                     scope="col"
                     className={`sticky ${
                       isAr ? "right-0 border-l" : "left-0 border-r"
-                    } z-20 bg-stone-200/70 backdrop-blur-md w-px px-2 py-3 text-[10px] font-semibold text-stone-700 border-stone-300/80 text-center whitespace-nowrap`}
+                    } z-40 calendar-sticky-corner w-px px-2 py-3 text-[10px] font-semibold text-stone-700 border-stone-300/80 text-center whitespace-nowrap`}
                   >
                     {t("calendar.slot30m")}
                   </th>
@@ -995,10 +1445,19 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                           key={inst.id}
                           id={`instrument-col-header-${inst.id}`}
                           onClick={() => onSelectInstrument(inst)}
+                          onMouseEnter={() => {
+                            if (finePointerRef.current) {
+                              setHoveredColInstId(inst.id);
+                            }
+                          }}
                           className={`p-3 w-48 min-w-[180px] max-w-[220px] ${
                             isAr
                               ? "border-l last:border-l-0"
                               : "border-r last:border-r-0"
+                          } ${
+                            hoveredColInstId === inst.id
+                              ? "calendar-crosshair-header"
+                              : ""
                           } border-stone-200 align-top hover:bg-amber-50/75 active:bg-amber-100/80 transition-colors cursor-pointer group select-none touch-manipulation`}
                           title={
                             t("calendar.tapToViewProfile") ||
@@ -1137,30 +1596,42 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                   const isCurrentSlot =
                     selectedDate === currentDateCairo &&
                     slotHhmm === currentSlotHhmm;
+                  const isRowHovered = hoveredRowSlot === slotHhmm;
                   return (
                     <tr
                       key={slotHhmm}
+                      id={isCurrentSlot ? "calendar-now-anchor" : undefined}
                       style={
                         {
                           "--calendar-now-offset": `${currentTimeOffset * 100}%`,
                         } as React.CSSProperties
                       }
-                      className={`hover:bg-amber-50/30 transition-colors ${
+                      className={`scroll-mt-28 transition-colors ${
                         isHourStart
                           ? "bg-stone-900/[0.025] border-t border-stone-200/80"
                           : "bg-transparent border-t border-stone-100"
-                      } ${isCurrentSlot ? "calendar-now-row" : ""} first:border-t-0`}
+                      } ${isCurrentSlot ? "calendar-now-row" : ""} ${
+                        isRowHovered ? "calendar-crosshair-row" : ""
+                      } first:border-t-0`}
                     >
                       {/* Sticky Time Label Column */}
                       <td
+                        onMouseEnter={() => {
+                          if (finePointerRef.current) {
+                            setHoveredRowSlot(slotHhmm);
+                            setHoverPreview(null);
+                          }
+                        }}
                         className={`sticky ${
                           isAr
                             ? `right-0 border-l ${isLastRow ? "rounded-br-3xl" : ""}`
                             : `left-0 border-r ${isLastRow ? "rounded-bl-3xl" : ""}`
-                        } z-10 w-px px-2 py-2 text-center text-[11px] font-mono tabular-nums whitespace-nowrap border-stone-300/80 select-none backdrop-blur-md ${
-                          isHourStart
-                            ? "font-bold text-stone-900 bg-stone-200/75"
-                            : "text-stone-700 bg-stone-100/65 font-medium"
+                        } z-10 w-px px-2 py-2 text-center text-[11px] font-mono tabular-nums whitespace-nowrap border-stone-300/80 select-none backdrop-blur-md transition-colors ${
+                          isRowHovered
+                            ? "calendar-crosshair-time font-bold"
+                            : isHourStart
+                              ? "font-bold text-stone-900 bg-stone-200/75"
+                              : "text-stone-700 bg-stone-100/65 font-medium"
                         }`}
                       >
                         {isCurrentSlot && (
@@ -1203,16 +1674,26 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                             inst.isOutOfService ||
                             (inst as any).is_out_of_service;
 
+                          const isColHovered = hoveredColInstId === inst.id;
+                          const crosshairColClass = isColHovered
+                            ? "calendar-crosshair-col"
+                            : "";
+
                           if (isOutOfService) {
                             return (
                               <td
                                 key={`${inst.id}-${slotHhmm}`}
                                 id={`slot-disabled-${inst.id}-${slotHhmm}`}
+                                onMouseEnter={(e) =>
+                                  handleCellEnter(e, inst, slotHhmm, {
+                                    isOutOfService: true,
+                                  })
+                                }
                                 className={`p-1.5 ${
                                   isAr
                                     ? "border-l last:border-l-0"
                                     : "border-r last:border-r-0"
-                                } border-stone-200 text-center select-none bg-transparent`}
+                                } ${crosshairColClass} border-stone-200 text-center select-none bg-transparent transition-colors`}
                               >
                                 <div
                                   className="w-full min-h-[36px] py-1.5 px-2 rounded-xl flex items-center justify-center text-[10px] font-semibold bg-stone-900/[0.05] text-stone-500 border border-stone-900/10 cursor-not-allowed select-none"
@@ -1265,11 +1746,16 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                                 <td
                                   key={`${inst.id}-${slotHhmm}`}
                                   id={`slot-booked-${inst.id}-${slotHhmm}`}
+                                  onMouseEnter={(e) =>
+                                    handleCellEnter(e, inst, slotHhmm, {
+                                      reservation: slotRes,
+                                    })
+                                  }
                                   className={`p-1.5 ${
                                     isAr
                                       ? "border-l last:border-l-0"
                                       : "border-r last:border-r-0"
-                                  } border-stone-200 text-center select-none`}
+                                  } ${crosshairColClass} border-stone-200 text-center select-none transition-colors`}
                                 >
                                   <div
                                     role={
@@ -1338,11 +1824,16 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                               <td
                                 key={`${inst.id}-${slotHhmm}`}
                                 id={`slot-booked-${inst.id}-${slotHhmm}`}
+                                onMouseEnter={(e) =>
+                                  handleCellEnter(e, inst, slotHhmm, {
+                                    reservation: slotRes,
+                                  })
+                                }
                                 className={`p-1.5 ${
                                   isAr
                                     ? "border-l last:border-l-0"
                                     : "border-r last:border-r-0"
-                                } border-stone-200 text-center select-none`}
+                                } ${crosshairColClass} border-stone-200 text-center select-none transition-colors`}
                               >
                                 <div
                                   className="w-full min-h-[36px] py-1.5 px-2 rounded-xl flex flex-col items-center justify-center text-[10px] font-bold shadow-2xs bg-stone-900 text-white border border-stone-800 select-none"
@@ -1380,11 +1871,16 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                               <td
                                 key={`${inst.id}-${slotHhmm}`}
                                 id={`slot-free-${inst.id}-${slotHhmm}`}
+                                onMouseEnter={(e) =>
+                                  handleCellEnter(e, inst, slotHhmm, {
+                                    isRestricted: true,
+                                  })
+                                }
                                 className={`p-1.5 ${
                                   isAr
                                     ? "border-l last:border-l-0"
                                     : "border-r last:border-r-0"
-                                } border-stone-200 select-none`}
+                                } ${crosshairColClass} border-stone-200 select-none transition-colors`}
                               >
                                 <div className="w-full min-h-[36px] rounded-xl bg-stone-900/[0.025]" />
                               </td>
@@ -1396,6 +1892,9 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                             <td
                               key={`${inst.id}-${slotHhmm}`}
                               id={`slot-free-${inst.id}-${slotHhmm}`}
+                              onMouseEnter={(e) =>
+                                handleCellEnter(e, inst, slotHhmm)
+                              }
                               onClick={() =>
                                 onSelectSlot(inst, selectedDate, slotHhmm, 1)
                               }
@@ -1403,7 +1902,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                                 isAr
                                   ? "border-l last:border-l-0"
                                   : "border-r last:border-r-0"
-                              } border-stone-200 cursor-pointer group/cell touch-manipulation`}
+                              } ${crosshairColClass} border-stone-200 cursor-pointer group/cell touch-manipulation transition-colors`}
                               title={`Tap to reserve ${inst.name} at ${formatHhmmTo12Hour(slotHhmm, isAr ? "ar" : "en")}`}
                             >
                               <div className="w-full min-h-[36px] rounded-xl bg-transparent border border-transparent group-hover/cell:border-amber-400/70 group-hover/cell:bg-amber-50/80 text-transparent group-hover/cell:text-amber-900 flex items-center justify-center text-xs font-semibold transition-all">
@@ -1426,6 +1925,112 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
           </div>
         )}
       </div>
+      {/* Lightweight desktop hover preview tooltip */}
+      {hoverPreview && typeof window !== "undefined" && (() => {
+        const { x, y, inst, slotHhmm, reservation, isOutOfService, isRestricted } =
+          hoverPreview;
+        const previewWidth = 248;
+        const margin = 12;
+        const clampedLeft = Math.max(
+          margin,
+          Math.min(x - previewWidth / 2, window.innerWidth - previewWidth - margin),
+        );
+        const showBelow = y < 140;
+        const endMins = hhmmToMinutes(slotHhmm) + 30;
+        const slotEndHhmm = `${String(Math.floor(endMins / 60)).padStart(2, "0")}:${String(endMins % 60).padStart(2, "0")}`;
+        const timeSpanLabel = reservation?.startHhmm && reservation?.endHhmm
+          ? `${formatHhmmTo12Hour(reservation.startHhmm, isAr ? "ar" : "en")} – ${formatHhmmTo12Hour(reservation.endHhmm, isAr ? "ar" : "en")}`
+          : `${formatHhmmTo12Hour(slotHhmm, isAr ? "ar" : "en")} – ${formatHhmmTo12Hour(slotEndHhmm, isAr ? "ar" : "en")}`;
+        const displayName = getInstrumentDisplayName(inst, isAdminOrSuperAdmin);
+        const statusText = isOutOfService
+          ? t("common.outOfService")
+          : reservation
+            ? canViewCalendarDetails
+              ? t(`common.${reservation.status}`, reservation.status)
+              : t("common.booked")
+            : isRestricted
+              ? t("common.unavailable", { defaultValue: "Restricted" })
+              : t("common.available");
+        const statusClass = isOutOfService
+          ? "bg-rose-100 text-rose-800 border-rose-200"
+          : reservation
+            ? reservation.status === "pending"
+              ? "bg-amber-100 text-amber-900 border-amber-200"
+              : reservation.status === "approved" || reservation.status === "ongoing"
+                ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                : "bg-stone-900 text-white border-stone-800"
+            : isRestricted
+              ? "bg-stone-100 text-stone-600 border-stone-200"
+              : "bg-emerald-50 text-emerald-800 border-emerald-200";
+
+        return (
+          <div
+            role="tooltip"
+            dir={isAr ? "rtl" : "ltr"}
+            style={{
+              left: `${clampedLeft}px`,
+              top: showBelow ? `${y + 58}px` : `${y - 8}px`,
+              transform: showBelow ? "none" : "translateY(-100%)",
+              width: `${previewWidth}px`,
+            }}
+            className="hidden lg:block calendar-hover-preview pointer-events-none fixed z-[90] rounded-2xl border p-2.5 shadow-xl text-xs space-y-1.5"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="font-bold text-stone-900 truncate leading-tight">
+                  {displayName}
+                </div>
+                <div className="text-[10px] text-stone-500 truncate">
+                  {inst.type}
+                  {isAdminOrSuperAdmin && inst.alias ? ` · ${inst.alias}` : ""}
+                </div>
+              </div>
+              <span
+                className={`shrink-0 px-1.5 py-0.5 rounded-md border text-[9px] font-bold uppercase tracking-wide whitespace-nowrap ${statusClass}`}
+              >
+                {statusText}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 text-[11px] font-mono tabular-nums text-stone-700">
+              <Clock className="w-3 h-3 text-amber-700 shrink-0" />
+              <span className="truncate">{timeSpanLabel}</span>
+            </div>
+
+            {reservation && canViewCalendarDetails && (
+              <div className="border-t border-stone-200/80 pt-1.5 space-y-0.5">
+                <div className="text-[11px] font-semibold text-stone-900 truncate">
+                  {reservation.serviceName || t("common.service")}
+                </div>
+                <div className="text-[10px] text-stone-600 truncate">
+                  {reservation.userName || t("common.member")}
+                </div>
+              </div>
+            )}
+
+            {!isOutOfService && !isRestricted && (
+              <div className="text-[10px] font-medium text-amber-800/90 pt-0.5">
+                {reservation
+                  ? canViewCalendarDetails && onOpenReservationDetail
+                    ? t("calendar.hoverOpenDetails", {
+                        defaultValue: "Click to view booking details",
+                      })
+                    : null
+                  : t("calendar.hoverQuickReserve", {
+                      defaultValue:
+                        inst.bookingMode === "instant"
+                          ? "Instant booking · Click to reserve"
+                          : "Manual review · Click to reserve",
+                    })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+      <BackToTopButton
+        targetId="calendar-top-anchor"
+        positionClass="bottom-[calc(var(--mobile-bottom-nav-height,0px)+4.5rem)] lg:bottom-6 end-4"
+      />
     </div>
   );
 };

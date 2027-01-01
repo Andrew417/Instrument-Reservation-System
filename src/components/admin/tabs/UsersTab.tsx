@@ -13,6 +13,9 @@ import {
   Church,
   ArrowDownAZ,
   ListFilter,
+  UserX,
+  UserCheck,
+  ShieldOff,
 } from "lucide-react";
 import { getStatusColor } from "../../../lib/status-colors";
 import { LoadingSpinner } from "../../shared/LoadingSpinner";
@@ -25,6 +28,17 @@ import {
   type FilterOptions,
   type ReservationFilterState,
 } from "../../ReservationFiltersPopover";
+import { useSessionState } from "../../../hooks/useSessionState";
+import { useLongPressMultiSelect } from "../../../hooks/useLongPressMultiSelect";
+import {
+  UniversalBulkBar,
+  type UniversalBulkAction,
+} from "../../shared/UniversalBulkBar";
+import {
+  BulkActionModal,
+  type BulkActionModalOption,
+} from "../../shared/BulkActionModal";
+import { adminFetch } from "../../../lib/auth-helpers";
 
 type UserSortKey =
   | "name_az"
@@ -40,7 +54,11 @@ export interface UsersTabProps {
   loadingUsers: boolean;
   userSearch: string;
   setUserSearch: (val: string) => void;
-  openUserProfile: (userId: string) => void;
+  openUserProfile: (
+    userId: string,
+    entityType?: "user" | "admin",
+    orderedUserIds?: string[],
+  ) => void;
   handleApproveRegistration: (userId: string, userName: string) => void;
   triggerRejectUser: (user: any) => void;
   setBookOnBehalfUser: (user: any) => void;
@@ -53,6 +71,8 @@ export interface UsersTabProps {
     isCurrentlySuperAdmin?: boolean,
     isCurrentlyRoomServant?: boolean,
   ) => void;
+  onRefreshAfterBulk?: () => void;
+  onShowNotice?: (msg: string, type?: "success" | "error") => void;
 }
 
 export const UsersTab: React.FC<UsersTabProps> = ({
@@ -66,14 +86,22 @@ export const UsersTab: React.FC<UsersTabProps> = ({
   setBookOnBehalfUser,
   isSuperAdmin,
   onPromoteUser,
+  onRefreshAfterBulk,
+  onShowNotice,
 }) => {
   const { t, i18n } = useTranslation();
   const [showUserFilters, setShowUserFilters] = useState(false);
   const [showSortPopover, setShowSortPopover] = useState(false);
-  const [sortBy, setSortBy] = useState<UserSortKey>("name_az");
-  const [userFilters, setUserFilters] = useState<ReservationFilterState>({
-    ...EMPTY_FILTER_STATE,
-  });
+  const [sortBy, setSortBy] = useSessionState<UserSortKey>(
+    "admin.state.usersSort",
+    "name_az",
+  );
+  const [userFilters, setUserFilters] = useSessionState<ReservationFilterState>(
+    "admin.state.usersFilters",
+    {
+      ...EMPTY_FILTER_STATE,
+    },
+  );
   const isAr = i18n.language.startsWith("ar");
   const locale = isAr ? "ar" : "en";
 
@@ -204,6 +232,191 @@ export const UsersTab: React.FC<UsersTabProps> = ({
       });
   }, [userFilters, usersList, sortBy, locale]);
 
+  const orderedUserIds = useMemo(
+    () => filteredUsers.map((u) => String(u.id)),
+    [filteredUsers],
+  );
+  const [bulkModal, setBulkModal] = useState<
+    null | "service" | "suspend" | "restore"
+  >(null);
+  const [bulkBusy, setBulkBusy] = useState<string | null>(null);
+  const [serviceOptions, setServiceOptions] = useState<BulkActionModalOption[]>(
+    [],
+  );
+
+  const longPress = useLongPressMultiSelect({
+    orderedIds: orderedUserIds,
+    disableEscape: Boolean(bulkModal),
+  });
+
+  const openBulkServiceModal = async () => {
+    setBulkModal("service");
+    try {
+      const res = await adminFetch("/services");
+      const data = await res.json();
+      const list: any[] = Array.isArray(data?.services) ? data.services : [];
+      setServiceOptions(
+        list
+          .filter((s) => !s.isArchived && !s.is_archived)
+          .map((s) => ({ value: String(s.id), label: String(s.name || "") })),
+      );
+    } catch {
+      setServiceOptions([]);
+    }
+  };
+
+  const runBulkServiceAssign = async (serviceId: string) => {
+    if (!serviceId || longPress.selectedIds.length === 0) return;
+    setBulkBusy("service");
+    try {
+      const res = await adminFetch("/users/bulk-services-assign", {
+        method: "POST",
+        body: JSON.stringify({ ids: longPress.selectedIds, serviceId }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        onShowNotice?.(
+          t("bulkSelect.usersServiceAssigned", {
+            count: data.assignedCount || 0,
+            service: data.serviceName || "",
+            defaultValue: `Assigned ${data.assignedCount || 0} member(s) to ${data.serviceName || "service"}.`,
+          }),
+        );
+        setBulkModal(null);
+        longPress.exitSelection();
+        onRefreshAfterBulk?.();
+      } else {
+        onShowNotice?.(data.error || "Failed to assign service.", "error");
+      }
+    } catch {
+      onShowNotice?.("Failed to assign service.", "error");
+    } finally {
+      setBulkBusy(null);
+    }
+  };
+
+  const runBulkTrusted = async (isTrusted: boolean) => {
+    if (longPress.selectedIds.length === 0) return;
+    setBulkBusy(isTrusted ? "trust" : "untrust");
+    try {
+      const res = await adminFetch("/users/bulk-trusted", {
+        method: "POST",
+        body: JSON.stringify({ ids: longPress.selectedIds, isTrusted }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        onShowNotice?.(
+          isTrusted
+            ? t("bulkSelect.usersTrustedDone", {
+                count: data.updatedCount || 0,
+                defaultValue: `Granted Trusted status to ${data.updatedCount || 0} member(s).`,
+              })
+            : t("bulkSelect.usersUntrustedDone", {
+                count: data.updatedCount || 0,
+                defaultValue: `Revoked Trusted status from ${data.updatedCount || 0} member(s).`,
+              }),
+        );
+        longPress.exitSelection();
+        onRefreshAfterBulk?.();
+      } else {
+        onShowNotice?.(data.error || "Failed to update trust status.", "error");
+      }
+    } catch {
+      onShowNotice?.("Failed to update trust status.", "error");
+    } finally {
+      setBulkBusy(null);
+    }
+  };
+
+  const runBulkStatus = async (isActive: boolean) => {
+    if (longPress.selectedIds.length === 0) return;
+    setBulkBusy(isActive ? "restore" : "suspend");
+    try {
+      const res = await adminFetch("/users/bulk-status", {
+        method: "POST",
+        body: JSON.stringify({ ids: longPress.selectedIds, isActive }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        onShowNotice?.(
+          isActive
+            ? t("bulkSelect.usersRestoredDone", {
+                count: data.updatedCount || 0,
+                defaultValue: `Restored ${data.updatedCount || 0} member(s).`,
+              })
+            : t("bulkSelect.usersSuspendedDone", {
+                count: data.updatedCount || 0,
+                defaultValue: `Deactivated ${data.updatedCount || 0} member(s).`,
+              }),
+        );
+        setBulkModal(null);
+        longPress.exitSelection();
+        onRefreshAfterBulk?.();
+      } else {
+        onShowNotice?.(data.error || "Failed to update accounts.", "error");
+      }
+    } catch {
+      onShowNotice?.("Failed to update accounts.", "error");
+    } finally {
+      setBulkBusy(null);
+    }
+  };
+
+  const bulkActions = useMemo<UniversalBulkAction[]>(() => {
+    const list: UniversalBulkAction[] = [
+      {
+        id: "btn-users-bulk-service",
+        label: t("bulkSelect.assignService", { defaultValue: "Assign Service" }),
+        icon: <Church className="w-3.5 h-3.5" />,
+        variant: "primary",
+        disabled: longPress.selectedCount === 0,
+        loading: bulkBusy === "service",
+        onClick: openBulkServiceModal,
+      },
+    ];
+    if (isSuperAdmin) {
+      list.push(
+        {
+          id: "btn-users-bulk-trust",
+          label: t("bulkSelect.trust", { defaultValue: "Trust" }),
+          icon: <Sparkles className="w-3.5 h-3.5" />,
+          variant: "success",
+          disabled: longPress.selectedCount === 0,
+          loading: bulkBusy === "trust",
+          onClick: () => runBulkTrusted(true),
+        },
+        {
+          id: "btn-users-bulk-untrust",
+          label: t("bulkSelect.revokeTrust", { defaultValue: "Untrust" }),
+          icon: <ShieldOff className="w-3.5 h-3.5" />,
+          disabled: longPress.selectedCount === 0,
+          loading: bulkBusy === "untrust",
+          onClick: () => runBulkTrusted(false),
+        },
+      );
+    }
+    list.push(
+      {
+        id: "btn-users-bulk-suspend",
+        label: t("bulkSelect.suspend", { defaultValue: "Deactivate" }),
+        icon: <UserX className="w-3.5 h-3.5" />,
+        variant: "danger",
+        disabled: longPress.selectedCount === 0,
+        loading: bulkBusy === "suspend",
+        onClick: () => setBulkModal("suspend"),
+      },
+      {
+        id: "btn-users-bulk-restore",
+        label: t("bulkSelect.restore", { defaultValue: "Restore" }),
+        icon: <UserCheck className="w-3.5 h-3.5" />,
+        disabled: longPress.selectedCount === 0,
+        loading: bulkBusy === "restore",
+        onClick: () => setBulkModal("restore"),
+      },
+    );
+    return list;
+  }, [bulkBusy, isSuperAdmin, longPress.selectedCount, t]);
+
   return (
     <div className="bg-white border border-stone-200 rounded-3xl p-3.5 sm:p-5 shadow-xs space-y-3.5">
       <div className="flex flex-col gap-2.5 border-b border-stone-200/80 pb-3">
@@ -292,21 +505,55 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                     ? "border-s-emerald-600"
                     : "border-s-stone-300";
 
+              const isSel = longPress.selectedSet.has(String(u.id));
               return (
                 <div
                   key={u.id}
-                  className={`rounded-2xl border border-stone-200/90 border-s-[3px] ${stripeClass} bg-white hover:border-amber-300 transition p-2.5 space-y-1.5`}
+                  {...longPress.getPressHandlers(String(u.id))}
+                  onClick={(e) => {
+                    if (longPress.interceptCardClick(String(u.id), e)) return;
+                  }}
+                  className={`rounded-2xl border border-s-[3px] select-none transition p-2.5 space-y-1.5 ${
+                    isSel
+                      ? "border-amber-400 bg-amber-50/50 ring-1 ring-amber-400/40 border-s-amber-500"
+                      : `border-stone-200/90 ${stripeClass} bg-white hover:border-amber-300`
+                  } ${longPress.isSelectionMode ? "cursor-pointer" : ""}`}
                 >
                   {/* Line 1: Name + account status */}
                   <div className="flex items-center justify-between gap-2 min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => openUserProfile(u.id)}
-                      className="font-bold text-stone-900 hover:text-amber-900 text-start text-[13px] leading-tight cursor-pointer truncate flex items-center gap-1 group min-w-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
-                    >
-                      <span className="truncate">{u.name}</span>
-                      <ExternalLink className="w-3 h-3 text-stone-400 group-hover:text-amber-800 transition shrink-0" />
-                    </button>
+                    <div className="flex items-center gap-2 min-w-0">
+                      {longPress.isSelectionMode && (
+                        <input
+                          type="checkbox"
+                          checked={isSel}
+                          onChange={() => longPress.toggleItem(String(u.id))}
+                          onClick={(e) => e.stopPropagation()}
+                          className="w-4 h-4 rounded accent-amber-800 border-stone-300 shrink-0 cursor-pointer"
+                          aria-label={`Select ${u.name}`}
+                        />
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          if (longPress.isSelectionMode) {
+                            e.stopPropagation();
+                            longPress.toggleItem(String(u.id), { shiftKey: e.shiftKey });
+                            return;
+                          }
+                          openUserProfile(
+                            u.id,
+                            "user",
+                            filteredUsers.map((row) => row.id),
+                          );
+                        }}
+                        className="font-bold text-stone-900 hover:text-amber-900 text-start text-[13px] leading-tight cursor-pointer truncate flex items-center gap-1 group min-w-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+                      >
+                        <span className="truncate">{u.name}</span>
+                        {!longPress.isSelectionMode && (
+                          <ExternalLink className="w-3 h-3 text-stone-400 group-hover:text-amber-800 transition shrink-0" />
+                        )}
+                      </button>
+                    </div>
 
                     {isPending ? (
                       <span
@@ -506,25 +753,56 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                   .replace(/[^\d]/g, "")
                   .replace(/^0/, "20");
 
+                const isSel = longPress.selectedSet.has(String(u.id));
                 return (
-                  <tr key={u.id} className="hover:bg-stone-50/60 transition">
+                  <tr
+                    key={u.id}
+                    {...longPress.getPressHandlers(String(u.id))}
+                    onClick={(e) => {
+                      if (longPress.interceptCardClick(String(u.id), e)) return;
+                    }}
+                    className={`transition select-none sm:select-auto ${
+                      isSel ? "bg-amber-50/70" : "hover:bg-stone-50/60"
+                    } ${longPress.isSelectionMode ? "cursor-pointer" : ""}`}
+                  >
                     {/* Member */}
                     <td className="py-3 px-2.5">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openUserProfile(u.id);
-                        }}
-                        className="font-semibold text-stone-900 hover:text-amber-900 hover:underline text-start cursor-pointer transition flex items-center gap-1.5 group whitespace-nowrap"
-                        title={
-                          t("admin.userDetail.viewProfile") ||
-                          "View Member Profile"
-                        }
-                      >
-                        <span className="truncate max-w-[220px]">{u.name}</span>
-                        <ExternalLink className="w-3 h-3 text-stone-400 group-hover:text-amber-800 transition shrink-0" />
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {longPress.isSelectionMode && (
+                          <input
+                            type="checkbox"
+                            checked={isSel}
+                            onChange={() => longPress.toggleItem(String(u.id))}
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-4 h-4 rounded accent-amber-800 border-stone-300 shrink-0 cursor-pointer"
+                            aria-label={`Select ${u.name}`}
+                          />
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            if (longPress.isSelectionMode) {
+                              e.stopPropagation();
+                              longPress.toggleItem(String(u.id), { shiftKey: e.shiftKey });
+                              return;
+                            }
+                            e.stopPropagation();
+                            openUserProfile(
+                              u.id,
+                              "user",
+                              filteredUsers.map((row) => row.id),
+                            );
+                          }}
+                          className="font-semibold text-stone-900 hover:text-amber-900 hover:underline text-start cursor-pointer transition flex items-center gap-1.5 group whitespace-nowrap"
+                          title={
+                            t("admin.userDetail.viewProfile") ||
+                            "View Member Profile"
+                          }
+                        >
+                          <span className="truncate max-w-[220px]">{u.name}</span>
+                          <ExternalLink className="w-3 h-3 text-stone-400 group-hover:text-amber-800 transition shrink-0" />
+                        </button>
+                      </div>
                     </td>
 
                     {/* Phone (WhatsApp clickable) */}
@@ -721,6 +999,74 @@ export const UsersTab: React.FC<UsersTabProps> = ({
         </div>
         </>
       )}
+
+      <UniversalBulkBar
+        id="users-bulk-bar"
+        isOpen={longPress.isSelectionMode}
+        selectedCount={longPress.selectedCount}
+        totalCount={orderedUserIds.length}
+        allSelected={longPress.allVisibleSelected}
+        someSelected={longPress.someVisibleSelected}
+        onToggleSelectAll={longPress.toggleSelectAll}
+        onExit={longPress.exitSelection}
+        actions={bulkActions}
+        ariaLabel={t("admin.users.title")}
+      />
+
+      <BulkActionModal
+        isOpen={bulkModal === "service"}
+        title={t("bulkSelect.assignServiceTitle", {
+          count: longPress.selectedCount,
+          defaultValue: `Assign ${longPress.selectedCount} member(s) to a service`,
+        })}
+        confirmLabel={t("bulkSelect.assignService", {
+          defaultValue: "Assign Service",
+        })}
+        confirmVariant="primary"
+        loading={bulkBusy === "service"}
+        selectOptions={serviceOptions}
+        selectLabel={t("bulkSelect.chooseService", {
+          defaultValue: "Select service",
+        })}
+        selectPlaceholder={t("bulkSelect.chooseServicePlaceholder", {
+          defaultValue: "Choose an active service...",
+        })}
+        onConfirm={({ selectedValue }) => runBulkServiceAssign(selectedValue)}
+        onClose={() => setBulkModal(null)}
+      />
+
+      <BulkActionModal
+        isOpen={bulkModal === "suspend"}
+        title={t("bulkSelect.suspendUsersTitle", {
+          count: longPress.selectedCount,
+          defaultValue: `Deactivate ${longPress.selectedCount} member(s)?`,
+        })}
+        description={t("bulkSelect.suspendUsersDesc", {
+          defaultValue:
+            "Active future bookings for deactivated members will be automatically cancelled.",
+        })}
+        confirmLabel={t("bulkSelect.suspend", { defaultValue: "Deactivate" })}
+        confirmVariant="danger"
+        loading={bulkBusy === "suspend"}
+        onConfirm={() => runBulkStatus(false)}
+        onClose={() => setBulkModal(null)}
+      />
+
+      <BulkActionModal
+        isOpen={bulkModal === "restore"}
+        title={t("bulkSelect.restoreUsersTitle", {
+          count: longPress.selectedCount,
+          defaultValue: `Restore ${longPress.selectedCount} member(s)?`,
+        })}
+        description={t("bulkSelect.restoreUsersDesc", {
+          defaultValue: "Selected accounts will be able to sign in and book again.",
+        })}
+        confirmLabel={t("bulkSelect.restore", { defaultValue: "Restore" })}
+        confirmVariant="success"
+        loading={bulkBusy === "restore"}
+        onConfirm={() => runBulkStatus(true)}
+        onClose={() => setBulkModal(null)}
+      />
     </div>
   );
 };

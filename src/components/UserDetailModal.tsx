@@ -31,6 +31,11 @@ import {
   getCairoTimeString,
 } from "../lib/date-utils";
 import { ErrorBoundary } from "./ErrorBoundary";
+import {
+  ModalNavStepper,
+  resolveStepState,
+  useModalSteppingShortcuts,
+} from "./shared/ModalNavStepper";
 
 export interface UserDetailModalProps {
   userId: string | null;
@@ -52,6 +57,8 @@ export interface UserDetailModalProps {
   ) => void;
   onDeleteUser?: (userId: string, name: string) => void;
   onBookOnBehalf?: (user: any) => void;
+  navigationList?: string[];
+  onNavigateUser?: (userId: string) => void;
 }
 
 type StatTone = "default" | "danger" | "ok";
@@ -113,8 +120,11 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
   onPromoteUser,
   onDeleteUser,
   onBookOnBehalf,
+  navigationList,
+  onNavigateUser,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isRTL = i18n.language === "ar";
 
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -229,6 +239,34 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
       .catch(() => {});
   }, [isOpen, userId, fetchUserProfile, sessionToken]);
 
+  const stepState = React.useMemo(
+    () => resolveStepState(navigationList, userId),
+    [navigationList, userId],
+  );
+  const canStep = Boolean(
+    isOpen && onNavigateUser && stepState.total > 1 && stepState.index >= 0,
+  );
+
+  const handleStepPrev = React.useCallback(() => {
+    if (stepState.prevItem && onNavigateUser) {
+      onNavigateUser(stepState.prevItem);
+    }
+  }, [stepState.prevItem, onNavigateUser]);
+
+  const handleStepNext = React.useCallback(() => {
+    if (stepState.nextItem && onNavigateUser) {
+      onNavigateUser(stepState.nextItem);
+    }
+  }, [stepState.nextItem, onNavigateUser]);
+
+  useEffect(() => {
+    setConfirmToggleTrust(false);
+    setConfirmToggleActive(false);
+    setServiceToRevoke(null);
+    setServiceActionError(null);
+    setServiceActionSuccess(null);
+  }, [userId]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
@@ -238,6 +276,19 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
+
+  useModalSteppingShortcuts({
+    enabled:
+      canStep &&
+      !confirmToggleTrust &&
+      !confirmToggleActive &&
+      !serviceToRevoke,
+    hasPrev: stepState.hasPrev,
+    hasNext: stepState.hasNext,
+    onPrev: handleStepPrev,
+    onNext: handleStepNext,
+    isRTL,
+  });
 
   if (!isOpen || !userId) return null;
 
@@ -628,14 +679,26 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
               )}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-stone-500 hover:text-stone-800 hover:bg-stone-100 active:bg-stone-200 transition cursor-pointer touch-manipulation"
-            aria-label={t("admin.userDetail.close")}
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {canStep && (
+              <ModalNavStepper
+                currentIndex={stepState.index}
+                total={stepState.total}
+                onPrev={handleStepPrev}
+                onNext={handleStepNext}
+                tone="light"
+                isRTL={isRTL}
+              />
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="shrink-0 w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center rounded-full text-stone-500 hover:text-stone-800 hover:bg-stone-100 active:bg-stone-200 transition cursor-pointer touch-manipulation"
+              aria-label={t("admin.userDetail.close")}
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Modal Body */}

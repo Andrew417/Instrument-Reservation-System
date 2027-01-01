@@ -2,6 +2,12 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../contexts/AuthContext.tsx";
 import {
+  readNavParams,
+  updateNavParams,
+  type NavAdminTab,
+} from "../../lib/url-nav";
+import { useSessionState } from "../../hooks/useSessionState";
+import {
   getTodayDateString,
   formatHhmmTo12Hour,
   addDaysToDateString,
@@ -55,10 +61,12 @@ export interface UseAdminPortalDataProps {
   onOpenReservationDetail?: (
     reservationId: string,
     initialTab?: "details" | "chat",
+    orderedIds?: string[],
   ) => void;
   onEditReservation?: (res: any) => void;
   onInstrumentsChanged?: () => void;
-  onOpenUserProfile?: (userId: string) => void;
+  onOpenUserProfile?: (userId: string, orderedIds?: string[]) => void;
+  onViewInCalendar?: (date: string) => void;
   initialTab?: AdminTab;
   initialReservationId?: string | null;
 }
@@ -85,30 +93,72 @@ export function useAdminPortalData({
   const [internalSelectedEntityType, setInternalSelectedEntityType] = useState<
     "user" | "admin"
   >("user");
+  const [userNavList, setUserNavList] = useState<string[]>([]);
 
   const openUserProfile = (
     userId: string,
     entityType: "user" | "admin" = "user",
+    orderedUserIds?: string[],
   ) => {
+    setUserNavList(orderedUserIds ?? []);
     if (onOpenUserProfile) {
-      onOpenUserProfile(userId);
+      onOpenUserProfile(userId, orderedUserIds);
     } else {
       setInternalSelectedEntityType(entityType);
       setInternalSelectedUserId(userId);
+      updateNavParams({ userId }, "push");
     }
   };
 
-  const [activeTab, setActiveTab] = useState<AdminTab>(
+  const navigateInternalUser = (userId: string) => {
+    setInternalSelectedUserId(userId);
+    updateNavParams({ userId }, "replace");
+  };
+
+  const closeInternalUserProfile = () => {
+    setInternalSelectedUserId(null);
+    updateNavParams({ userId: null }, "push");
+  };
+
+  const [activeTab, setActiveTabState] = useState<AdminTab>(
     isRoomServant ? "dashboard" : initialTab || "dashboard",
+  );
+
+  const setActiveTab = React.useCallback(
+    (nextTab: AdminTab, opts?: { fromPopState?: boolean; replaceUrl?: boolean }) => {
+      const resolvedTab: AdminTab = isRoomServant ? "dashboard" : nextTab;
+      setActiveTabState(resolvedTab);
+      if (!opts?.fromPopState) {
+        updateNavParams(
+          { view: "admin_portal", adminTab: resolvedTab as NavAdminTab },
+          opts?.replaceUrl ? "replace" : "push",
+        );
+      }
+    },
+    [isRoomServant],
   );
 
   useEffect(() => {
     if (isRoomServant) {
-      setActiveTab("dashboard");
+      setActiveTabState("dashboard");
     } else if (initialTab) {
-      setActiveTab(initialTab);
+      setActiveTabState(initialTab);
     }
   }, [initialTab, isRoomServant]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const p = readNavParams();
+      if (!p.userId && internalSelectedUserId) {
+        setInternalSelectedUserId(null);
+      }
+      if (p.view === "admin_portal" && p.adminTab && !isRoomServant) {
+        setActiveTabState(p.adminTab as AdminTab);
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [internalSelectedUserId, isRoomServant]);
 
   useEffect(() => {
     if (isRoomServant && activeTab !== "dashboard") {
@@ -151,9 +201,9 @@ export function useAdminPortalData({
   const [todaysReservations, setTodaysReservations] = useState<any[]>([]);
   const [loadingTodaysReservations, setLoadingTodaysReservations] =
     useState<boolean>(false);
-  const [dashboardSubTab, setDashboardSubTab] = useState<
+  const [dashboardSubTab, setDashboardSubTab] = useSessionState<
     "today" | "upcoming" | "past"
-  >("today");
+  >("admin.state.dashboardSubTab", "today");
   const [upcomingReservations, setUpcomingReservations] = useState<any[]>([]);
   const [loadingUpcomingReservations, setLoadingUpcomingReservations] =
     useState<boolean>(false);
@@ -165,16 +215,17 @@ export function useAdminPortalData({
   const [showReviewFilters, setShowReviewFilters] = useState<boolean>(false);
 
   const [dashboardFilters, setDashboardFilters] =
-    useState<ReservationFilterState>({
+    useSessionState<ReservationFilterState>("admin.state.dashboardFilters", {
       ...EMPTY_FILTER_STATE,
     });
-  const [reviewFilters, setReviewFilters] = useState<ReservationFilterState>({
-    ...EMPTY_FILTER_STATE,
-  });
+  const [reviewFilters, setReviewFilters] =
+    useSessionState<ReservationFilterState>("admin.state.reviewFilters", {
+      ...EMPTY_FILTER_STATE,
+    });
 
-  const [filterQuickTab, setFilterQuickTab] = useState<
+  const [filterQuickTab, setFilterQuickTab] = useSessionState<
     "all" | "today" | "pending"
-  >("all");
+  >("admin.state.filterQuickTab", "all");
 
   const [adminAccountsList, setAdminAccountsList] = useState<any[]>([]);
   const [loadingAdmins, setLoadingAdmins] = useState<boolean>(false);
@@ -336,7 +387,10 @@ export function useAdminPortalData({
 
   const [usersList, setUsersList] = useState<any[]>([]);
   const [loadingUsers, setLoadingUsers] = useState<boolean>(false);
-  const [userSearch, setUserSearch] = useState<string>("");
+  const [userSearch, setUserSearch] = useSessionState<string>(
+    "admin.state.userSearch",
+    "",
+  );
   const [userFilterStatus, setUserFilterStatus] = useState<
     "all" | "active" | "deactivated"
   >("all");
@@ -344,10 +398,13 @@ export function useAdminPortalData({
 
   const [approvalsList, setApprovalsList] = useState<any[]>([]);
   const [loadingApprovals, setLoadingApprovals] = useState<boolean>(false);
-  const [approvalSearch, setApprovalSearch] = useState<string>("");
-  const [approvalFilterStatus, setApprovalFilterStatus] = useState<
+  const [approvalSearch, setApprovalSearch] = useSessionState<string>(
+    "admin.state.approvalSearch",
+    "",
+  );
+  const [approvalFilterStatus, setApprovalFilterStatus] = useSessionState<
     "pending" | "approved" | "rejected" | "all"
-  >("pending");
+  >("admin.state.approvalFilterStatus", "pending");
   const [approvalActionId, setApprovalActionId] = useState<string | null>(null);
 
   const approvalCounts = useMemo(() => {
@@ -2276,15 +2333,20 @@ export function useAdminPortalData({
 
   useEffect(() => {
     const handler = (e: Event) => {
-      const detail = (e as CustomEvent).detail as { id: string };
+      const detail = (e as CustomEvent).detail as {
+        id: string;
+        fromPopState?: boolean;
+      };
       if (detail?.id) {
-        setActiveTab(isRoomServant ? "dashboard" : (detail.id as AdminTab));
+        setActiveTab(isRoomServant ? "dashboard" : (detail.id as AdminTab), {
+          fromPopState: detail.fromPopState,
+        });
       }
     };
     window.addEventListener(ADMIN_TABS_EVENT + ":select", handler);
     return () =>
       window.removeEventListener(ADMIN_TABS_EVENT + ":select", handler);
-  }, [isRoomServant]);
+  }, [isRoomServant, setActiveTab]);
 
   const activeTabTitle = useMemo(() => {
     return (
@@ -2305,6 +2367,9 @@ export function useAdminPortalData({
     internalSelectedUserId,
     setInternalSelectedUserId,
     internalSelectedEntityType,
+    userNavList,
+    navigateInternalUser,
+    closeInternalUserProfile,
     openUserProfile,
     activeTab,
     setActiveTab,

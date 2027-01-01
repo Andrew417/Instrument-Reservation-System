@@ -18,6 +18,7 @@ import { LoadingSpinner } from "../../shared/LoadingSpinner";
 import { EmptyStateCard } from "../../shared/EmptyStateCard";
 import { SearchInput } from "../../shared/SearchInput";
 import { ServiceUsersModal } from "../ServiceUsersModal";
+import { useSessionState } from "../../../hooks/useSessionState";
 
 export interface ServiceItem {
   id: string;
@@ -41,8 +42,13 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
 
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [search, setSearch] = useState<string>("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "archived">("all");
+  const [search, setSearch] = useSessionState<string>(
+    "admin.state.servicesSearch",
+    "",
+  );
+  const [statusFilter, setStatusFilter] = useSessionState<
+    "all" | "active" | "archived"
+  >("admin.state.servicesStatus", "all");
 
   // Create Service Modal
   const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
@@ -289,144 +295,268 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-stone-300/60">
-          <table className="w-full text-start text-xs border-collapse min-w-[600px]">
-            <thead>
-              <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
-                <th className="py-2.5 px-3">{t("admin.services.colName", { defaultValue: "Service Name" })}</th>
-                <th className="py-2.5 px-3">{t("admin.services.colStatus", { defaultValue: "Status" })}</th>
-                <th className="py-2.5 px-3">{t("admin.services.colMembers", { defaultValue: "Assigned Members" })}</th>
-                <th className="py-2.5 px-3">{t("admin.services.colInstruments", { defaultValue: "Instruments" })}</th>
-                <th className="py-2.5 px-3 text-end">
-                  {t("common.actions", { defaultValue: "Actions" })}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
-              {filteredServices.map((srv) => (
-                <tr key={srv.id} className="hover:bg-stone-50/60 transition">
-                  <td className="py-3 px-3">
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedServiceForUsers(srv)}
-                        className="font-bold text-stone-900 hover:text-amber-900 hover:underline text-xs sm:text-sm cursor-pointer flex items-center gap-1.5 group text-start"
-                        title={t("admin.services.manageUsersTooltip", {
-                          defaultValue: "Click to choose users to assign to this service",
-                        })}
-                      >
-                        <span>{srv.name}</span>
-                        <Users className="w-3.5 h-3.5 text-stone-400 group-hover:text-amber-800 transition shrink-0" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingService(srv);
-                          setEditName(srv.name);
-                          setRenameError(null);
-                        }}
-                        className="text-stone-400 hover:text-amber-800 transition p-1 cursor-pointer"
-                        title={t("admin.services.renameBtn", { defaultValue: "Rename Service" })}
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </td>
-
-                  <td className="py-3 px-3">
-                    {srv.isArchived ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-stone-100 text-stone-600 border border-stone-200">
-                        <Archive className="w-3 h-3" />
-                        {t("admin.services.archivedBadge", { defaultValue: "Archived" })}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-200">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                        {t("admin.services.activeBadge", { defaultValue: "Active" })}
-                      </span>
-                    )}
-                  </td>
-
-                  <td className="py-3 px-3">
+        <>
+          {/* Compact mobile cards (< md) */}
+          <div className="md:hidden space-y-2">
+            {filteredServices.map((srv) => (
+              <div
+                key={srv.id}
+                className={`rounded-2xl border border-stone-200/90 border-s-[3px] ${
+                  srv.isArchived ? "border-s-stone-300" : "border-s-emerald-600"
+                } bg-white hover:border-amber-300 transition p-2.5 space-y-2`}
+              >
+                {/* Line 1: Service name + rename + status */}
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <div className="flex items-center gap-1 min-w-0">
                     <button
                       type="button"
                       onClick={() => setSelectedServiceForUsers(srv)}
-                      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-stone-700 hover:text-teal-900 hover:bg-teal-50 font-semibold cursor-pointer transition border border-transparent hover:border-teal-200"
-                      title={t("admin.services.manageUsersTooltip", {
-                        defaultValue: "Click to choose users to assign to this service",
-                      })}
+                      className="font-bold text-stone-900 hover:text-amber-900 text-[13px] leading-tight truncate text-start cursor-pointer"
                     >
-                      <Users className="w-3.5 h-3.5 text-stone-400 group-hover:text-teal-600" />
-                      <span>{srv.membersCount}</span>
+                      {srv.name}
                     </button>
-                  </td>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingService(srv);
+                        setEditName(srv.name);
+                        setRenameError(null);
+                      }}
+                      className="text-stone-400 hover:text-amber-800 p-1 rounded-lg cursor-pointer shrink-0 touch-manipulation"
+                      title={t("admin.services.renameBtn", { defaultValue: "Rename Service" })}
+                      aria-label={t("admin.services.renameBtn", { defaultValue: "Rename Service" })}
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
 
-                  <td className="py-3 px-3">
-                    <span className="inline-flex items-center gap-1.5 text-stone-700 font-semibold">
-                      <Music2 className="w-3.5 h-3.5 text-stone-400" />
-                      <span>{srv.instrumentsCount}</span>
+                  {srv.isArchived ? (
+                    <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-stone-100 text-stone-600 border border-stone-200">
+                      <Archive className="w-2.5 h-2.5" />
+                      {t("admin.services.archivedBadge", { defaultValue: "Archived" })}
                     </span>
-                  </td>
+                  ) : (
+                    <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-200">
+                      <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                      {t("admin.services.activeBadge", { defaultValue: "Active" })}
+                    </span>
+                  )}
+                </div>
 
-                  <td className="py-3 px-3 text-end">
-                    <div className="inline-flex items-center gap-1.5">
+                {/* Line 2: Counts */}
+                <div className="flex items-center gap-3 text-[11px] text-stone-600 font-semibold tabular-nums">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedServiceForUsers(srv)}
+                    className="inline-flex items-center gap-1 text-teal-800 cursor-pointer"
+                  >
+                    <Users className="w-3.5 h-3.5 shrink-0" />
+                    <span>{srv.membersCount}</span>
+                    <span className="font-normal text-stone-500">
+                      {t("admin.services.colMembers", { defaultValue: "Members" })}
+                    </span>
+                  </button>
+                  <span className="inline-flex items-center gap-1">
+                    <Music2 className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                    <span>{srv.instrumentsCount}</span>
+                    <span className="font-normal text-stone-500">
+                      {t("admin.services.colInstruments", { defaultValue: "Instruments" })}
+                    </span>
+                  </span>
+                </div>
+
+                {/* Line 3: Compact inline actions */}
+                <div className="flex items-center gap-1.5 pt-1.5 border-t border-stone-100">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedServiceForUsers(srv)}
+                    className="flex-1 h-8 px-2 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-[11px] border border-teal-200 transition inline-flex items-center justify-center gap-1 cursor-pointer touch-manipulation"
+                  >
+                    <Users className="w-3 h-3 shrink-0" />
+                    <span>{t("admin.services.manageMembersBtn", { defaultValue: "Members" })}</span>
+                  </button>
+                  {srv.isArchived ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActionError(null);
+                        setConfirmAction({ type: "restore", service: srv });
+                      }}
+                      className="h-8 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-[11px] border border-emerald-200 transition inline-flex items-center justify-center gap-1 cursor-pointer touch-manipulation shrink-0"
+                    >
+                      <RotateCcw className="w-3 h-3 shrink-0" />
+                      <span>{t("admin.services.restoreBtn", { defaultValue: "Restore" })}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActionError(null);
+                        setConfirmAction({ type: "archive", service: srv });
+                      }}
+                      className="h-8 px-2.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-[11px] border border-stone-200 transition inline-flex items-center justify-center gap-1 cursor-pointer touch-manipulation shrink-0"
+                    >
+                      <Archive className="w-3 h-3 shrink-0" />
+                      <span>{t("admin.services.archiveBtn", { defaultValue: "Archive" })}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActionError(null);
+                      setConfirmAction({ type: "delete", service: srv });
+                    }}
+                    className="h-8 w-8 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition inline-flex items-center justify-center cursor-pointer touch-manipulation shrink-0"
+                    title={t("admin.services.deleteBtn", { defaultValue: "Delete Service" })}
+                    aria-label={t("admin.services.deleteBtn", { defaultValue: "Delete Service" })}
+                  >
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop table (>= md) */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-stone-300/60">
+            <table className="w-full text-start text-xs border-collapse min-w-[600px]">
+              <thead>
+                <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
+                  <th className="py-2.5 px-3">{t("admin.services.colName", { defaultValue: "Service Name" })}</th>
+                  <th className="py-2.5 px-3">{t("admin.services.colStatus", { defaultValue: "Status" })}</th>
+                  <th className="py-2.5 px-3">{t("admin.services.colMembers", { defaultValue: "Assigned Members" })}</th>
+                  <th className="py-2.5 px-3">{t("admin.services.colInstruments", { defaultValue: "Instruments" })}</th>
+                  <th className="py-2.5 px-3 text-end">
+                    {t("common.actions", { defaultValue: "Actions" })}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {filteredServices.map((srv) => (
+                  <tr key={srv.id} className="hover:bg-stone-50/60 transition">
+                    <td className="py-3 px-3">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedServiceForUsers(srv)}
+                          className="font-bold text-stone-900 hover:text-amber-900 hover:underline text-xs sm:text-sm cursor-pointer flex items-center gap-1.5 group text-start"
+                          title={t("admin.services.manageUsersTooltip", {
+                            defaultValue: "Click to choose users to assign to this service",
+                          })}
+                        >
+                          <span>{srv.name}</span>
+                          <Users className="w-3.5 h-3.5 text-stone-400 group-hover:text-amber-800 transition shrink-0" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingService(srv);
+                            setEditName(srv.name);
+                            setRenameError(null);
+                          }}
+                          className="text-stone-400 hover:text-amber-800 transition p-1 cursor-pointer"
+                          title={t("admin.services.renameBtn", { defaultValue: "Rename Service" })}
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+
+                    <td className="py-3 px-3">
+                      {srv.isArchived ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-stone-100 text-stone-600 border border-stone-200">
+                          <Archive className="w-3 h-3" />
+                          {t("admin.services.archivedBadge", { defaultValue: "Archived" })}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-200">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                          {t("admin.services.activeBadge", { defaultValue: "Active" })}
+                        </span>
+                      )}
+                    </td>
+
+                    <td className="py-3 px-3">
                       <button
                         type="button"
                         onClick={() => setSelectedServiceForUsers(srv)}
-                        className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-semibold text-[11px] border border-teal-200 transition inline-flex items-center gap-1 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-stone-700 hover:text-teal-900 hover:bg-teal-50 font-semibold cursor-pointer transition border border-transparent hover:border-teal-200"
                         title={t("admin.services.manageUsersTooltip", {
                           defaultValue: "Click to choose users to assign to this service",
                         })}
                       >
-                        <Users className="w-3 h-3" />
-                        <span>{t("admin.services.manageMembersBtn", { defaultValue: "Members" })}</span>
+                        <Users className="w-3.5 h-3.5 text-stone-400 group-hover:text-teal-600" />
+                        <span>{srv.membersCount}</span>
                       </button>
+                    </td>
 
-                      {srv.isArchived ? (
+                    <td className="py-3 px-3">
+                      <span className="inline-flex items-center gap-1.5 text-stone-700 font-semibold">
+                        <Music2 className="w-3.5 h-3.5 text-stone-400" />
+                        <span>{srv.instrumentsCount}</span>
+                      </span>
+                    </td>
+
+                    <td className="py-3 px-3 text-end">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedServiceForUsers(srv)}
+                          className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-semibold text-[11px] border border-teal-200 transition inline-flex items-center gap-1 cursor-pointer"
+                          title={t("admin.services.manageUsersTooltip", {
+                            defaultValue: "Click to choose users to assign to this service",
+                          })}
+                        >
+                          <Users className="w-3 h-3" />
+                          <span>{t("admin.services.manageMembersBtn", { defaultValue: "Members" })}</span>
+                        </button>
+
+                        {srv.isArchived ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActionError(null);
+                              setConfirmAction({ type: "restore", service: srv });
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-[11px] border border-emerald-200 transition inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>{t("admin.services.restoreBtn", { defaultValue: "Restore" })}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActionError(null);
+                              setConfirmAction({ type: "archive", service: srv });
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-[11px] border border-stone-200 transition inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Archive className="w-3 h-3" />
+                            <span>{t("admin.services.archiveBtn", { defaultValue: "Archive" })}</span>
+                          </button>
+                        )}
+
                         <button
                           type="button"
                           onClick={() => {
                             setActionError(null);
-                            setConfirmAction({ type: "restore", service: srv });
+                            setConfirmAction({ type: "delete", service: srv });
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-[11px] border border-emerald-200 transition inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-semibold text-[11px] border border-red-200 transition inline-flex items-center gap-1 cursor-pointer"
+                          title={t("admin.services.deleteBtn", { defaultValue: "Delete Service" })}
                         >
-                          <RotateCcw className="w-3 h-3" />
-                          <span>{t("admin.services.restoreBtn", { defaultValue: "Restore" })}</span>
+                          <Trash2 className="w-3 h-3" />
+                          <span>{t("common.delete", { defaultValue: "Delete" })}</span>
                         </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActionError(null);
-                            setConfirmAction({ type: "archive", service: srv });
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-[11px] border border-stone-200 transition inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          <Archive className="w-3 h-3" />
-                          <span>{t("admin.services.archiveBtn", { defaultValue: "Archive" })}</span>
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActionError(null);
-                          setConfirmAction({ type: "delete", service: srv });
-                        }}
-                        className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-semibold text-[11px] border border-red-200 transition inline-flex items-center gap-1 cursor-pointer"
-                        title={t("admin.services.deleteBtn", { defaultValue: "Delete Service" })}
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        <span>{t("common.delete", { defaultValue: "Delete" })}</span>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {/* Modal 1: Create Service */}

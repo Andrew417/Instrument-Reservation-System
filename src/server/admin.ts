@@ -6258,4 +6258,643 @@ router.patch(
   },
 );
 
+/**
+ * Bulk mark/unmark reservations as No-Show
+ */
+router.post(
+  "/reservations/bulk-no-show",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const rawIds: unknown[] = Array.isArray(req.body?.ids)
+        ? req.body.ids
+        : [];
+      const ids = Array.from(
+        new Set(
+          rawIds.filter(
+            (x): x is string => typeof x === "string" && isValidUuid(x),
+          ),
+        ),
+      ).slice(0, 100);
+      if (ids.length === 0) {
+        res
+          .status(400)
+          .json({ success: false, error: "No reservation IDs provided." });
+        return;
+      }
+      const isNoShow = req.body?.isNoShow !== false;
+      const adminId =
+        (req as any).adminSession?.adminId || (req as any).adminUser?.id || "";
+
+      let updatedCount = 0;
+      const errors: { id: string; error: string }[] = [];
+      for (const id of ids) {
+        try {
+          if (isNoShow) {
+            await markReservationNoShow(id, adminId);
+          } else {
+            await unmarkReservationNoShow(id, adminId);
+          }
+          updatedCount += 1;
+        } catch (err: any) {
+          errors.push({
+            id,
+            error: err?.message || "Failed to update no-show status.",
+          });
+        }
+      }
+
+      res.json({ success: true, updatedCount, errors });
+    } catch (err: any) {
+      sendSafeErrorResponse(res, "[Admin] Bulk no-show error:", err);
+    }
+  },
+);
+
+/**
+ * Bulk approve pending user accounts
+ */
+router.post(
+  "/approvals/bulk-approve",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const rawIds: unknown[] = Array.isArray(req.body?.ids)
+        ? req.body.ids
+        : [];
+      const ids = Array.from(
+        new Set(
+          rawIds.filter(
+            (x): x is string => typeof x === "string" && isValidUuid(x),
+          ),
+        ),
+      ).slice(0, 100);
+      if (ids.length === 0) {
+        res.status(400).json({ success: false, error: "No user IDs provided." });
+        return;
+      }
+
+      let approvedCount = 0;
+      const errors: { id: string; error: string }[] = [];
+      for (const id of ids) {
+        try {
+          const [updated] = await db
+            .update(users)
+            .set({ approvalStatus: "approved", isActive: true })
+            .where(and(eq(users.id, id), eq(users.approvalStatus, "pending")))
+            .returning();
+          if (!updated) {
+            errors.push({ id, error: "User is not pending approval." });
+            continue;
+          }
+          approvedCount += 1;
+          if (updated.email) {
+            sendAccountApprovedEmail({
+              email: updated.email,
+              name: updated.name,
+            }).catch((err) =>
+              console.error("Failed to send account approval email:", err),
+            );
+          }
+          safeWaitUntil(
+            sendPushToUser(updated.id, {
+              titleAr: "تمت الموافقة على حسابك",
+              titleEn: "Your Account Was Approved",
+              bodyAr: "تمت الموافقة على حسابك. يمكنك الآن تسجيل الدخول.",
+              bodyEn: "Your account has been approved. You can now sign in.",
+              tag: `account-approved-${updated.id}`,
+              url: "/",
+              data: { type: "account_approved" },
+            }).catch(() => {}),
+          );
+        } catch (err: any) {
+          errors.push({ id, error: classifyError(err).message });
+        }
+      }
+
+      res.json({ success: true, approvedCount, errors });
+    } catch (err: any) {
+      sendSafeErrorResponse(res, "[Admin] Bulk approve users error:", err);
+    }
+  },
+);
+
+/**
+ * Bulk reject pending user accounts
+ */
+router.post(
+  "/approvals/bulk-reject",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const rawIds: unknown[] = Array.isArray(req.body?.ids)
+        ? req.body.ids
+        : [];
+      const ids = Array.from(
+        new Set(
+          rawIds.filter(
+            (x): x is string => typeof x === "string" && isValidUuid(x),
+          ),
+        ),
+      ).slice(0, 100);
+      if (ids.length === 0) {
+        res.status(400).json({ success: false, error: "No user IDs provided." });
+        return;
+      }
+
+      let rejectedCount = 0;
+      const errors: { id: string; error: string }[] = [];
+      for (const id of ids) {
+        try {
+          const [updated] = await db
+            .update(users)
+            .set({ approvalStatus: "rejected", isActive: false })
+            .where(eq(users.id, id))
+            .returning();
+          if (!updated) {
+            errors.push({ id, error: "User not found." });
+            continue;
+          }
+          await db.delete(sessions).where(eq(sessions.userId, id));
+          rejectedCount += 1;
+        } catch (err: any) {
+          errors.push({ id, error: classifyError(err).message });
+        }
+      }
+
+      res.json({ success: true, rejectedCount, errors });
+    } catch (err: any) {
+      sendSafeErrorResponse(res, "[Admin] Bulk reject users error:", err);
+    }
+  },
+);
+
+/**
+ * Bulk deactivate / reactivate member accounts
+ */
+router.post(
+  "/users/bulk-status",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const rawIds: unknown[] = Array.isArray(req.body?.ids)
+        ? req.body.ids
+        : [];
+      const ids = Array.from(
+        new Set(
+          rawIds.filter(
+            (x): x is string => typeof x === "string" && isValidUuid(x),
+          ),
+        ),
+      ).slice(0, 100);
+      if (ids.length === 0) {
+        res.status(400).json({ success: false, error: "No user IDs provided." });
+        return;
+      }
+      const nextActive = req.body?.isActive === true || req.body?.isActive === "true";
+      const actorAdminId =
+        (req as any).adminSession?.adminId ||
+        (req as any).adminUser?.id ||
+        null;
+
+      let updatedCount = 0;
+      let totalCancelled = 0;
+      const errors: { id: string; error: string }[] = [];
+
+      for (const id of ids) {
+        try {
+          const [existingAdmin] = await db
+            .select({ id: admins.id })
+            .from(admins)
+            .where(eq(admins.id, id))
+            .limit(1);
+          if (existingAdmin) {
+            errors.push({
+              id,
+              error: "Cannot change administrator account status here.",
+            });
+            continue;
+          }
+
+          const resTx = await db.transaction(async (tx) => {
+            const [existingUser] = await tx
+              .select({ id: users.id })
+              .from(users)
+              .where(eq(users.id, id))
+              .limit(1);
+            if (!existingUser) return { notFound: true, cancelledCount: 0 };
+
+            await tx
+              .update(users)
+              .set({ isActive: nextActive })
+              .where(eq(users.id, id));
+
+            if (!nextActive) {
+              const activeRes = await tx
+                .select({ id: reservations.id, status: reservations.status })
+                .from(reservations)
+                .where(
+                  and(
+                    eq(reservations.userId, id),
+                    inArray(reservations.status, [
+                      "pending",
+                      "approved",
+                      "ongoing",
+                    ]),
+                    sql`upper(${reservations.timeRange}) > NOW()`,
+                  ),
+                );
+              const cancelled = await tx
+                .update(reservations)
+                .set({
+                  status: "cancelled",
+                  cancellationReason: "Account deactivated by administration",
+                  rejectionReason: "Account deactivated by administration",
+                })
+                .where(
+                  and(
+                    eq(reservations.userId, id),
+                    inArray(reservations.status, [
+                      "pending",
+                      "approved",
+                      "ongoing",
+                    ]),
+                    sql`upper(${reservations.timeRange}) > NOW()`,
+                  ),
+                )
+                .returning({ id: reservations.id });
+
+              for (const reservation of cancelled) {
+                await recordReservationHistory(tx, {
+                  reservationId: reservation.id,
+                  action: "cancelled",
+                  actorRole: "admin",
+                  actorAdminId,
+                  reason: "Account deactivated by administration",
+                  changes: {
+                    status: {
+                      from: activeRes.find((r) => r.id === reservation.id)
+                        ?.status,
+                      to: "cancelled",
+                    },
+                  },
+                });
+              }
+              return { notFound: false, cancelledCount: cancelled.length };
+            }
+            return { notFound: false, cancelledCount: 0 };
+          });
+
+          if (resTx.notFound) {
+            errors.push({ id, error: "User not found." });
+            continue;
+          }
+          updatedCount += 1;
+          totalCancelled += resTx.cancelledCount;
+        } catch (err: any) {
+          errors.push({ id, error: classifyError(err).message });
+        }
+      }
+
+      res.json({
+        success: true,
+        updatedCount,
+        cancelledReservationsCount: totalCancelled,
+        errors,
+      });
+    } catch (err: any) {
+      sendSafeErrorResponse(res, "[Admin] Bulk user status error:", err);
+    }
+  },
+);
+
+/**
+ * Bulk grant/revoke trusted status (Super Admin Only)
+ */
+router.post(
+  "/users/bulk-trusted",
+  requireSuperAdminAuth,
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const rawIds: unknown[] = Array.isArray(req.body?.ids)
+        ? req.body.ids
+        : [];
+      const ids = Array.from(
+        new Set(
+          rawIds.filter(
+            (x): x is string => typeof x === "string" && isValidUuid(x),
+          ),
+        ),
+      ).slice(0, 100);
+      if (ids.length === 0) {
+        res.status(400).json({ success: false, error: "No user IDs provided." });
+        return;
+      }
+      const isTrusted = Boolean(req.body?.isTrusted);
+      const action = isTrusted ? "granted" : "revoked";
+      const adminId =
+        (req as any).adminSession?.adminId || (req as any).adminUser?.id || "";
+
+      let updatedCount = 0;
+      const errors: { id: string; error: string }[] = [];
+
+      for (const userId of ids) {
+        try {
+          const [updatedUser] = await db
+            .update(users)
+            .set({ isTrusted })
+            .where(eq(users.id, userId))
+            .returning();
+          if (!updatedUser) {
+            errors.push({ id: userId, error: "User not found." });
+            continue;
+          }
+          await db.insert(trustedStatusAuditLog).values({
+            targetUserId: userId,
+            grantedByAdminId: adminId,
+            action: action as any,
+          });
+          await db
+            .insert(notifications)
+            .values({
+              userId,
+              type: isTrusted
+                ? "trusted_status_granted"
+                : "trusted_status_revoked",
+              message: isTrusted
+                ? 'Congratulations! You have been granted "Trusted Member" status by church administration. Your reservations are now automatically approved.'
+                : 'Notice: Your "Trusted Member" status has been adjusted by church administration.',
+            })
+            .catch(() => {});
+          updatedCount += 1;
+        } catch (err: any) {
+          errors.push({ id: userId, error: classifyError(err).message });
+        }
+      }
+
+      res.json({ success: true, updatedCount, isTrusted, errors });
+    } catch (err: any) {
+      sendSafeErrorResponse(res, "[Admin] Bulk trusted status error:", err);
+    }
+  },
+);
+
+/**
+ * Bulk assign a service to multiple users
+ */
+router.post(
+  "/users/bulk-services-assign",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const rawIds: unknown[] = Array.isArray(req.body?.ids)
+        ? req.body.ids
+        : [];
+      const ids = Array.from(
+        new Set(
+          rawIds.filter(
+            (x): x is string => typeof x === "string" && isValidUuid(x),
+          ),
+        ),
+      ).slice(0, 100);
+      const serviceId =
+        typeof req.body?.serviceId === "string" ? req.body.serviceId : "";
+      const adminId =
+        (req as any).adminSession?.adminId || (req as any).adminUser?.id || "";
+
+      if (ids.length === 0) {
+        res.status(400).json({ success: false, error: "No user IDs provided." });
+        return;
+      }
+      if (!isValidUuid(serviceId)) {
+        res
+          .status(400)
+          .json({ success: false, error: "Valid Service ID is required." });
+        return;
+      }
+
+      const [srv] = await db
+        .select()
+        .from(services)
+        .where(eq(services.id, serviceId))
+        .limit(1);
+      if (!srv) {
+        res.status(404).json({ success: false, error: "Service not found." });
+        return;
+      }
+      if (srv.isArchived) {
+        res.status(400).json({
+          success: false,
+          error: "Cannot assign an archived service.",
+        });
+        return;
+      }
+
+      let assignedCount = 0;
+      let skippedCount = 0;
+      const errors: { id: string; error: string }[] = [];
+
+      for (const userId of ids) {
+        try {
+          const [existing] = await db
+            .select({ userId: userServices.userId })
+            .from(userServices)
+            .where(
+              and(
+                eq(userServices.userId, userId),
+                eq(userServices.serviceId, serviceId),
+              ),
+            )
+            .limit(1);
+          if (existing) {
+            skippedCount += 1;
+            continue;
+          }
+          await db.transaction(async (tx) => {
+            await tx.insert(userServices).values({ userId, serviceId });
+            await tx.insert(serviceAssignmentAuditLog).values({
+              targetUserId: userId,
+              serviceId,
+              grantedByAdminId: adminId,
+              action: "granted",
+            });
+          });
+          await db
+            .insert(notifications)
+            .values({
+              userId,
+              type: "service_assigned",
+              message: `You have been assigned to service "${srv.name}". You can now view and reserve instruments belonging to this service.`,
+            })
+            .catch(() => {});
+          assignedCount += 1;
+        } catch (err: any) {
+          errors.push({ id: userId, error: classifyError(err).message });
+        }
+      }
+
+      res.json({
+        success: true,
+        serviceName: srv.name,
+        assignedCount,
+        skippedCount,
+        errors,
+      });
+    } catch (err: any) {
+      sendSafeErrorResponse(res, "[Admin] Bulk service assign error:", err);
+    }
+  },
+);
+
+/**
+ * Bulk update issue report resolution status
+ */
+router.post(
+  "/issue-reports/bulk-status",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const rawIds: unknown[] = Array.isArray(req.body?.ids)
+        ? req.body.ids
+        : [];
+      const ids = Array.from(
+        new Set(
+          rawIds.filter(
+            (x): x is string => typeof x === "string" && isValidUuid(x),
+          ),
+        ),
+      ).slice(0, 100);
+      if (ids.length === 0) {
+        res
+          .status(400)
+          .json({ success: false, error: "No report IDs provided." });
+        return;
+      }
+
+      const nextStatus =
+        typeof req.body?.resolutionStatus === "string"
+          ? req.body.resolutionStatus.trim().toLowerCase()
+          : "";
+      if (!ALLOWED_REPORT_RESOLUTION_STATUSES.has(nextStatus)) {
+        res.status(400).json({
+          success: false,
+          error:
+            "resolutionStatus must be open, acknowledged, resolved, or dismissed.",
+        });
+        return;
+      }
+
+      const cleanAdminNotes =
+        typeof req.body?.adminNotes === "string"
+          ? req.body.adminNotes.trim().slice(0, 1500)
+          : undefined;
+      const actorName = String(
+        (req as any).adminUser?.name ||
+          (req as any).adminSession?.user?.name ||
+          "Admin",
+      )
+        .trim()
+        .slice(0, 120);
+      const isTerminal = nextStatus === "resolved" || nextStatus === "dismissed";
+
+      let updatedCount = 0;
+      for (const id of ids) {
+        const updateRes =
+          cleanAdminNotes !== undefined
+            ? await db.execute(sql`
+                UPDATE reservations
+                SET condition_resolution_status = ${nextStatus},
+                    condition_admin_notes = ${cleanAdminNotes || null},
+                    condition_resolved_at = ${isTerminal ? sql`NOW()` : sql`NULL`},
+                    condition_resolved_by = ${isTerminal ? actorName : null}
+                WHERE id = ${id}::uuid
+                  AND condition_status = 'reported_issues'
+                RETURNING id
+              `)
+            : await db.execute(sql`
+                UPDATE reservations
+                SET condition_resolution_status = ${nextStatus},
+                    condition_resolved_at = ${isTerminal ? sql`NOW()` : sql`NULL`},
+                    condition_resolved_by = ${isTerminal ? actorName : null}
+                WHERE id = ${id}::uuid
+                  AND condition_status = 'reported_issues'
+                RETURNING id
+              `);
+        if ((updateRes as any).rows?.length > 0) updatedCount += 1;
+      }
+
+      res.json({ success: true, updatedCount, resolutionStatus: nextStatus });
+    } catch (err: any) {
+      sendSafeErrorResponse(res, "[Admin] Bulk issue report update error:", err);
+    }
+  },
+);
+
+/**
+ * Bulk mark admin conversations as read or unread
+ */
+router.post(
+  "/conversations/bulk-read-state",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const rawIds: unknown[] = Array.isArray(req.body?.ids)
+        ? req.body.ids
+        : [];
+      const ids = Array.from(
+        new Set(
+          rawIds.filter(
+            (x): x is string => typeof x === "string" && isValidUuid(x),
+          ),
+        ),
+      ).slice(0, 100);
+      if (ids.length === 0) {
+        res
+          .status(400)
+          .json({ success: false, error: "No conversation IDs provided." });
+        return;
+      }
+      const isRead = Boolean(req.body?.isRead);
+      let affectedCount = 0;
+
+      for (const id of ids) {
+        if (isRead) {
+          await db.execute(sql`
+            UPDATE messages
+            SET is_read = true
+            WHERE reservation_id = ${id}::uuid
+              AND sender_role = 'user'
+              AND is_read = false
+          `);
+          await db
+            .execute(sql`
+              UPDATE notifications
+              SET is_read = true
+              WHERE reservation_id = ${id}::uuid
+                AND admin_id IS NOT NULL
+                AND is_read = false
+            `)
+            .catch(() => {});
+          affectedCount += 1;
+        } else {
+          const upd = await db.execute(sql`
+            UPDATE messages
+            SET is_read = false
+            WHERE id = (
+              SELECT id FROM messages
+              WHERE reservation_id = ${id}::uuid
+                AND sender_role = 'user'
+              ORDER BY created_at DESC
+              LIMIT 1
+            )
+            RETURNING id
+          `);
+          if ((upd as any).rows?.length > 0) affectedCount += 1;
+        }
+      }
+
+      res.json({ success: true, affectedCount, isRead });
+    } catch (err: any) {
+      sendSafeErrorResponse(
+        res,
+        "[Admin] Bulk conversation read-state error:",
+        err,
+      );
+    }
+  },
+);
+
 export default router;
