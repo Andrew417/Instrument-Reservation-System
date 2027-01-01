@@ -16,6 +16,7 @@ import {
   UserX,
   UserCheck,
   ShieldOff,
+  ChevronDown,
 } from "lucide-react";
 import { getStatusColor } from "../../../lib/status-colors";
 import { LoadingSpinner } from "../../shared/LoadingSpinner";
@@ -92,6 +93,17 @@ export const UsersTab: React.FC<UsersTabProps> = ({
   const { t, i18n } = useTranslation();
   const [showUserFilters, setShowUserFilters] = useState(false);
   const [showSortPopover, setShowSortPopover] = useState(false);
+  const [expandedUserIds, setExpandedUserIds] = useState<Set<string>>(
+    new Set(),
+  );
+  const toggleUserExpanded = (id: string) => {
+    setExpandedUserIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
   const [sortBy, setSortBy] = useSessionState<UserSortKey>(
     "admin.state.usersSort",
     "name_az",
@@ -588,68 +600,35 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                     )}
                   </div>
 
-                  {/* Line 2: Phone + role/trust/no-show badges */}
-                  <div className="flex items-center flex-wrap gap-1.5 text-xs">
-                    {whatsappNumber && (
+                  {/* Line 2: Phone + quiet summary (only urgent no-show alert inline) */}
+                  <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-stone-600">
+                    {whatsappNumber ? (
                       <a
                         href={`https://wa.me/${whatsappNumber}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-mono truncate max-w-[140px] rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/25"
+                        className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-mono truncate max-w-[160px] rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/25"
                       >
                         <MessageCircle className="w-3 h-3 shrink-0" />
                         <span className="truncate">{rawPhone}</span>
                       </a>
+                    ) : (
+                      <span className="text-stone-400">—</span>
                     )}
-                    <span
-                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-bold border leading-snug ${
-                        u.isMusician
-                          ? "bg-purple-50 text-purple-800 border-purple-200"
-                          : "bg-yellow-50 text-yellow-800 border-yellow-200"
-                      }`}
-                    >
-                      {u.isMusician && (
-                        <Music2 className="w-2.5 h-2.5 shrink-0" />
-                      )}
+                    <span className="text-stone-300">·</span>
+                    <span className="text-stone-600 font-medium">
                       {u.isMusician
                         ? t("admin.users.musicianRole")
                         : t("admin.users.userRole")}
                     </span>
-                    {u.isTrusted ? (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200 leading-snug">
-                        <Sparkles className="w-2.5 h-2.5 text-amber-700 shrink-0" />
-                        {t("admin.users.trustedMember")}
-                      </span>
-                    ) : null}
                     {Number(u.noShowCount || 0) > 0 && (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-800 border border-rose-200 leading-snug">
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 leading-snug">
                         {u.noShowCount} {t("common.noShow")}
                       </span>
                     )}
                   </div>
 
-                  {/* Optional Line 3: Services */}
-                  {u.services && u.services.length > 0 && (
-                    <div className="flex items-center gap-1 flex-wrap">
-                      {u.services.map((srv: any) => (
-                        <span
-                          key={srv.id}
-                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-semibold border leading-snug ${
-                            srv.isArchived
-                              ? "bg-stone-100 text-stone-500 border-stone-200 line-through"
-                              : "bg-teal-50 text-teal-800 border-teal-200"
-                          }`}
-                        >
-                          <Church className="w-2.5 h-2.5 text-teal-600 shrink-0" />
-                          <span className="truncate max-w-[140px]">
-                            {srv.name}
-                          </span>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Inline compact action row */}
+                  {/* Inline compact action row + More details toggle */}
                   <div className="flex items-center gap-1.5 pt-1 border-t border-stone-100">
                     {isPending && (
                       <>
@@ -658,7 +637,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                           onClick={() =>
                             handleApproveRegistration(u.id, u.name)
                           }
-                          className="flex-1 h-8 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/30"
+                          className="flex-1 h-8 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/30"
                         >
                           <Check className="w-3 h-3 shrink-0" />
                           <span className="truncate">
@@ -668,7 +647,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                         <button
                           type="button"
                           onClick={() => triggerRejectUser(u)}
-                          className="flex-1 h-8 px-2.5 rounded-lg bg-stone-50 hover:bg-rose-50 text-rose-700 border border-stone-200 hover:border-rose-200 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/25"
+                          className="flex-1 h-8 px-2.5 rounded-lg bg-stone-50 hover:bg-rose-50 text-rose-700 border border-stone-200 hover:border-rose-200 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/25"
                         >
                           <X className="w-3 h-3 shrink-0" />
                           <span className="truncate">
@@ -690,32 +669,107 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                       </span>
                     </button>
 
-                    {isSuperAdmin && onPromoteUser && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onPromoteUser(
-                            u.id,
-                            u.name,
-                            Boolean(u.isMusician),
-                            false,
-                            false,
-                          )
-                        }
-                        className="h-8 px-2.5 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap shrink-0 touch-manipulation transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
-                        title={t("admin.userModal.promote", {
-                          defaultValue: "Promote / Change Role",
-                        })}
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5 text-amber-800 shrink-0" />
-                        <span>
-                          {t("admin.userModal.promote", {
-                            defaultValue: "Promote",
-                          })}
-                        </span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleUserExpanded(String(u.id));
+                      }}
+                      aria-expanded={expandedUserIds.has(String(u.id))}
+                      title={
+                        expandedUserIds.has(String(u.id))
+                          ? t("common.lessDetails")
+                          : t("common.moreDetails")
+                      }
+                      className={`h-8 px-2.5 rounded-lg border text-xs font-medium flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap shrink-0 transition ${
+                        expandedUserIds.has(String(u.id))
+                          ? "bg-amber-50 border-amber-300 text-amber-900"
+                          : "bg-white hover:bg-stone-100 border-stone-200 text-stone-600"
+                      }`}
+                    >
+                      <span>
+                        {expandedUserIds.has(String(u.id))
+                          ? t("common.lessDetails")
+                          : t("common.more")}
+                      </span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                          expandedUserIds.has(String(u.id)) ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
                   </div>
+
+                  {/* Expanded secondary metadata & actions */}
+                  {expandedUserIds.has(String(u.id)) && (
+                    <div className="pt-2 border-t border-stone-100 space-y-2 text-xs">
+                      <div className="flex items-center flex-wrap gap-1.5">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border leading-snug ${
+                            u.isMusician
+                              ? "bg-purple-50 text-purple-800 border-purple-200"
+                              : "bg-yellow-50 text-yellow-800 border-yellow-200"
+                          }`}
+                        >
+                          {u.isMusician && (
+                            <Music2 className="w-2.5 h-2.5 shrink-0" />
+                          )}
+                          {u.isMusician
+                            ? t("admin.users.musicianRole")
+                            : t("admin.users.userRole")}
+                        </span>
+                        {u.isTrusted ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-200 leading-snug">
+                            <Sparkles className="w-2.5 h-2.5 text-amber-700 shrink-0" />
+                            {t("admin.users.trustedMember")}
+                          </span>
+                        ) : null}
+                        {u.services &&
+                          u.services.map((srv: any) => (
+                            <span
+                              key={srv.id}
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border leading-snug ${
+                                srv.isArchived
+                                  ? "bg-stone-100 text-stone-500 border-stone-200 line-through"
+                                  : "bg-teal-50 text-teal-800 border-teal-200"
+                              }`}
+                            >
+                              <Church className="w-2.5 h-2.5 text-teal-600 shrink-0" />
+                              <span className="truncate max-w-[140px]">
+                                {srv.name}
+                              </span>
+                            </span>
+                          ))}
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <span className="text-xs text-stone-500 truncate">
+                          {u.email || `ID: ${String(u.id).slice(0, 8)}`}
+                        </span>
+                        {isSuperAdmin && onPromoteUser && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onPromoteUser(
+                                u.id,
+                                u.name,
+                                Boolean(u.isMusician),
+                                false,
+                                false,
+                              )
+                            }
+                            className="h-7 px-2.5 rounded-lg bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 text-xs font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 transition"
+                          >
+                            <ShieldCheck className="w-3.5 h-3.5 text-amber-800 shrink-0" />
+                            <span>
+                              {t("admin.userModal.promote", {
+                                defaultValue: "Promote",
+                              })}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -895,11 +949,11 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                       </div>
                     </td>
 
-                    {/* Services */}
+                    {/* Services (calm single chip + overflow count; full list in profile drawer) */}
                     <td className="py-3 px-2.5">
                       {u.services && u.services.length > 0 ? (
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {u.services.map((srv: any) => (
+                        <div className="flex items-center gap-1 flex-nowrap">
+                          {u.services.slice(0, 1).map((srv: any) => (
                             <span
                               key={srv.id}
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
@@ -919,6 +973,26 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                               </span>
                             </span>
                           ))}
+                          {u.services.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openUserProfile(
+                                  u.id,
+                                  "user",
+                                  filteredUsers.map((row) => row.id),
+                                );
+                              }}
+                              title={u.services
+                                .slice(1)
+                                .map((s: any) => s.name)
+                                .join(", ")}
+                              className="px-1.5 py-0.5 rounded-md bg-stone-100 hover:bg-stone-200 text-stone-600 border border-stone-200 text-[11px] font-semibold tabular-nums cursor-pointer shrink-0"
+                            >
+                              +{u.services.length - 1}
+                            </button>
+                          )}
                         </div>
                       ) : (
                         <span className="text-stone-400 text-xs">—</span>

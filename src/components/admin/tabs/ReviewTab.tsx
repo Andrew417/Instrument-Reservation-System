@@ -251,6 +251,17 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
   const [expandedSeriesIds, setExpandedSeriesIds] = React.useState<Set<string>>(
     new Set(),
   );
+  const [expandedMetaIds, setExpandedMetaIds] = React.useState<Set<string>>(
+    new Set(),
+  );
+  const toggleMetaExpanded = (id: string) => {
+    setExpandedMetaIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
   const [searchQuery, setSearchQuery] = useSessionState(
     "admin.state.reviewSearch",
     "",
@@ -928,10 +939,10 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
             )}
 
             <div className="min-w-0 flex-1 space-y-1">
-              {/* Row 1: Title · Owner · Status & type chips */}
+              {/* Row 1: Title · Owner · Status */}
               <div className="flex items-start md:items-center justify-between md:justify-start gap-x-2 gap-y-1 flex-wrap min-w-0">
                 <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap min-w-0 flex-1 md:flex-initial">
-                  <h3 className="font-bold text-stone-900 text-[13px] leading-tight truncate max-w-full">
+                  <h3 className="font-semibold text-stone-900 text-[13.5px] leading-snug truncate max-w-full">
                     {primary.service_name || "Recurring Series"}
                   </h3>
                   <span className="text-stone-300 hidden sm:inline">·</span>
@@ -940,9 +951,9 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                   )}
                 </div>
 
-                <div className="flex items-center gap-1 flex-wrap shrink-0">
+                <div className="flex items-center gap-1.5 flex-wrap shrink-0">
                   <span
-                    className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap leading-snug ${
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap leading-snug ${
                       hasPending
                         ? "bg-amber-100 text-amber-900 border border-amber-300"
                         : getStatusColor(activeStatus)
@@ -952,33 +963,12 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                       ? `${translateStatus("pending")} (${pendingCount}/${totalCount})`
                       : translateStatus(activeStatus)}
                   </span>
-                  {renderTypeBadge(primary)}
-                  <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-900 bg-amber-50 px-1.5 py-0.5 rounded-md border border-amber-200 whitespace-nowrap leading-snug">
-                    <Repeat className="w-2.5 h-2.5 text-amber-700 shrink-0" />
-                    <span>
-                      {t("admin.review.datesCount", {
-                        count: occurrences.length,
-                        defaultValue: `${occurrences.length} dates`,
-                      })}
-                    </span>
-                  </span>
-                  {primary.series_pattern_type && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-200 text-[11px] font-bold capitalize leading-snug">
-                      {primary.series_pattern_type}
-                    </span>
-                  )}
-                  {primary.is_type_request && (
-                    <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-purple-900 bg-purple-50 px-1.5 py-0.5 rounded-md border border-purple-200 whitespace-nowrap leading-snug">
-                      <Sparkles className="w-2.5 h-2.5 text-purple-700 shrink-0" />
-                      <span>{isAr ? "طلب حسب النوع" : "Type request"}</span>
-                    </span>
-                  )}
                 </div>
               </div>
 
-              {/* Row 2: Instrument · Date/Time · Location · Musician */}
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-600 leading-snug">
-                <span className="font-semibold text-stone-800 inline-flex items-center gap-1 min-w-0 max-w-full">
+              {/* Row 2: Instrument · Date span (time) */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-600 leading-relaxed">
+                <span className="font-medium text-stone-800 inline-flex items-center gap-1.5 min-w-0 max-w-full">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-700 shrink-0" />
                   <span className="truncate">
                     {primary.instrument_name ||
@@ -987,26 +977,12 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                         : `Type: ${primary.requested_type || "Any"}`)}
                   </span>
                 </span>
-                <span className="text-stone-300">•</span>
-                <span className="inline-flex items-center gap-1 font-medium text-stone-700 whitespace-nowrap tabular-nums">
+                <span className="text-stone-300">·</span>
+                <span className="inline-flex items-center gap-1 text-stone-600 whitespace-nowrap tabular-nums">
                   <CalendarDays className="w-3 h-3 text-stone-400 shrink-0" />
                   <span>{dateSpanText}</span>
-                  <span className="text-stone-500 font-normal">
-                    ({timeFormatted})
-                  </span>
+                  <span className="text-stone-500">({timeFormatted})</span>
                 </span>
-                {primary.service_location && (
-                  <>
-                    <span className="text-stone-300">•</span>
-                    {renderLocationBadge(primary)}
-                  </>
-                )}
-                {primary.musician_name && (
-                  <>
-                    <span className="text-stone-300">•</span>
-                    {renderMusician(primary)}
-                  </>
-                )}
               </div>
             </div>
           </div>
@@ -1062,7 +1038,6 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
               </>
             )}
 
-            {renderCalendarButton(primary)}
             {renderDetailsButton(
               primary.id,
               "View details and conversation for this series",
@@ -1072,9 +1047,39 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
+                toggleMetaExpanded(`series:${seriesId}`);
+              }}
+              aria-expanded={expandedMetaIds.has(`series:${seriesId}`)}
+              title={
+                expandedMetaIds.has(`series:${seriesId}`)
+                  ? t("common.lessDetails")
+                  : t("common.moreDetails")
+              }
+              className={`h-8 md:h-7 px-2 rounded-lg border text-xs font-medium flex items-center justify-center gap-1 transition cursor-pointer shrink-0 whitespace-nowrap ${
+                expandedMetaIds.has(`series:${seriesId}`)
+                  ? "bg-amber-50 border-amber-300 text-amber-900"
+                  : "bg-white hover:bg-stone-100 border-stone-200 text-stone-600"
+              }`}
+            >
+              <span className="hidden sm:inline">
+                {expandedMetaIds.has(`series:${seriesId}`)
+                  ? t("common.lessDetails")
+                  : t("common.more")}
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  expandedMetaIds.has(`series:${seriesId}`) ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
                 toggleSeriesExpanded(seriesId);
               }}
-              className={`h-8 md:h-7 px-2 rounded-lg border text-xs font-bold flex items-center justify-center gap-1 transition cursor-pointer shrink-0 whitespace-nowrap ${
+              className={`h-8 md:h-7 px-2 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1 transition cursor-pointer shrink-0 whitespace-nowrap ${
                 isExpanded
                   ? "bg-amber-100 border-amber-300 text-amber-900"
                   : "bg-stone-100 hover:bg-stone-200 border-stone-200 text-stone-700"
@@ -1091,6 +1096,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
               }
               aria-expanded={isExpanded}
             >
+              <Repeat className="w-3 h-3 shrink-0" />
               <span className="tabular-nums">{occurrences.length}</span>
               <ChevronDown
                 className={`w-3.5 h-3.5 transition-transform duration-200 ${
@@ -1100,6 +1106,52 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
             </button>
           </div>
         </div>
+
+        {expandedMetaIds.has(`series:${seriesId}`) && (
+          <div className="px-3 py-2.5 border-t border-stone-200/60 bg-stone-50/70 space-y-2 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {renderTypeBadge(primary)}
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-900 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200 leading-snug">
+                <Repeat className="w-2.5 h-2.5 text-amber-700 shrink-0" />
+                <span>
+                  {t("admin.review.datesCount", {
+                    count: occurrences.length,
+                    defaultValue: `${occurrences.length} dates`,
+                  })}
+                </span>
+              </span>
+              {primary.series_pattern_type && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-white text-stone-700 border border-stone-200 text-[11px] font-semibold capitalize leading-snug">
+                  {primary.series_pattern_type}
+                </span>
+              )}
+              {primary.is_type_request && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-900 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200 leading-snug">
+                  <Sparkles className="w-2.5 h-2.5 text-purple-700 shrink-0" />
+                  <span>{isAr ? "طلب حسب النوع" : "Type request"}</span>
+                </span>
+              )}
+              {primary.service_location && renderLocationBadge(primary)}
+              {primary.musician_name && renderMusician(primary)}
+            </div>
+            {(primary.note || primary.rejection_reason) && (
+              <div className="text-xs text-stone-600 leading-relaxed">
+                {primary.note && <p>{primary.note}</p>}
+                {primary.rejection_reason && (
+                  <p className="text-rose-700 mt-0.5">{primary.rejection_reason}</p>
+                )}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-stone-200/50">
+              <span className="text-xs text-stone-500 font-mono tabular-nums">
+                ID: {String(seriesId).slice(0, 8)}
+              </span>
+              <div className="flex items-center gap-1.5">
+                {renderCalendarButton(primary)}
+              </div>
+            </div>
+          </div>
+        )}
 
         {isExpanded && (
           <div className="border-t border-stone-200/70 bg-stone-50/50 divide-y divide-stone-200/50">
@@ -1258,40 +1310,27 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
             )}
 
             <div className="min-w-0 flex-1 space-y-1">
-              {/* Row 1: Service title · Owner · Status & chips */}
+              {/* Row 1: Service title · Owner · Status (+ urgent flags only) */}
               <div className="flex items-start md:items-center justify-between md:justify-start gap-x-2 gap-y-1 flex-wrap min-w-0">
                 <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap min-w-0 flex-1 md:flex-initial">
-                  <h3 className="font-bold text-stone-900 text-[13px] leading-tight truncate max-w-full">
+                  <h3 className="font-semibold text-stone-900 text-[13.5px] leading-snug truncate max-w-full">
                     {r.service_name || "Reservation"}
                   </h3>
                   <span className="text-stone-300 hidden sm:inline">·</span>
                   {renderOwner(r, () => handleToggleSelectReservation(r.id))}
                 </div>
 
-                <div className="flex items-center gap-1 flex-wrap shrink-0">
+                <div className="flex items-center gap-1.5 flex-wrap shrink-0">
                   <span
-                    className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap leading-snug ${getStatusColor(
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap leading-snug ${getStatusColor(
                       r.status,
                     )}`}
                   >
                     {translateStatus(r.status)}
                   </span>
-                  {renderTypeBadge(r)}
-                  {r.is_type_request && (
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-purple-100 text-purple-900 border border-purple-200 whitespace-nowrap leading-snug">
-                      <Sparkles className="w-2.5 h-2.5 text-purple-700 shrink-0" />
-                      <span>{isAr ? "طلب حسب النوع" : "Type request"}</span>
-                    </span>
-                  )}
-                  {isFullDayRow && (
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold whitespace-nowrap leading-snug">
-                      <Sun className="w-2.5 h-2.5 text-amber-700 shrink-0" />
-                      <span>{t("common.fullDay")}</span>
-                    </span>
-                  )}
                   {limits && limits.length > 0 && (
                     <span
-                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap leading-snug"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap leading-snug"
                       title={limits.join(", ")}
                     >
                       <AlertTriangle className="w-2.5 h-2.5 text-amber-700 shrink-0" />
@@ -1303,7 +1342,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                     </span>
                   )}
                   {r.is_no_show && (
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200 whitespace-nowrap leading-snug">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-100 text-rose-800 border border-rose-200 whitespace-nowrap leading-snug">
                       <AlertTriangle className="w-2.5 h-2.5 text-rose-600 shrink-0" />
                       <span>{t("common.noShow")}</span>
                     </span>
@@ -1311,9 +1350,9 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                 </div>
               </div>
 
-              {/* Row 2: Instrument · Date/Time · Location · Musician */}
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-600 leading-snug">
-                <span className="font-semibold text-stone-800 inline-flex items-center gap-1 min-w-0 max-w-full">
+              {/* Row 2: Instrument · Date/Time */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-600 leading-relaxed">
+                <span className="font-medium text-stone-800 inline-flex items-center gap-1.5 min-w-0 max-w-full">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-700 shrink-0" />
                   <span className="truncate">
                     {r.instrument_name ||
@@ -1322,8 +1361,8 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                         : `Awaiting assignment (${r.requested_type || "Instrument"})`)}
                   </span>
                 </span>
-                <span className="text-stone-300">•</span>
-                <span className="inline-flex items-center gap-1 font-medium text-stone-700 whitespace-nowrap tabular-nums">
+                <span className="text-stone-300">·</span>
+                <span className="inline-flex items-center gap-1 text-stone-600 whitespace-nowrap tabular-nums">
                   <CalendarDays className="w-3 h-3 text-stone-400 shrink-0" />
                   <span>
                     {new Date(r.start_time).toLocaleDateString("en-US", {
@@ -1331,24 +1370,12 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                       day: "numeric",
                     })}
                   </span>
-                  <span className="text-stone-500 font-normal">
+                  <span className="text-stone-500">
                     ({new Date(r.start_time).toLocaleTimeString([], SHORT_TIME)}
                     {" – "}
                     {new Date(r.end_time).toLocaleTimeString([], SHORT_TIME)})
                   </span>
                 </span>
-                {r.service_location && (
-                  <>
-                    <span className="text-stone-300">•</span>
-                    {renderLocationBadge(r)}
-                  </>
-                )}
-                {r.musician_name && (
-                  <>
-                    <span className="text-stone-300">•</span>
-                    {renderMusician(r)}
-                  </>
-                )}
               </div>
             </div>
           </div>
@@ -1399,50 +1426,112 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                 </>
               )}
 
-              {r.status === "approved" && openAssignModal && (
-                <button
-                  type="button"
-                  onClick={() => openAssignModal(r, false, true)}
-                  className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-stone-700 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap"
-                  title="Move approved booking to a different instrument"
-                >
-                  <Sparkles className="w-3 h-3 text-amber-700 shrink-0" />
-                  <span className="truncate">
-                    {isAr ? "تغيير الآلة" : "Reassign"}
-                  </span>
-                </button>
-              )}
-
-              {r.status === "completed" &&
-                (r.is_no_show ? (
-                  <button
-                    type="button"
-                    onClick={() => handleUnmarkNoShow(r.id)}
-                    className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer touch-manipulation whitespace-nowrap"
-                    title={t("common.unmarkNoShow")}
-                  >
-                    <UserCheck className="w-3 h-3 text-stone-600 shrink-0" />
-                    <span className="truncate">{t("common.unmarkNoShow")}</span>
-                  </button>
-                ) : (
-                  showNoShowActions && (
-                    <button
-                      type="button"
-                      onClick={() => handleMarkNoShow(r.id)}
-                      className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer touch-manipulation whitespace-nowrap"
-                      title={t("common.markNoShow")}
-                    >
-                      <UserX className="w-3 h-3 text-rose-700 shrink-0" />
-                      <span className="truncate">{t("common.markNoShow")}</span>
-                    </button>
-                  )
-                ))}
-
-              {renderCalendarButton(r)}
               {renderDetailsButton(r.id, "View details and conversation")}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleMetaExpanded(String(r.id));
+                }}
+                aria-expanded={expandedMetaIds.has(String(r.id))}
+                title={
+                  expandedMetaIds.has(String(r.id))
+                    ? t("common.lessDetails")
+                    : t("common.moreDetails")
+                }
+                className={`h-8 md:h-7 px-2 rounded-lg border text-xs font-medium flex items-center justify-center gap-1 transition cursor-pointer shrink-0 whitespace-nowrap ${
+                  expandedMetaIds.has(String(r.id))
+                    ? "bg-amber-50 border-amber-300 text-amber-900"
+                    : "bg-white hover:bg-stone-100 border-stone-200 text-stone-600"
+                }`}
+              >
+                <span className="hidden sm:inline">
+                  {expandedMetaIds.has(String(r.id))
+                    ? t("common.lessDetails")
+                    : t("common.more")}
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    expandedMetaIds.has(String(r.id)) ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
             </div>
           )}
         </div>
+
+        {!isSelectionMode && expandedMetaIds.has(String(r.id)) && (
+          <div className="px-3 py-2.5 border-t border-stone-200/60 bg-stone-50/70 space-y-2 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {renderTypeBadge(r)}
+              {r.is_type_request && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-purple-100 text-purple-900 border border-purple-200 leading-snug">
+                  <Sparkles className="w-2.5 h-2.5 text-purple-700 shrink-0" />
+                  <span>{isAr ? "طلب حسب النوع" : "Type request"}</span>
+                </span>
+              )}
+              {isFullDayRow && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-semibold leading-snug">
+                  <Sun className="w-2.5 h-2.5 text-amber-700 shrink-0" />
+                  <span>{t("common.fullDay")}</span>
+                </span>
+              )}
+              {r.service_location && renderLocationBadge(r)}
+              {r.musician_name && renderMusician(r)}
+            </div>
+            {(r.note || r.rejection_reason || (limits && limits.length > 0)) && (
+              <div className="space-y-1 text-xs text-stone-600 leading-relaxed">
+                {limits && limits.length > 0 && (
+                  <p className="text-amber-900">{limits.join(" · ")}</p>
+                )}
+                {r.note && <p>{r.note}</p>}
+                {r.rejection_reason && (
+                  <p className="text-rose-700">{r.rejection_reason}</p>
+                )}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-stone-200/50">
+              <span className="text-xs text-stone-500 font-mono tabular-nums">
+                ID: {String(r.id).slice(0, 8)}
+              </span>
+              <div className="flex items-center gap-1.5">
+                {r.status === "approved" && openAssignModal && (
+                  <button
+                    type="button"
+                    onClick={() => openAssignModal(r, false, true)}
+                    className="h-7 px-2.5 rounded-lg bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 text-xs font-semibold transition flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  >
+                    <Sparkles className="w-3 h-3 text-amber-700 shrink-0" />
+                    <span>{isAr ? "تغيير الآلة" : "Reassign"}</span>
+                  </button>
+                )}
+                {r.status === "completed" &&
+                  (r.is_no_show ? (
+                    <button
+                      type="button"
+                      onClick={() => handleUnmarkNoShow(r.id)}
+                      className="h-7 px-2.5 rounded-lg bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-xs font-semibold flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
+                    >
+                      <UserCheck className="w-3 h-3 text-stone-600 shrink-0" />
+                      <span>{t("common.unmarkNoShow")}</span>
+                    </button>
+                  ) : (
+                    showNoShowActions && (
+                      <button
+                        type="button"
+                        onClick={() => handleMarkNoShow(r.id)}
+                        className="h-7 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 text-xs font-semibold flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
+                      >
+                        <UserX className="w-3 h-3 text-rose-700 shrink-0" />
+                        <span>{t("common.markNoShow")}</span>
+                      </button>
+                    )
+                  ))}
+                {renderCalendarButton(r)}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   };

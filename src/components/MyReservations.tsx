@@ -153,6 +153,12 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>(
     {},
   );
+  const [expandedMetaIds, setExpandedMetaIds] = useState<
+    Record<string, boolean>
+  >({});
+  const toggleMetaExpanded = (id: string) => {
+    setExpandedMetaIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const [cancellingItem, setCancellingItem] = useState<{
     id: string;
@@ -991,16 +997,16 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                       )}
 
                       <div className="min-w-0 flex-1 space-y-1">
-                        {/* Line 1: Service + status + compact chips */}
+                        {/* Line 1: Service + status (+ urgent flags only) */}
                         <div className="flex items-center flex-wrap gap-1.5 min-w-0">
                           <span
-                            className="font-bold text-stone-900 text-[13px] leading-tight group-hover:text-amber-900 transition truncate max-w-full"
+                            className="font-semibold text-stone-900 text-[13.5px] leading-snug group-hover:text-amber-900 transition truncate max-w-full"
                             title={serviceLabel}
                           >
                             {serviceLabel}
                           </span>
                           <span
- className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap leading-snug shrink-0 ${getStatusColor(
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap leading-snug shrink-0 ${getStatusColor(
                               res.status,
                             )}`}
                           >
@@ -1008,48 +1014,13 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                               ? String(t(STATUS_LABEL_KEYS[res.status] as any))
                               : res.status}
                           </span>
-                          {isFullDayItem && (
-                            <span
-                              title={t("common.fullDay")}
-                              aria-label={t("common.fullDay")}
-                              className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 shrink-0"
-                            >
-                              <Sun className="w-3 h-3" />
-                            </span>
-                          )}
                           {res.is_no_show && (
- <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800 border border-rose-200 leading-snug shrink-0">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800 border border-rose-200 leading-snug shrink-0">
                               {t("common.noShow")}
                             </span>
                           )}
-                          {res.reservation_type === "outside_church" && (
- <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-purple-100 text-purple-900 border border-purple-200 leading-snug shrink-0">
-                              <DollarSign className="w-2.5 h-2.5" />
-                              {t("common.outsideChurch")}
-                            </span>
-                          )}
-                          {Boolean(res.is_type_request) && (
- <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-900 border border-purple-200 leading-snug shrink-0">
-                              <Sparkles className="w-2.5 h-2.5 text-purple-700" />
-                              {res.instrument_id
-                                ? t("reservations.assignedTypeRequest", {
-                                    defaultValue: "Type Request (Assigned)",
-                                  })
-                                : t("reservations.typeRequestPending", {
-                                    defaultValue: "Type Request",
-                                  })}
-                            </span>
-                          )}
-                          {res.condition_status === "pristine" && (
- <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-700 border border-stone-200 leading-snug shrink-0">
-                              <ShieldCheck className="w-2.5 h-2.5 text-stone-500" />
-                              <span>
-                                {isRTL ? "لا توجد بلاغات" : "No problems"}
-                              </span>
-                            </span>
-                          )}
                           {res.condition_status === "reported_issues" && (
- <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-300 leading-snug shrink-0">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-300 leading-snug shrink-0">
                               <AlertTriangle className="w-2.5 h-2.5 text-amber-600" />
                               <span>
                                 {isRTL ? "مشكلة مُبلّغ عنها" : "Problem Reported"}
@@ -1058,154 +1029,228 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                           )}
                         </div>
 
-                        {/* Line 2: Instrument + date/time + hall + admin booked */}
- <div className="text-xs text-stone-600 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-snug">
-                          <span className="font-semibold text-stone-800 truncate max-w-full">
+                        {/* Line 2: Instrument · date/time */}
+                        <div className="text-xs text-stone-600 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-relaxed">
+                          <span className="font-medium text-stone-800 truncate max-w-full">
                             {instrumentLabel}
                           </span>
-                          {isAdmin &&
-                            (res.instrument_alias || res.instrumentAlias) && (
- <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-violet-50 text-violet-800 border border-violet-200 leading-snug shrink-0">
-                                {res.instrument_alias || res.instrumentAlias}
-                              </span>
-                            )}
                           <span className="text-stone-300">·</span>
-                          <span className="text-stone-500 font-medium whitespace-nowrap tabular-nums">
+                          <span className="text-stone-500 whitespace-nowrap tabular-nums">
                             {dateStr} ({timeStr})
                           </span>
-                          {locationLabel && (
-                            <>
-                              <span className="text-stone-300">·</span>
-                              <span className="inline-flex items-center gap-0.5 text-amber-800 font-medium truncate max-w-[180px]">
-                                <Church className="w-3 h-3 text-amber-700 shrink-0" />
-                                <span className="truncate">{locationLabel}</span>
-                              </span>
-                            </>
-                          )}
-                          {isAdminBooked && (
-                            <>
-                              <span className="text-stone-300">·</span>
-                              <span className="inline-flex items-center gap-0.5 text-amber-800 font-semibold shrink-0">
-                                <Shield className="w-3 h-3 shrink-0" />
-                                <span>{t("common.adminBooked")}</span>
-                              </span>
-                            </>
-                          )}
                         </div>
                       </div>
                     </div>
 
-                    {/* Inline actions (right on desktop, compact bottom row on mobile) */}
+                    {/* Primary action + More details toggle */}
                     <div className="flex items-center flex-wrap md:flex-nowrap gap-1.5 pt-2 mt-2 border-t border-stone-100 md:pt-0 md:mt-0 md:border-t-0 md:shrink-0">
-                      {onViewInCalendar && (() => {
-                        const rawIso =
-                          res.reservation_date && /^\d{4}-\d{2}-\d{2}$/.test(res.reservation_date)
-                            ? res.reservation_date
-                            : (() => {
-                                const d = new Date(res.start_time || res.startTime);
-                                return isNaN(d.getTime()) ? null : getCairoDateString(d);
-                              })();
-                        if (!rawIso) return null;
-                        return (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onViewInCalendar(rawIso);
-                            }}
-                            title={t("common.viewInCalendar", {
-                              defaultValue: "View in Calendar",
-                            })}
-                            aria-label={t("common.viewInCalendar", {
-                              defaultValue: "View in Calendar",
-                            })}
-                            className="h-8 w-8 md:h-7 md:w-7 bg-white hover:bg-amber-50 active:bg-amber-100 text-amber-800 border border-stone-200 hover:border-amber-300 rounded-lg transition flex items-center justify-center cursor-pointer shrink-0 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
-                          >
-                            <CalendarDays className="w-3.5 h-3.5 shrink-0" />
-                          </button>
-                        );
-                      })()}
-                      {!isPast && !isCancelled && (
-                        <button
-                          type="button"
-                          onClick={() => onEditReservation(res)}
- className="h-8 md:h-7 px-2.5 bg-white hover:bg-stone-100 active:bg-stone-200 text-stone-700 border border-stone-200 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1 cursor-pointer shrink-0 touch-manipulation whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
-                          title={t("common.edit")}
-                        >
-                          <Edit className="w-3 h-3 text-stone-500 shrink-0" />
-                          <span>{t("common.edit")}</span>
-                        </button>
-                      )}
-
-                      {canPay && (
+                      {canPay ? (
                         <button
                           type="button"
                           onClick={() => onSelectReservationDetail(res.id, visibleReservationIds)}
                           title={t("reservationDetail.payNow") || "Pay"}
- className="h-8 md:h-7 px-2.5 bg-amber-800 hover:bg-amber-900 active:bg-amber-950 text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1 cursor-pointer shrink-0 touch-manipulation shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/30"
+                          className="flex-1 md:flex-initial h-8 md:h-7 px-2.5 bg-amber-800 hover:bg-amber-900 active:bg-amber-950 text-white text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1 cursor-pointer shrink-0 touch-manipulation shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/30"
                         >
                           <DollarSign className="w-3 h-3 shrink-0" />
                           <span>{t("reservationDetail.pay") || "Pay"}</span>
                         </button>
-                      )}
-
-                      {canReport && onOpenConditionCheck && (
+                      ) : (
                         <button
                           type="button"
-                          onClick={() => onOpenConditionCheck(res)}
- className="h-8 md:h-7 px-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1 cursor-pointer shrink-0 touch-manipulation whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/25"
-                          title={
-                            isRTL ? "الإبلاغ عن مشكلة" : "Report a Problem"
-                          }
+                          onClick={() => onSelectReservationDetail(res.id, visibleReservationIds)}
+                          className="flex-1 md:flex-initial h-8 md:h-7 px-2.5 bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white text-xs font-semibold rounded-lg transition cursor-pointer whitespace-nowrap touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
                         >
-                          <ShieldCheck className="w-3 h-3 text-emerald-700 shrink-0" />
-                          <span>
-                            {res.condition_status &&
-                            res.condition_status !== "uninspected"
-                              ? isRTL
-                                ? "تعديل البلاغ"
-                                : "Edit Report"
-                              : isRTL
-                                ? "بلاغ"
-                                : "Report"}
-                          </span>
+                          {t("myReservations.viewDetails")}
                         </button>
                       )}
 
                       <button
                         type="button"
-                        onClick={() => onSelectReservationDetail(res.id, visibleReservationIds)}
- className="flex-1 md:flex-initial h-8 md:h-7 px-2.5 bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white text-xs font-bold rounded-lg transition cursor-pointer whitespace-nowrap touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleMetaExpanded(String(res.id));
+                        }}
+                        aria-expanded={Boolean(expandedMetaIds[String(res.id)])}
+                        title={
+                          expandedMetaIds[String(res.id)]
+                            ? t("common.lessDetails")
+                            : t("common.moreDetails")
+                        }
+                        className={`h-8 md:h-7 px-2 rounded-lg border text-xs font-medium flex items-center justify-center gap-1 transition cursor-pointer shrink-0 whitespace-nowrap ${
+                          expandedMetaIds[String(res.id)]
+                            ? "bg-amber-50 border-amber-300 text-amber-900"
+                            : "bg-white hover:bg-stone-100 border-stone-200 text-stone-600"
+                        }`}
                       >
-                        {t("myReservations.viewDetails")}
+                        <span className="hidden sm:inline">
+                          {expandedMetaIds[String(res.id)]
+                            ? t("common.lessDetails")
+                            : t("common.more")}
+                        </span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                            expandedMetaIds[String(res.id)] ? "rotate-180" : ""
+                          }`}
+                        />
                       </button>
-
-                      {!isPast && !isCancelled && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setCancellingItem({
-                              id: res.id,
-                              mode: "single",
-                              title: t("myReservations.cancelSingleItemTitle", {
-                                instrument: getReservationInstrumentDisplayName(
-                                  res,
-                                  isAdmin,
-                                ),
-                                date: dateStr,
-                              }),
-                            });
-                          }}
-                          title={t("common.cancel")}
-                          aria-label={t("common.cancel")}
-                          className="w-8 h-8 md:w-7 md:h-7 rounded-lg bg-red-50 hover:bg-red-100 active:bg-red-200 text-red-600 border border-red-200 flex items-center justify-center transition cursor-pointer shrink-0 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/25"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
                     </div>
                   </div>
+
+                  {/* Expanded secondary details & actions */}
+                  {expandedMetaIds[String(res.id)] && (
+                    <div className="px-3 py-2.5 border-t border-stone-100 bg-stone-50/70 space-y-2 text-xs">
+                      <div className="flex items-center flex-wrap gap-1.5">
+                        {isFullDayItem && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-semibold leading-snug">
+                            <Sun className="w-3 h-3 shrink-0" />
+                            <span>{t("common.fullDay")}</span>
+                          </span>
+                        )}
+                        {res.reservation_type === "outside_church" && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-purple-100 text-purple-900 border border-purple-200 leading-snug">
+                            <DollarSign className="w-2.5 h-2.5 shrink-0" />
+                            {t("common.outsideChurch")}
+                          </span>
+                        )}
+                        {Boolean(res.is_type_request) && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-purple-50 text-purple-900 border border-purple-200 leading-snug">
+                            <Sparkles className="w-2.5 h-2.5 text-purple-700 shrink-0" />
+                            {res.instrument_id
+                              ? t("reservations.assignedTypeRequest", {
+                                  defaultValue: "Type Request (Assigned)",
+                                })
+                              : t("reservations.typeRequestPending", {
+                                  defaultValue: "Type Request",
+                                })}
+                          </span>
+                        )}
+                        {res.condition_status === "pristine" && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-700 border border-stone-200 leading-snug">
+                            <ShieldCheck className="w-2.5 h-2.5 text-stone-500 shrink-0" />
+                            <span>{isRTL ? "لا توجد بلاغات" : "No problems"}</span>
+                          </span>
+                        )}
+                        {isAdmin &&
+                          (res.instrument_alias || res.instrumentAlias) && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-violet-50 text-violet-800 border border-violet-200 leading-snug">
+                              {res.instrument_alias || res.instrumentAlias}
+                            </span>
+                          )}
+                        {locationLabel && (
+                          <span className="inline-flex items-center gap-1 text-amber-800 font-medium">
+                            <Church className="w-3 h-3 text-amber-700 shrink-0" />
+                            <span>{locationLabel}</span>
+                          </span>
+                        )}
+                        {isAdminBooked && (
+                          <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
+                            <Shield className="w-3 h-3 shrink-0" />
+                            <span>{t("common.adminBooked")}</span>
+                          </span>
+                        )}
+                      </div>
+
+                      {res.note && (
+                        <p className="text-xs text-stone-600 leading-relaxed">
+                          {res.note}
+                        </p>
+                      )}
+
+                      <div className="flex items-center flex-wrap justify-between gap-2 pt-1.5 border-t border-stone-200/50">
+                        <span className="text-xs text-stone-500 font-mono tabular-nums">
+                          ID: {String(res.id).slice(0, 8)}
+                        </span>
+                        <div className="flex items-center flex-wrap gap-1.5">
+                          {onViewInCalendar && (() => {
+                            const rawIso =
+                              res.reservation_date && /^\d{4}-\d{2}-\d{2}$/.test(res.reservation_date)
+                                ? res.reservation_date
+                                : (() => {
+                                    const d = new Date(res.start_time || res.startTime);
+                                    return isNaN(d.getTime()) ? null : getCairoDateString(d);
+                                  })();
+                            if (!rawIso) return null;
+                            return (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onViewInCalendar(rawIso);
+                                }}
+                                className="h-7 px-2 bg-white hover:bg-amber-50 text-amber-800 border border-stone-200 hover:border-amber-300 rounded-lg text-xs font-medium transition flex items-center gap-1 cursor-pointer shrink-0"
+                              >
+                                <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+                                <span>{t("common.viewInCalendar", { defaultValue: "View in Calendar" })}</span>
+                              </button>
+                            );
+                          })()}
+                          {!isPast && !isCancelled && (
+                            <button
+                              type="button"
+                              onClick={() => onEditReservation(res)}
+                              className="h-7 px-2.5 bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 text-xs font-semibold rounded-lg transition flex items-center gap-1 cursor-pointer shrink-0"
+                            >
+                              <Edit className="w-3 h-3 text-stone-500 shrink-0" />
+                              <span>{t("common.edit")}</span>
+                            </button>
+                          )}
+                          {canReport && onOpenConditionCheck && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenConditionCheck(res)}
+                              className="h-7 px-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-semibold rounded-lg transition flex items-center gap-1 cursor-pointer shrink-0"
+                            >
+                              <ShieldCheck className="w-3 h-3 text-emerald-700 shrink-0" />
+                              <span>
+                                {res.condition_status &&
+                                res.condition_status !== "uninspected"
+                                  ? isRTL
+                                    ? "تعديل البلاغ"
+                                    : "Edit Report"
+                                  : isRTL
+                                    ? "بلاغ"
+                                    : "Report"}
+                              </span>
+                            </button>
+                          )}
+                          {canPay && (
+                            <button
+                              type="button"
+                              onClick={() => onSelectReservationDetail(res.id, visibleReservationIds)}
+                              className="h-7 px-2.5 bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 text-xs font-semibold rounded-lg transition cursor-pointer shrink-0"
+                            >
+                              {t("myReservations.viewDetails")}
+                            </button>
+                          )}
+                          {!isPast && !isCancelled && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setCancellingItem({
+                                  id: res.id,
+                                  mode: "single",
+                                  title: t("myReservations.cancelSingleItemTitle", {
+                                    instrument: getReservationInstrumentDisplayName(
+                                      res,
+                                      isAdmin,
+                                    ),
+                                    date: dateStr,
+                                  }),
+                                });
+                              }}
+                              title={t("common.cancel")}
+                              aria-label={t("common.cancel")}
+                              className="h-7 px-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-semibold flex items-center gap-1 transition cursor-pointer shrink-0"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>{t("common.cancel")}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             }
@@ -1272,153 +1317,201 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                     </div>
 
                     <div className="min-w-0 flex-1 space-y-1">
-                      {/* Line 1: Service + pattern + outside badge */}
+                      {/* Line 1: Service + single status/series pill */}
                       <div className="flex items-center flex-wrap gap-1.5 min-w-0">
                         <span
-                          className="font-bold text-stone-900 text-[13px] leading-tight group-hover:text-amber-900 transition truncate max-w-full"
+                          className="font-semibold text-stone-900 text-[13.5px] leading-snug group-hover:text-amber-900 transition truncate max-w-full"
                           title={sg.serviceName}
                         >
                           {sg.serviceName}
                         </span>
                         <span
- className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-bold capitalize leading-snug shrink-0 ${
-                            String(sg.patternType).toLowerCase() === "weekly"
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold leading-snug shrink-0 ${
+                            pendingCount > 0
                               ? "bg-amber-100 text-amber-900 border border-amber-300"
-                              : "bg-stone-100 text-stone-700 border border-stone-200"
+                              : approvedCount > 0
+                                ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                : "bg-stone-100 text-stone-600 border border-stone-200"
                           }`}
                         >
-                          {t("myReservations.patternSuffix", {
-                            pattern: sg.patternType,
+                          {t("myReservations.approvedPendingCount", {
+                            approved: approvedCount,
+                            pending: pendingCount,
                           })}
                         </span>
-                        {sg.reservationType === "outside_church" && (
- <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-purple-100 text-purple-900 border border-purple-200 leading-snug shrink-0">
-                            <DollarSign className="w-2.5 h-2.5" />
-                            {t("common.outsideChurch")}
-                          </span>
-                        )}
                       </div>
 
-                      {/* Line 2: Instrument + date/time + hall + admin booked */}
- <div className="text-xs text-stone-600 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-snug">
-                        <span className="font-semibold text-stone-800 truncate max-w-full">
+                      {/* Line 2: Instrument · first date/time */}
+                      <div className="text-xs text-stone-600 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-relaxed">
+                        <span className="font-medium text-stone-800 truncate max-w-full">
                           {sg.instrumentName}
                         </span>
-                        {isAdmin &&
-                          (firstOcc?.instrument_alias ||
-                            firstOcc?.instrumentAlias) && (
- <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-violet-50 text-violet-800 border border-violet-200 leading-snug shrink-0">
-                              {firstOcc.instrument_alias ||
-                                firstOcc.instrumentAlias}
-                            </span>
-                          )}
                         <span className="text-stone-300">·</span>
-                        <span className="text-stone-500 font-medium whitespace-nowrap tabular-nums">
+                        <span className="text-stone-500 whitespace-nowrap tabular-nums">
                           {firstDateStr} ({firstTimeStr})
                         </span>
-                        {sg.serviceLocation && (
-                          <>
-                            <span className="text-stone-300">·</span>
-                            <span className="inline-flex items-center gap-0.5 text-amber-800 font-medium truncate max-w-[180px]">
-                              <Church className="w-3 h-3 text-amber-700 shrink-0" />
-                              <span className="truncate">
-                                {sg.serviceLocation}
-                              </span>
-                            </span>
-                          </>
-                        )}
-                        {sg.occurrences.some(
-                          (occ) => occ.booked_by_admin || occ.bookedByAdmin,
-                        ) && (
-                          <>
-                            <span className="text-stone-300">·</span>
-                            <span className="inline-flex items-center gap-0.5 text-amber-800 font-semibold shrink-0">
-                              <Shield className="w-3 h-3 shrink-0" />
-                              <span>{t("common.adminBooked")}</span>
-                            </span>
-                          </>
-                        )}
                       </div>
                     </div>
                   </div>
 
-                  {/* Inline actions */}
+                  {/* Primary action + More details toggle */}
                   <div className="flex items-center gap-1.5 pt-2 mt-2 border-t border-stone-100 md:pt-0 md:mt-0 md:border-t-0 md:shrink-0">
-                    {onViewInCalendar && (() => {
-                      const rawIso =
-                        firstOcc?.reservation_date && /^\d{4}-\d{2}-\d{2}$/.test(firstOcc.reservation_date)
-                          ? firstOcc.reservation_date
-                          : (() => {
-                              const d = new Date(firstOcc?.start_time || firstOcc?.startTime);
-                              return isNaN(d.getTime()) ? null : getCairoDateString(d);
-                            })();
-                      if (!rawIso) return null;
-                      return (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onViewInCalendar(rawIso);
-                          }}
-                          title={t("common.viewInCalendar", {
-                            defaultValue: "View in Calendar",
-                          })}
-                          aria-label={t("common.viewInCalendar", {
-                            defaultValue: "View in Calendar",
-                          })}
-                          className="h-8 w-8 md:h-7 md:w-7 bg-white hover:bg-amber-50 active:bg-amber-100 text-amber-800 border border-stone-200 hover:border-amber-300 rounded-lg transition flex items-center justify-center cursor-pointer shrink-0 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
-                        >
-                          <CalendarDays className="w-3.5 h-3.5 shrink-0" />
-                        </button>
-                      );
-                    })()}
-                    {hasActionableOcc && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onEditReservation({
-                            ...firstOcc,
-                            _initialScope: "series",
-                          })
-                        }
- className="h-8 md:h-7 px-2.5 bg-white hover:bg-stone-100 active:bg-stone-200 text-stone-700 border border-stone-200 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1 cursor-pointer shrink-0 touch-manipulation whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
-                        title={t("myReservations.editEntireSeries")}
-                      >
-                        <Edit className="w-3 h-3 text-stone-500 shrink-0" />
-                        <span>{t("common.edit")}</span>
-                      </button>
-                    )}
-
                     <button
                       type="button"
                       onClick={() => onSelectReservationDetail(firstOcc.id, visibleReservationIds)}
- className="flex-1 md:flex-initial h-8 md:h-7 px-2.5 bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white text-xs font-bold rounded-lg transition cursor-pointer whitespace-nowrap touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+                      className="flex-1 md:flex-initial h-8 md:h-7 px-2.5 bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white text-xs font-semibold rounded-lg transition cursor-pointer whitespace-nowrap touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
                     >
                       {t("myReservations.viewDetails")}
                     </button>
 
-                    {hasActionableOcc && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setCancellingItem({
-                            id: sg.occurrences[0].id,
-                            mode: "series",
-                            title: t("myReservations.cancelSeriesTitle", {
-                              service: sg.serviceName,
-                            }),
-                          });
-                        }}
-                        title={t("myReservations.cancelEntireSeries")}
-                        aria-label={t("myReservations.cancelEntireSeries")}
-                        className="w-8 h-8 md:w-7 md:h-7 rounded-lg bg-red-50 hover:bg-red-100 active:bg-red-200 text-red-600 border border-red-200 flex items-center justify-center transition cursor-pointer shrink-0 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/25"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleMetaExpanded(`series:${sg.seriesId}`);
+                      }}
+                      aria-expanded={Boolean(
+                        expandedMetaIds[`series:${sg.seriesId}`],
+                      )}
+                      title={
+                        expandedMetaIds[`series:${sg.seriesId}`]
+                          ? t("common.lessDetails")
+                          : t("common.moreDetails")
+                      }
+                      className={`h-8 md:h-7 px-2 rounded-lg border text-xs font-medium flex items-center justify-center gap-1 transition cursor-pointer shrink-0 whitespace-nowrap ${
+                        expandedMetaIds[`series:${sg.seriesId}`]
+                          ? "bg-amber-50 border-amber-300 text-amber-900"
+                          : "bg-white hover:bg-stone-100 border-stone-200 text-stone-600"
+                      }`}
+                    >
+                      <span className="hidden sm:inline">
+                        {expandedMetaIds[`series:${sg.seriesId}`]
+                          ? t("common.lessDetails")
+                          : t("common.more")}
+                      </span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                          expandedMetaIds[`series:${sg.seriesId}`]
+                            ? "rotate-180"
+                            : ""
+                        }`}
+                      />
+                    </button>
                   </div>
                 </div>
+
+                {/* Expanded secondary details & actions for series */}
+                {expandedMetaIds[`series:${sg.seriesId}`] && (
+                  <div className="px-3 py-2.5 border-t border-stone-100 bg-stone-50/70 space-y-2 text-xs">
+                    <div className="flex items-center flex-wrap gap-1.5">
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold capitalize leading-snug ${
+                          String(sg.patternType).toLowerCase() === "weekly"
+                            ? "bg-amber-100 text-amber-900 border border-amber-300"
+                            : "bg-stone-100 text-stone-700 border border-stone-200"
+                        }`}
+                      >
+                        {t("myReservations.patternSuffix", {
+                          pattern: sg.patternType,
+                        })}
+                      </span>
+                      {sg.reservationType === "outside_church" && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-purple-100 text-purple-900 border border-purple-200 leading-snug">
+                          <DollarSign className="w-2.5 h-2.5 shrink-0" />
+                          {t("common.outsideChurch")}
+                        </span>
+                      )}
+                      {isAdmin &&
+                        (firstOcc?.instrument_alias ||
+                          firstOcc?.instrumentAlias) && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-violet-50 text-violet-800 border border-violet-200 leading-snug">
+                            {firstOcc.instrument_alias ||
+                              firstOcc.instrumentAlias}
+                          </span>
+                        )}
+                      {sg.serviceLocation && (
+                        <span className="inline-flex items-center gap-1 text-amber-800 font-medium">
+                          <Church className="w-3 h-3 text-amber-700 shrink-0" />
+                          <span>{sg.serviceLocation}</span>
+                        </span>
+                      )}
+                      {sg.occurrences.some(
+                        (occ) => occ.booked_by_admin || occ.bookedByAdmin,
+                      ) && (
+                        <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
+                          <Shield className="w-3 h-3 shrink-0" />
+                          <span>{t("common.adminBooked")}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center flex-wrap justify-between gap-2 pt-1.5 border-t border-stone-200/50">
+                      <span className="text-xs text-stone-500 font-mono tabular-nums">
+                        ID: {String(sg.seriesId).slice(0, 8)}
+                      </span>
+                      <div className="flex items-center flex-wrap gap-1.5">
+                        {onViewInCalendar && (() => {
+                          const rawIso =
+                            firstOcc?.reservation_date && /^\d{4}-\d{2}-\d{2}$/.test(firstOcc.reservation_date)
+                              ? firstOcc.reservation_date
+                              : (() => {
+                                  const d = new Date(firstOcc?.start_time || firstOcc?.startTime);
+                                  return isNaN(d.getTime()) ? null : getCairoDateString(d);
+                                })();
+                          if (!rawIso) return null;
+                          return (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onViewInCalendar(rawIso);
+                              }}
+                              className="h-7 px-2 bg-white hover:bg-amber-50 text-amber-800 border border-stone-200 hover:border-amber-300 rounded-lg text-xs font-medium transition flex items-center gap-1 cursor-pointer shrink-0"
+                            >
+                              <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+                              <span>{t("common.viewInCalendar", { defaultValue: "View in Calendar" })}</span>
+                            </button>
+                          );
+                        })()}
+                        {hasActionableOcc && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onEditReservation({
+                                ...firstOcc,
+                                _initialScope: "series",
+                              })
+                            }
+                            className="h-7 px-2.5 bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 text-xs font-semibold rounded-lg transition flex items-center gap-1 cursor-pointer shrink-0"
+                          >
+                            <Edit className="w-3 h-3 text-stone-500 shrink-0" />
+                            <span>{t("common.edit")}</span>
+                          </button>
+                        )}
+                        {hasActionableOcc && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCancellingItem({
+                                id: sg.occurrences[0].id,
+                                mode: "series",
+                                title: t("myReservations.cancelSeriesTitle", {
+                                  service: sg.serviceName,
+                                }),
+                              });
+                            }}
+                            title={t("myReservations.cancelEntireSeries")}
+                            className="h-7 px-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-semibold flex items-center gap-1 transition cursor-pointer shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>{t("common.cancel")}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {/* Compact full-width expand/collapse control */}
                 <button
