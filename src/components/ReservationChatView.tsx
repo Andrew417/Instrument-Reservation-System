@@ -1161,7 +1161,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                 {t("nav.chat", "Chat")}
               </h2>
               {totalUnreadCount > 0 && (
-                <span className="px-1.5 sm:px-2 py-0.2 sm:py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold bg-yellow-400 text-yellow-950 border border-yellow-500/40 shadow-2xs shrink-0">
+                <span className="px-1.5 sm:px-2 py-0.2 sm:py-0.5 rounded-full text-[11px] font-semibold bg-yellow-400 text-yellow-950 border border-yellow-500/40 shadow-2xs shrink-0">
                   {t("admin.messaging.unreadBadge", {
                     count: totalUnreadCount,
                     defaultValue: `${totalUnreadCount} new`,
@@ -1179,7 +1179,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 text-xs font-semibold text-stone-500 shrink-0">
-          <span className="px-2 sm:px-2.5 py-0.5 sm:py-1 bg-stone-200/70 rounded-lg text-[10px] sm:text-[11px] font-bold text-stone-700 tabular-nums">
+          <span className="px-2 sm:px-2.5 py-0.5 sm:py-1 bg-stone-200/70 rounded-lg text-xs font-bold text-stone-700 tabular-nums">
             {isAdmin
               ? t("admin.messaging.totalChatsCount", {
                   count: totalAllCount,
@@ -1248,7 +1248,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
               >
                 <span>{t("admin.messaging.allConversations", "All")}</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
+                  className={`text-[11px] px-1.5 py-0.2 rounded-full font-semibold ${
                     filter === "all"
                       ? "bg-amber-900/60 text-white"
                       : "bg-stone-200 text-stone-600"
@@ -1271,7 +1271,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
               >
                 <span>{t("admin.messaging.unreadOnly", "Unread")}</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+                  className={`text-[11px] px-1.5 py-0.2 rounded-full font-black ${
                     filter === "unread"
                       ? "bg-white text-amber-900"
                       : totalUnreadCount > 0
@@ -1294,7 +1294,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
               >
                 <span>{t("admin.messaging.withMessages", "Active")}</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
+                  className={`text-[11px] px-1.5 py-0.2 rounded-full font-semibold ${
                     filter === "active" || filter === "has_messages"
                       ? "bg-amber-900/60 text-white"
                       : "bg-stone-200 text-stone-600"
@@ -1319,7 +1319,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                 <Lock className="w-3 h-3 text-stone-400" />
                 <span>{t("admin.messaging.closedOnly", "Closed")}</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
+                  className={`text-[11px] px-1.5 py-0.2 rounded-full font-semibold ${
                     !showArchivedFilter && filter === "closed"
                       ? "bg-amber-900/60 text-white"
                       : "bg-stone-200 text-stone-600"
@@ -1342,7 +1342,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                   <Archive className="w-3 h-3 shrink-0" />
                   <span>{t("bulkSelect.archived", { defaultValue: "Archived" })}</span>
                   <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
+                    className={`text-[11px] px-1.5 py-0.2 rounded-full font-semibold ${
                       showArchivedFilter
                         ? "bg-amber-900/60 text-white"
                         : "bg-stone-200 text-stone-600"
@@ -1373,7 +1373,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                     ? t("admin.messaging.noConversations", "No conversations yet")
                     : t("userChat.noReservationsTitle", "No Reservations Yet")}
                 </h3>
-                <p className="text-[11px] text-stone-500 mt-1 max-w-xs mx-auto leading-relaxed">
+                <p className="text-xs text-stone-500 mt-1 max-w-xs mx-auto leading-relaxed">
                   {isAdmin
                     ? t(
                         "admin.messaging.emptyState",
@@ -1413,7 +1413,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                         "No matching bookings found",
                       )}
                 </p>
-                <p className="text-[11px] text-stone-400 mt-1 max-w-xs mx-auto">
+                <p className="text-xs text-stone-400 mt-1 max-w-xs mx-auto">
                   {searchTerm
                     ? t(
                         "admin.approvals.emptyFilteredDesc",
@@ -1550,7 +1550,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                             {instrumentName}
                           </span>
                           {isAdmin && conv.instrument_alias && (
-                            <span className="ms-1.5 inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-violet-50 text-violet-800 border border-violet-200 shrink-0">
+                            <span className="ms-1.5 inline-flex items-center px-1.5 py-0.2 rounded text-[11px] font-semibold bg-violet-50 text-violet-800 border border-violet-200 shrink-0">
                               {conv.instrument_alias}
                             </span>
                           )}
@@ -1567,7 +1567,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                           )}
                           {conv.status && (
                             <span
-                              className={`text-[9px] px-1.5 py-0.5 rounded font-extrabold uppercase border shrink-0 ${getStatusBadgeClass(
+                              className={`text-[11px] px-1.5 py-0.5 rounded font-semibold border shrink-0 ${getStatusBadgeClass(
                                 conv.status,
                               )}`}
                             >
@@ -1583,7 +1583,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
 
                       {/* Extra Row for Admin (Between Row 1 & Row 2): Reservant Name only (without label and without phone) */}
                       {isAdmin && (
-                        <div className="flex items-center gap-1.5 mt-1 text-[11px] text-stone-700 truncate">
+                        <div className="flex items-center gap-1.5 mt-1 text-xs text-stone-700 truncate">
                           <User className="w-3.5 h-3.5 text-amber-800 shrink-0" />
                           <span className="font-bold text-stone-900 truncate">
                             {memberName}
@@ -1592,7 +1592,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                       )}
 
                       {/* Row 2: Date - Time & Last Message Sent Recency Timestamp */}
-                      <div className="flex items-center justify-between gap-1.5 mt-1 text-[11px] text-stone-500">
+                      <div className="flex items-center justify-between gap-1.5 mt-1 text-xs text-stone-500">
                         <div className="flex items-center gap-1 min-w-0 truncate">
                           <Calendar className="w-3 h-3 text-stone-400 shrink-0" />
                           <span className="font-medium truncate">
@@ -1600,7 +1600,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                           </span>
                         </div>
                         {latestMessageTimestamp && (
-                          <span className="text-[10px] font-semibold text-stone-400 shrink-0">
+                          <span className="text-xs font-semibold text-stone-400 shrink-0">
                             {formatTimeAgo(latestMessageTimestamp)}
                           </span>
                         )}
@@ -1609,7 +1609,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                       {/* Row 3: Snippet Preview / Draft indicator & Unread Pill Badge */}
                       {(latestSnippet || hasUnread || hasDraft) && (
                         <div className="flex items-center justify-between gap-2 mt-1.5">
-                          <div className="text-[11px] text-stone-600 truncate flex-1 min-w-0">
+                          <div className="text-xs text-stone-600 truncate flex-1 min-w-0">
                             {hasDraft ? (
                               <span className="truncate">
                                 <span className="font-bold text-rose-700">
@@ -1646,7 +1646,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                           </div>
 
                           {hasUnread && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-yellow-400 text-yellow-950 border border-yellow-500/40 shrink-0 shadow-2xs">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-yellow-400 text-yellow-950 border border-yellow-500/40 shrink-0 shadow-2xs">
                               {unread}{" "}
                               {t("admin.messaging.unreadStatus", "New")}
                             </span>
@@ -1729,7 +1729,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                         </span>
                         {selectedThreadStatus.isClosed && (
                           <span
-                            className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-stone-100 text-stone-600 border border-stone-200 flex items-center gap-0.5 shrink-0"
+                            className="px-1.5 py-0.2 rounded text-xs font-bold bg-stone-100 text-stone-600 border border-stone-200 flex items-center gap-0.5 shrink-0"
                             title={t("userChat.threadClosedBadge", "Closed")}
                           >
                             <Lock className="w-2.5 h-2.5 text-stone-500" />
@@ -1738,7 +1738,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                         )}
                         {selectedReservation.status && (
                           <span
-                            className={`px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase border ${getStatusBadgeClass(
+                            className={`px-1.5 py-0.2 rounded text-xs font-bold border ${getStatusBadgeClass(
                               selectedReservation.status,
                             )}`}
                           >
@@ -1750,7 +1750,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="text-[10.5px] sm:text-xs text-stone-500 truncate flex items-center gap-1 font-medium mt-0.5">
+                      <div className="text-xs text-stone-500 truncate flex items-center gap-1 font-medium mt-0.5">
                         <span className="text-stone-800 font-semibold truncate">
                           {getReservationInstrumentDisplayName(
                             selectedReservation,
@@ -1758,7 +1758,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                           ) || selectedReservation.requested_type}
                         </span>
                         {isAdmin && selectedReservation.instrument_alias && (
-                          <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-violet-50 text-violet-800 border border-violet-200 shrink-0">
+                          <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[11px] font-semibold bg-violet-50 text-violet-800 border border-violet-200 shrink-0">
                             {selectedReservation.instrument_alias}
                           </span>
                         )}
@@ -1844,7 +1844,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                 </div>
 
                 {/* Row 2: Booking Slot Pill Info */}
-                <div className="flex items-center gap-1.5 text-stone-600 text-[10.5px] sm:text-xs pt-1 border-t border-stone-200/50">
+                <div className="flex items-center gap-1.5 text-stone-600 text-xs pt-1 border-t border-stone-200/50">
                   <Calendar className="w-3 h-3 text-amber-700 shrink-0" />
                   <span className="font-semibold text-stone-700 truncate">
                     {formatReservationSlot(selectedReservation) ||
@@ -1854,7 +1854,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
 
                 {/* Expandable In-Thread Booking Summary Card */}
                 {showBookingInfo && (
-                  <div className="mt-1.5 p-2.5 rounded-2xl bg-stone-50 border border-stone-200/90 text-[11px] space-y-2 animate-in fade-in slide-in-from-top-1 duration-150">
+                  <div className="mt-1.5 p-2.5 rounded-2xl bg-stone-50 border border-stone-200/90 text-xs space-y-2 animate-in fade-in slide-in-from-top-1 duration-150">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span className="text-stone-500 font-semibold">
@@ -1873,7 +1873,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                       </div>
 
                       {selectedReservation.reservation_type && (
-                        <span className="px-2 py-0.5 rounded-md bg-white border border-stone-200 text-[10px] font-bold text-stone-700">
+                        <span className="px-2 py-0.5 rounded-md bg-white border border-stone-200 text-xs font-bold text-stone-700">
                           {selectedReservation.reservation_type ===
                           "outside_church"
                             ? t("common.outsideChurch")
@@ -1973,7 +1973,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                               "Chat with Church Administration",
                             )}
                       </p>
-                      <p className="text-[11px] text-stone-500 mt-1 leading-relaxed">
+                      <p className="text-xs text-stone-500 mt-1 leading-relaxed">
                         {isAdmin
                           ? t(
                               "admin.messaging.startConversation",
@@ -2035,7 +2035,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                           {showDayDivider && (
                             <div className="flex items-center gap-2 py-1.5 select-none">
                               <span className="flex-1 h-px bg-stone-200/80" />
-                              <span className="px-2.5 py-0.5 rounded-full bg-stone-200/75 text-stone-600 text-[10px] font-bold whitespace-nowrap">
+                              <span className="px-2.5 py-0.5 rounded-full bg-stone-200/75 text-stone-600 text-[11px] font-semibold whitespace-nowrap">
                                 {formatDayDividerLabel(msg.created_at)}
                               </span>
                               <span className="flex-1 h-px bg-stone-200/80" />
@@ -2049,7 +2049,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                           >
                             {/* Author header only on first bubble of consecutive group */}
                             {!sameSenderAsPrev && (
-                              <div className="flex items-center gap-1.5 text-[10px] text-stone-400 mb-0.5 px-1.5">
+                              <div className="flex items-center gap-1.5 text-xs text-stone-400 mb-0.5 px-1.5">
                                 <span
                                   className={`font-bold ${
                                     isMe ? "text-amber-900" : "text-stone-700"
@@ -2069,7 +2069,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                               }`}
                             >
                               <div
-                                className={`px-3.5 py-2 sm:px-4 sm:py-2.5 text-[12.5px] sm:text-xs whitespace-pre-wrap leading-relaxed shadow-xs break-words min-w-0 ${
+                                className={`px-3.5 py-2 sm:px-4 sm:py-2.5 text-[13px] whitespace-pre-wrap leading-relaxed shadow-xs break-words min-w-0 ${
                                   isMe
                                     ? "bg-amber-800 text-white rounded-2xl rounded-tr-xs rtl:rounded-tr-2xl rtl:rounded-tl-xs"
                                     : "bg-white text-stone-900 border border-stone-200/90 rounded-2xl rounded-tl-xs rtl:rounded-tl-2xl rtl:rounded-tr-xs shadow-2xs"
@@ -2091,9 +2091,9 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
 
                             {/* Read receipt on last message of outgoing group */}
                             {isMe && !sameSenderAsNext && (
-                              <div className="flex items-center gap-1 text-[10px] text-stone-400 mt-0.5 px-1.5">
+                              <div className="flex items-center gap-1 text-xs text-stone-400 mt-0.5 px-1.5">
                                 {msg.is_read ? (
-                                  <span className="flex items-center gap-0.5 text-emerald-700 font-semibold text-[9.5px]">
+                                  <span className="flex items-center gap-0.5 text-emerald-700 font-semibold text-[11px]">
                                     <CheckCheck className="w-3 h-3" />
                                     <span>
                                       {isAdmin
@@ -2108,7 +2108,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                                     </span>
                                   </span>
                                 ) : (
-                                  <span className="flex items-center gap-0.5 text-stone-400 text-[9.5px]">
+                                  <span className="flex items-center gap-0.5 text-stone-400 text-[11px]">
                                     <Check className="w-3 h-3" />
                                     <span>
                                       {t("admin.messaging.unreadStatus", "Sent")}
@@ -2135,7 +2135,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                     aria-label={t("userChat.scrollToLatest", "Scroll to latest")}
                   >
                     {newIncomingCount > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-amber-800 text-white text-[10px] font-bold leading-none tabular-nums">
+                      <span className="px-1.5 py-0.5 rounded-full bg-amber-800 text-white text-[11px] font-bold leading-none tabular-nums">
                         {newIncomingCount}
                       </span>
                     )}
@@ -2151,7 +2151,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                     showTemplatesMobile ? "flex" : "hidden sm:flex"
                   } px-2.5 sm:px-3 py-1.5 sm:py-2 bg-stone-50/90 border-t border-stone-200/70 overflow-x-auto scrollbar-none items-center gap-1.5 shrink-0 touch-manipulation`}
                 >
-                  <span className="text-[9.5px] sm:text-[10px] font-bold text-stone-500 uppercase tracking-wider shrink-0 me-0.5">
+                  <span className="text-xs font-semibold text-stone-500 shrink-0 me-0.5">
                     {isAdmin
                       ? t("admin.messaging.quickReplies", "Templates") + ":"
                       : t("userChat.suggestionsLabel", "Quick") + ":"}
@@ -2162,7 +2162,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                       type="button"
                       onClick={() => handleQuickReply(reply.text)}
                       title={reply.text}
-                      className="px-2.5 py-1 rounded-xl bg-white border border-stone-200 hover:border-amber-400 hover:bg-amber-50/70 active:scale-95 text-[11px] font-semibold text-stone-700 transition shrink-0 cursor-pointer shadow-2xs leading-snug touch-manipulation whitespace-nowrap"
+                      className="px-2.5 py-1 rounded-xl bg-white border border-stone-200 hover:border-amber-400 hover:bg-amber-50/70 active:scale-95 text-xs font-semibold text-stone-700 transition shrink-0 cursor-pointer shadow-2xs leading-snug touch-manipulation whitespace-nowrap"
                     >
                       {reply.label}
                     </button>
@@ -2182,7 +2182,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                         <h4 className="text-xs font-bold text-stone-800">
                           {t("userChat.threadClosedTitle", "This conversation is closed")}
                         </h4>
-                        <p className="text-[10.5px] sm:text-[11px] text-stone-500 mt-0.5 leading-snug">
+                        <p className="text-xs text-stone-500 mt-0.5 leading-relaxed">
                           {t(
                             "userChat.threadClosedDesc",
                             "This booking has concluded. New messages can no longer be sent for this reservation.",
@@ -2207,7 +2207,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                 <div className="shrink-0 bg-white border-t border-stone-200/90">
                   {/* Inline Send Failure & Retry Banner */}
                   {sendError && (
-                    <div className="px-3 py-1.5 bg-red-50 border-b border-red-200 flex items-center justify-between gap-2 text-[11px] text-red-900">
+                    <div className="px-3 py-1.5 bg-red-50 border-b border-red-200 flex items-center justify-between gap-2 text-xs text-red-900">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <AlertCircle className="w-3.5 h-3.5 text-red-700 shrink-0" />
                         <span className="truncate font-medium">
@@ -2221,7 +2221,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                             handleSendMessage(undefined, sendError.text)
                           }
                           disabled={sendingMessage}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-red-700 hover:bg-red-800 text-white text-[10px] font-bold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-red-700 hover:bg-red-800 text-white text-xs font-bold cursor-pointer"
                         >
                           <RotateCcw className="w-3 h-3" />
                           <span>
@@ -2242,7 +2242,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
 
                   {/* Subtle grace period notice if applicable */}
                   {selectedThreadStatus.inGracePeriod && (
-                    <div className="px-3 py-1 bg-amber-50/70 border-b border-amber-200/50 flex items-center gap-1.5 text-[10.5px] text-amber-900">
+                    <div className="px-3 py-1.5 bg-amber-50/70 border-b border-amber-200/50 flex items-center gap-1.5 text-xs text-amber-900">
                       <Clock className="w-3 h-3 text-amber-700 shrink-0" />
                       <span className="truncate">
                         {t(
@@ -2374,7 +2374,7 @@ export const ReservationChatView: React.FC<ReservationChatViewProps> = ({
                   </span>
                 </button>
               )}
-              <p className="text-[10px] text-stone-400 mt-4 hidden lg:block">
+              <p className="text-xs text-stone-400 mt-4 hidden lg:block">
                 {t("userChat.keyboardHint", {
                   defaultValue: "Tip: Press / to search · Alt+↑/↓ to switch threads",
                 })}

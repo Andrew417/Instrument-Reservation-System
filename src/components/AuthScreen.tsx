@@ -492,7 +492,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ installPrompt }) => {
               <div
                 id="auth-lockout-banner"
                 role="alert"
-                className="mb-2 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-2.5 text-[11px] text-red-900"
+                className="mb-2 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs text-red-900"
               >
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
                 <div className="min-w-0 flex-1">

@@ -99,7 +99,7 @@ const RoleBadge: React.FC<{ role?: string; isSuperAdmin?: boolean }> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${cfg.classes}`}
+      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-bold border ${cfg.classes}`}
     >
       {cfg.icon}
       <span>{cfg.label}</span>
@@ -484,7 +484,7 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
   const getStatusBadge = (status: string, isNoShow?: boolean) => {
     if (isNoShow) {
       return (
-        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200 flex items-center gap-1 whitespace-nowrap">
+        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800 border border-rose-200 flex items-center gap-1 whitespace-nowrap">
           <AlertCircle className="w-3 h-3 text-rose-700 shrink-0" />
           <span>{t("common.noShow") || "No-Show"}</span>
         </span>
@@ -494,52 +494,52 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
     switch (status) {
       case "approved":
         return (
-          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1 whitespace-nowrap">
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1 whitespace-nowrap">
             <CheckCircle2 className="w-3 h-3 text-emerald-700 shrink-0" />
             <span>{t("common.approved")}</span>
           </span>
         );
       case "pending":
         return (
-          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1 whitespace-nowrap">
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1 whitespace-nowrap">
             <Clock className="w-3 h-3 text-amber-700 shrink-0" />
             <span>{t("common.pending")}</span>
           </span>
         );
       case "completed":
         return (
-          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-stone-100 text-stone-700 border border-stone-200 whitespace-nowrap">
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-700 border border-stone-200 whitespace-nowrap">
             {t("common.completed") || "Completed"}
           </span>
         );
       case "ongoing":
         return (
-          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200 whitespace-nowrap">
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800 border border-sky-200 whitespace-nowrap">
             {t("common.ongoing") || "In Progress"}
           </span>
         );
       case "rejected":
         return (
-          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1 whitespace-nowrap">
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1 whitespace-nowrap">
             <XCircle className="w-3 h-3 text-rose-600 shrink-0" />
             <span>{t("common.rejected")}</span>
           </span>
         );
       case "expired":
         return (
-          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-stone-100 text-stone-500 border border-stone-200 whitespace-nowrap">
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-500 border border-stone-200 whitespace-nowrap">
             {t("common.expired") || "Expired"}
           </span>
         );
       case "cancelled":
         return (
-          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-stone-100 text-stone-500 border border-stone-200 whitespace-nowrap">
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-500 border border-stone-200 whitespace-nowrap">
             {t("common.cancelled")}
           </span>
         );
       default:
         return (
-          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-stone-100 text-stone-600 border border-stone-200 whitespace-nowrap">
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-600 border border-stone-200 whitespace-nowrap">
             {status}
           </span>
         );
@@ -549,27 +549,27 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
   const getAccountStatusBadge = (isActive: boolean, approvalStatus: string) => {
     if (approvalStatus === "pending") {
       return (
-        <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+        <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
           {t("admin.users.pendingApproval")}
         </span>
       );
     }
     if (approvalStatus === "rejected") {
       return (
-        <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
+        <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
           {t("admin.users.rejected")}
         </span>
       );
     }
     if (!isActive) {
       return (
-        <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-stone-100 text-stone-600 border border-stone-200 whitespace-nowrap">
+        <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-stone-100 text-stone-600 border border-stone-200 whitespace-nowrap">
           {t("admin.users.deactivated")}
         </span>
       );
     }
     return (
-      <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">
+      <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">
         {t("admin.users.active")}
       </span>
     );
@@ -589,11 +589,11 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
           : "bg-white border-stone-200"
       }`}
     >
-      <div className="text-[11px] font-semibold text-stone-500 truncate">
+      <div className="text-xs font-semibold text-stone-500 truncate">
         {label}
       </div>
       <div
-        className={`text-lg font-extrabold leading-tight ${
+        className={`text-lg font-bold leading-tight ${
           tone === "danger"
             ? "text-rose-700"
             : tone === "ok"
@@ -664,13 +664,13 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
                     }
                   />
                   {userData.isMusician && (
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border bg-indigo-50 text-indigo-800 border-indigo-200">
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-bold border bg-indigo-50 text-indigo-800 border-indigo-200">
                       <Music2 className="w-2.5 h-2.5" />
                       <span>{t("common.musician")}</span>
                     </span>
                   )}
                   {userData.isTrusted && (
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border bg-amber-50 text-amber-800 border-amber-200">
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-bold border bg-amber-50 text-amber-800 border-amber-200">
                       <Sparkles className="w-2.5 h-2.5" />
                       <span>{t("common.trusted")}</span>
                     </span>
@@ -725,7 +725,7 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
               <div className="bg-stone-50/70 border border-stone-200 rounded-2xl p-3.5 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="text-base font-extrabold text-stone-900 truncate">
+                    <h3 className="text-base font-bold text-stone-900 truncate">
                       {userData.name}
                     </h3>
                     <div className="flex items-center gap-3 mt-1 text-xs text-stone-600 font-mono flex-wrap">
@@ -795,7 +795,7 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
                           className="flex flex-col items-center justify-center gap-1 min-h-[56px] py-2 rounded-xl border bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100 transition cursor-pointer active:scale-95 touch-manipulation"
                         >
                           <Plus className="w-5 h-5 shrink-0 text-amber-800" />
-                          <span className="text-[11px] font-bold leading-none">
+                          <span className="text-xs font-bold leading-none">
                             {t("admin.users.bookFor", { defaultValue: "Book" })}
                           </span>
                         </button>
@@ -820,7 +820,7 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
                             }`}
                           >
                             <Sparkles className="w-5 h-5 shrink-0" />
-                            <span className="text-[11px] font-bold leading-none">
+                            <span className="text-xs font-bold leading-none">
                               {userData.isTrusted ? "Trusted" : "Trust"}
                             </span>
                           </button>
@@ -866,7 +866,7 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
                             ) : (
                               <UserCheck className="w-5 h-5 shrink-0" />
                             )}
-                            <span className="text-[11px] font-bold leading-none">
+                            <span className="text-xs font-bold leading-none">
                               {userData.isActive ? "Off" : "On"}
                             </span>
                           </button>
@@ -921,7 +921,7 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
                           className="flex flex-col items-center justify-center gap-1 min-h-[56px] py-2 rounded-xl border bg-stone-50 border-stone-200 text-amber-800 transition cursor-pointer active:scale-95 touch-manipulation"
                         >
                           <ArrowUpCircle className="w-5 h-5 shrink-0" />
-                          <span className="text-[11px] font-bold leading-none">
+                          <span className="text-xs font-bold leading-none">
                             Promote
                           </span>
                         </button>
@@ -938,7 +938,7 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
                           className="flex flex-col items-center justify-center gap-1 min-h-[56px] py-2 rounded-xl border bg-stone-50 border-stone-200 text-rose-600 transition cursor-pointer active:scale-95 touch-manipulation"
                         >
                           <Trash2 className="w-5 h-5 shrink-0" />
-                          <span className="text-[11px] font-bold leading-none">
+                          <span className="text-xs font-bold leading-none">
                             Delete
                           </span>
                         </button>
@@ -1144,13 +1144,13 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
                                     <span className="font-bold text-stone-900 group-hover:text-amber-900 transition text-sm truncate">
                                       {res.service_name}
                                     </span>
-                                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-stone-100 text-stone-600 whitespace-nowrap">
+                                    <span className="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-600 whitespace-nowrap">
                                       {res.reservation_type === "outside_church"
                                         ? t("common.outsideChurch")
                                         : t("common.inChurch")}
                                     </span>
                                     {res.series_id && (
-                                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+                                      <span className="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
                                         Series
                                       </span>
                                     )}
@@ -1183,7 +1183,7 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
 
                                 <div className="flex flex-col items-end gap-1.5 shrink-0">
                                   {getStatusBadge(res.status, res.is_no_show)}
-                                  <span className="text-[10px] font-semibold text-amber-800 flex items-center gap-0.5 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition">
+                                  <span className="text-xs font-semibold text-amber-800 flex items-center gap-0.5 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition">
                                     <span className="hidden sm:inline">
                                       {t("admin.userDetail.viewReservation")}
                                     </span>
@@ -1208,12 +1208,12 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
                                   {t("admin.userDetail.adminMessage")}
                                 </span>
                                 {msg.sender_name && (
-                                  <span className="text-[11px] text-stone-500 font-medium truncate">
+                                  <span className="text-xs text-stone-500 font-medium truncate">
                                     ({msg.sender_name})
                                   </span>
                                 )}
                               </div>
-                              <span className="text-[10px] text-stone-400 font-mono shrink-0">
+                              <span className="text-xs text-stone-400 font-mono shrink-0">
                                 {formatDisplayDate(
                                   getCairoDateString(msg.created_at),
                                 )}
@@ -1233,7 +1233,7 @@ const UserDetailModalInner: React.FC<UserDetailModalProps> = ({
                             </div>
 
                             {msg.service_name && (
-                              <div className="text-[11px] text-stone-500 flex items-center justify-between gap-2 pt-0.5">
+                              <div className="text-xs text-stone-500 flex items-center justify-between gap-2 pt-0.5">
                                 <span className="truncate">
                                   {t("admin.userDetail.regarding", {
                                     service: msg.service_name,

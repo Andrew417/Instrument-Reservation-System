@@ -330,7 +330,7 @@ export const HandoverSheetModal: React.FC<HandoverSheetModalProps> = ({
                 id="btn-toggle-day-view"
                 type="button"
                 onClick={() => setViewMode("day")}
-                className={`flex-1 justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer flex items-center gap-1 min-w-0 ${
+                className={`flex-1 justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1 min-w-0 ${
                   viewMode === "day"
                     ? "bg-white text-stone-900 shadow-xs"
                     : "text-stone-600 hover:text-stone-900"
@@ -343,7 +343,7 @@ export const HandoverSheetModal: React.FC<HandoverSheetModalProps> = ({
                 id="btn-toggle-week-view"
                 type="button"
                 onClick={() => setViewMode("week")}
-                className={`flex-1 justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer flex items-center gap-1 min-w-0 ${
+                className={`flex-1 justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1 min-w-0 ${
                   viewMode === "week"
                     ? "bg-white text-stone-900 shadow-xs"
                     : "text-stone-600 hover:text-stone-900"
@@ -360,7 +360,7 @@ export const HandoverSheetModal: React.FC<HandoverSheetModalProps> = ({
                 id="btn-format-xlsx"
                 type="button"
                 onClick={() => setExportFormat("xlsx")}
-                className={`flex-1 justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer flex items-center gap-1 min-w-0 ${
+                className={`flex-1 justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1 min-w-0 ${
                   exportFormat === "xlsx"
                     ? "bg-amber-800 text-white shadow-xs"
                     : "text-stone-600 hover:text-stone-900"
@@ -373,7 +373,7 @@ export const HandoverSheetModal: React.FC<HandoverSheetModalProps> = ({
                 id="btn-format-csv"
                 type="button"
                 onClick={() => setExportFormat("csv")}
-                className={`flex-1 justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer flex items-center gap-1 min-w-0 ${
+                className={`flex-1 justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1 min-w-0 ${
                   exportFormat === "csv"
                     ? "bg-amber-800 text-white shadow-xs"
                     : "text-stone-600 hover:text-stone-900"
@@ -386,7 +386,7 @@ export const HandoverSheetModal: React.FC<HandoverSheetModalProps> = ({
                 id="btn-format-pdf"
                 type="button"
                 onClick={() => setExportFormat("pdf")}
-                className={`flex-1 justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer flex items-center gap-1 min-w-0 ${
+                className={`flex-1 justify-center px-1.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1 min-w-0 ${
                   exportFormat === "pdf"
                     ? "bg-amber-800 text-white shadow-xs"
                     : "text-stone-600 hover:text-stone-900"
@@ -434,7 +434,7 @@ export const HandoverSheetModal: React.FC<HandoverSheetModalProps> = ({
                     <span>
                       {formatDisplayDate(anchorDate)}
                       {isToday && (
-                        <span className="ml-1.5 text-[10px] bg-amber-100 text-amber-900 font-extrabold px-1.5 py-0.5 rounded-md">
+                        <span className="ml-1.5 text-[11px] bg-amber-100 text-amber-900 font-semibold px-1.5 py-0.5 rounded-md">
                           {t("handover.today")}
                         </span>
                       )}
@@ -551,7 +551,7 @@ export const HandoverSheetModal: React.FC<HandoverSheetModalProps> = ({
                 >
                   <thead className="bg-slate-900 text-white border-b border-slate-800 font-bold">
                     <tr>
-                      <th className="py-3 px-3 text-slate-300 font-mono text-[11px] text-center w-8">
+                      <th className="py-3 px-3 text-slate-300 font-mono text-xs text-center w-8">
                         #
                       </th>
                       <th className="py-3 px-3 text-center">
@@ -595,7 +595,7 @@ export const HandoverSheetModal: React.FC<HandoverSheetModalProps> = ({
                           key={r.id || idx}
                           className={`transition ${isEven ? "bg-white" : "bg-slate-50/60"} hover:bg-amber-50/40`}
                         >
-                          <td className="py-2.5 px-3 text-stone-400 font-mono text-[11px] text-center">
+                          <td className="py-2.5 px-3 text-stone-400 font-mono text-xs text-center">
                             {idx + 1}
                           </td>
                           <td className="py-2.5 px-3 font-semibold text-stone-900 whitespace-nowrap text-center">
@@ -649,7 +649,7 @@ export const HandoverSheetModal: React.FC<HandoverSheetModalProps> = ({
                                 </span>
                               </span>
                             ) : (
-                              <span className="text-stone-400 italic text-[11px]">
+                              <span className="text-stone-400 italic text-xs">
                                 —
                               </span>
                             )}
@@ -673,7 +673,7 @@ export const HandoverSheetModal: React.FC<HandoverSheetModalProps> = ({
                           </td>
                           <td className="py-2.5 px-3 whitespace-nowrap text-center">
                             <span
-                              className={`inline-block px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${
+                              className={`inline-block px-2.5 py-0.5 rounded-md text-[11px] font-bold border ${
                                 isOutside
                                   ? "bg-amber-100 text-amber-900 border-amber-300 font-bold"
                                   : "bg-emerald-100 text-emerald-900 border-emerald-300 font-bold"

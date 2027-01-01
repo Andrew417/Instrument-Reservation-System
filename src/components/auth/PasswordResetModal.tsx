@@ -286,7 +286,7 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
         {error && (
           <div
             role="alert"
-            className="mb-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-2.5 text-[11px] text-red-900"
+            className="mb-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs text-red-900"
           >
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
             <span>{error}</span>
@@ -332,7 +332,7 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
               {t("auth.resetStep2Desc", { email })}
             </p>
             {testMode && (
-              <div className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-950">
+              <div className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-950">
                 <p className="font-bold">
                   {t("auth.testModeLabel")} — {t("auth.simulatedOtp")}
                 </p>
@@ -346,7 +346,7 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label
                   htmlFor="reset-otp-input"
-                  className="text-[11px] font-bold uppercase tracking-wide text-stone-600"
+                  className="text-xs font-bold text-stone-600"
                 >
                   {t("auth.enterOtp")}
                 </label>
@@ -354,7 +354,7 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
                   type="button"
                   onClick={handleResendCode}
                   disabled={loading || resendCooldown > 0}
-                  className="flex min-h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-amber-800 transition hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
                   {resendCooldown > 0

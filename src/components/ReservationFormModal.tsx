@@ -220,14 +220,14 @@ const getLimitMessage = (reason: string): LimitMessage | null => {
    Typography tokens (single source of truth)
    ───────────────────────────────────────────────────────────── */
 const TYPO = {
-  sectionTitle: "text-xs font-bold",
-  label: "text-xs font-bold",
-  hint: "text-xs font-medium text-stone-500",
+  sectionTitle: "text-xs font-semibold leading-snug",
+  label: "text-xs font-semibold leading-snug",
+  hint: "text-xs font-normal text-stone-500 leading-relaxed",
   input: "text-xs font-medium",
-  body: "text-xs",
-  value: "text-xs font-bold text-stone-900",
-  button: "text-xs font-bold",
-  badge: "text-xs font-bold uppercase tracking-wide",
+  body: "text-xs leading-relaxed",
+  value: "text-xs font-semibold text-stone-900",
+  button: "text-xs font-semibold",
+  badge: "text-xs font-semibold leading-snug",
 } as const;
 
 export const ReservationFormModal: React.FC<ReservationFormProps> = ({
@@ -2198,7 +2198,7 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
 
                         {currentInstrument?.description?.trim() && (
                           <div
-                            className="text-[11px] w-full mt-2 pt-2 border-t border-stone-200 flex items-start gap-1.5 leading-relaxed text-stone-600 min-w-0"
+                            className="text-xs w-full mt-2 pt-2 border-t border-stone-200 flex items-start gap-1.5 leading-relaxed text-stone-600 min-w-0"
                           >
                             <FileText className="w-3.5 h-3.5 mt-0.5 shrink-0 text-stone-400" />
                             <p className="min-w-0 flex-1 whitespace-pre-wrap break-words">
@@ -2340,7 +2340,7 @@ export const ReservationFormModal: React.FC<ReservationFormProps> = ({
                       {flexibleTime && (
                         <span
                           id="badge-dev-flexible-time"
-                          className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap"
+                          className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap"
                         >
                           {t("reservationForm.devFlexibleTimeBadge", {
                             defaultValue: "DEV: flexible time",

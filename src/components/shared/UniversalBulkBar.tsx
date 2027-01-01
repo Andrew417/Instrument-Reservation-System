@@ -108,7 +108,7 @@ export const UniversalBulkBar: React.FC<UniversalBulkBarProps> = ({
                 })}
                 className="w-4 h-4 rounded accent-amber-800 border-stone-300 cursor-pointer"
               />
-              <span className="text-xs font-extrabold text-amber-900 whitespace-nowrap">
+              <span className="text-xs font-bold text-amber-900 whitespace-nowrap">
                 {selectedCount > 0
                   ? t("bulkSelect.selectedCount", {
                       count: selectedCount,

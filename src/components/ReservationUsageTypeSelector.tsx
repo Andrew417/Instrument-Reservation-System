@@ -60,13 +60,13 @@ export const ReservationUsageTypeSelector: React.FC<
                 defaultValue: isAr ? "استخدام داخل الكنيسة" : "In-Church Use",
               })}
             </span>
-            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap">
+            <span className="px-1.5 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap">
               {t("reservationForm.freeBadge", {
                 defaultValue: isAr ? "مجاني" : "Free",
               })}
             </span>
           </div>
-          <p className="text-[11px] text-stone-500 leading-tight text-start">
+          <p className="text-xs text-stone-500 leading-tight text-start">
             {t("reservationForm.inChurchDesc", {
               defaultValue: isAr
                 ? "مخصص لصلاة وترانيم وبروفات الكورال وحفلات داخل الكنيسة."
@@ -92,11 +92,11 @@ export const ReservationUsageTypeSelector: React.FC<
                 defaultValue: isAr ? "خارج الكنيسة" : "Outside Church",
               })}
             </span>
-            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-800 whitespace-nowrap">
+            <span className="px-1.5 py-0.5 rounded-md text-xs font-bold bg-purple-100 text-purple-800 whitespace-nowrap">
               {isAr ? `${feePerDay} ج.م/يوم` : `EGP ${feePerDay}/day`}
             </span>
           </div>
-          <p className="text-[11px] text-stone-500 leading-tight text-start">
+          <p className="text-xs text-stone-500 leading-tight text-start">
             {t("reservationForm.outsideChurchDesc", {
               defaultValue: isAr
                 ? "للفعاليات الخارجية والعروض والمؤتمرات"
@@ -122,7 +122,7 @@ export const ReservationUsageTypeSelector: React.FC<
                     : "Outside Church Borrowing Policy & Fee",
                 })}
               </div>
-              <div className="text-purple-900 text-[11px] leading-relaxed">
+              <div className="text-purple-900 text-xs leading-relaxed">
                 {isServiceInstant
                   ? t("reservationForm.policyFeeDescServiceInstant", {
                       fee: isAr ? `${feePerDay} ج.م` : `EGP ${feePerDay}`,

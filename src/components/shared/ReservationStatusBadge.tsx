@@ -11,9 +11,9 @@ export interface ReservationStatusBadgeProps {
 }
 
 const SIZE_CLASSES = {
-  xs: "px-1.5 py-0.2 rounded-md text-[9px]",
-  sm: "px-2 py-0.5 rounded-full text-[10px]",
-  md: "px-2.5 py-1 rounded-full text-[11px]",
+  xs: "px-2 py-0.5 rounded-md text-[11px]",
+  sm: "px-2.5 py-0.5 rounded-full text-[11px]",
+  md: "px-2.5 py-1 rounded-full text-xs",
 };
 
 export const ReservationStatusBadge: React.FC<ReservationStatusBadgeProps> = ({
@@ -29,7 +29,7 @@ export const ReservationStatusBadge: React.FC<ReservationStatusBadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1 font-bold uppercase tracking-wider whitespace-nowrap shrink-0 ${sizeClass} ${colorClass} ${className}`}
+      className={`inline-flex items-center gap-1.5 font-semibold leading-snug whitespace-nowrap shrink-0 ${sizeClass} ${colorClass} ${className}`}
     >
       {showDot && (
         <span

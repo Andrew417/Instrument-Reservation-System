@@ -61,7 +61,7 @@ export const AdminAccountsTab: React.FC<AdminAccountsTabProps> = ({
             <h2 className="font-bold text-stone-900 text-sm whitespace-nowrap">
               {t("admin.adminAccounts.title")}
             </h2>
-            <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-extrabold border border-amber-200 whitespace-nowrap">
+            <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-xs font-bold border border-amber-200 whitespace-nowrap">
               {t("admin.adminAccounts.badge")}
             </span>
           </div>
@@ -131,7 +131,7 @@ export const AdminAccountsTab: React.FC<AdminAccountsTabProps> = ({
                     </button>
 
                     <span
-                      className={`shrink-0 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                      className={`shrink-0 inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${
                         currentIsSuperAdmin
                           ? "bg-amber-100 text-amber-950 border border-amber-300"
                           : currentIsRoomServant
@@ -149,7 +149,7 @@ export const AdminAccountsTab: React.FC<AdminAccountsTabProps> = ({
                     </span>
                   </div>
 
-                  <div className="text-[11px] text-stone-500 tabular-nums">
+                  <div className="text-xs text-stone-500 tabular-nums">
                     {t("admin.adminAccounts.colCreated")}:{" "}
                     {new Date(adm.createdAt).toLocaleDateString()}
                   </div>
@@ -167,7 +167,7 @@ export const AdminAccountsTab: React.FC<AdminAccountsTabProps> = ({
                               adm.role,
                             )
                           }
-                          className="flex-1 h-8 px-2.5 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 text-[11px] font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 transition touch-manipulation"
+                          className="flex-1 h-8 px-2.5 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 transition touch-manipulation"
                         >
                           <ShieldCheck className="w-3.5 h-3.5 text-amber-800 shrink-0" />
                           <span>
@@ -179,7 +179,7 @@ export const AdminAccountsTab: React.FC<AdminAccountsTabProps> = ({
                         <button
                           type="button"
                           onClick={() => onRemoveAdmin(adm.id, adm.name)}
-                          className="h-8 px-2.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold cursor-pointer inline-flex items-center justify-center gap-1 transition touch-manipulation shrink-0"
+                          className="h-8 px-2.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1 transition touch-manipulation shrink-0"
                           aria-label={t("admin.adminAccounts.delete", {
                             defaultValue: "Delete",
                           })}
@@ -189,7 +189,7 @@ export const AdminAccountsTab: React.FC<AdminAccountsTabProps> = ({
                         </button>
                       </>
                     ) : (
-                      <span className="text-[10px] text-stone-400 italic">
+                      <span className="text-xs text-stone-400 italic">
                         {isHardcodedSuperAdmin
                           ? t("admin.adminAccounts.protectedAccount")
                           : t("admin.adminAccounts.currentSession")}
@@ -205,7 +205,7 @@ export const AdminAccountsTab: React.FC<AdminAccountsTabProps> = ({
           <div className="hidden md:block overflow-x-auto rounded-2xl border border-stone-300/60">
             <table className="w-full text-start text-xs border-collapse">
               <thead>
-                <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
+                <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-xs font-bold text-stone-700">
                   <th className="py-2.5 px-3">
                     {t("admin.adminAccounts.colAdministrator")}
                   </th>
@@ -257,7 +257,7 @@ export const AdminAccountsTab: React.FC<AdminAccountsTabProps> = ({
                       </td>
                       <td className="py-3 px-3">
                         <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                          className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${
                             currentIsSuperAdmin
                               ? "bg-amber-100 text-amber-950 border border-amber-300"
                               : currentIsRoomServant
@@ -315,7 +315,7 @@ export const AdminAccountsTab: React.FC<AdminAccountsTabProps> = ({
                             </button>
                           </div>
                         ) : (
-                          <span className="text-[10px] text-stone-400 italic">
+                          <span className="text-xs text-stone-400 italic">
                             {isHardcodedSuperAdmin
                               ? t("admin.adminAccounts.protectedAccount")
                               : t("admin.adminAccounts.currentSession")}

@@ -78,11 +78,11 @@ export const NotificationSettingsTab: React.FC<NotificationSettingsTabProps> = (
           </div>
 
           {savingPushPrefs || loadingPushPrefs ? (
-            <span className="text-[11px] text-amber-700 flex items-center gap-1 font-medium shrink-0">
+            <span className="text-xs text-amber-700 flex items-center gap-1 font-medium shrink-0">
               <RefreshCw className="w-3 h-3 animate-spin" />
             </span>
           ) : (
-            <span className="text-[11px] text-stone-400 inline-flex items-center gap-1 shrink-0">
+            <span className="text-xs text-stone-400 inline-flex items-center gap-1 shrink-0">
               <Check className="w-3 h-3 text-emerald-600" />
               <span className="hidden sm:inline">
                 {t("adminPush.autoSaved")}
@@ -140,7 +140,7 @@ export const NotificationSettingsTab: React.FC<NotificationSettingsTabProps> = (
               </button>
             )}
 
-            <div className="text-[11px] text-amber-900/80 flex items-start gap-1.5 leading-snug">
+            <div className="text-xs text-amber-900/80 flex items-start gap-1.5 leading-snug">
               <Bell className="w-3 h-3 text-amber-700 shrink-0 mt-0.5" />
               <span>{t("adminPush.reassurance")}</span>
             </div>
@@ -162,7 +162,7 @@ export const NotificationSettingsTab: React.FC<NotificationSettingsTabProps> = (
               <div className="font-semibold text-stone-900 text-xs leading-snug">
                 {t("adminPush.reqTitle")}
               </div>
-              <div className="text-[11px] text-stone-500 leading-snug mt-0.5">
+              <div className="text-xs text-stone-500 leading-snug mt-0.5">
                 {t("adminPush.reqDesc")}
               </div>
             </div>
@@ -193,7 +193,7 @@ export const NotificationSettingsTab: React.FC<NotificationSettingsTabProps> = (
               <div className="font-semibold text-stone-900 text-xs leading-snug">
                 {t("adminPush.regTitle")}
               </div>
-              <div className="text-[11px] text-stone-500 leading-snug mt-0.5">
+              <div className="text-xs text-stone-500 leading-snug mt-0.5">
                 {t("adminPush.regDesc")}
               </div>
             </div>
@@ -224,7 +224,7 @@ export const NotificationSettingsTab: React.FC<NotificationSettingsTabProps> = (
               <div className="font-semibold text-stone-900 text-xs leading-snug">
                 {t("adminPush.chatTitle")}
               </div>
-              <div className="text-[11px] text-stone-500 leading-snug mt-0.5">
+              <div className="text-xs text-stone-500 leading-snug mt-0.5">
                 {t("adminPush.chatDesc")}
               </div>
             </div>
@@ -273,7 +273,7 @@ export const NotificationSettingsTab: React.FC<NotificationSettingsTabProps> = (
                 <div className="font-semibold text-stone-900 text-xs leading-snug">
                   {t("admin.notificationSettings.approvalEmailsTitle")}
                 </div>
-                <div className="text-[11px] text-stone-500 leading-snug mt-0.5">
+                <div className="text-xs text-stone-500 leading-snug mt-0.5">
                   {t("admin.notificationSettings.approvalEmailsDesc")}
                 </div>
               </div>
@@ -306,7 +306,7 @@ export const NotificationSettingsTab: React.FC<NotificationSettingsTabProps> = (
                 <div className="font-semibold text-stone-900 text-xs leading-snug">
                   {t("admin.notificationSettings.requestEmailsTitle")}
                 </div>
-                <div className="text-[11px] text-stone-500 leading-snug mt-0.5">
+                <div className="text-xs text-stone-500 leading-snug mt-0.5">
                   {t("admin.notificationSettings.requestEmailsDesc")}
                 </div>
               </div>

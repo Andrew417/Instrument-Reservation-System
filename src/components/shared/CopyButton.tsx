@@ -103,7 +103,7 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
       title={resolvedTitle}
       aria-label={resolvedTitle}
       className={`inline-flex items-center justify-center gap-1 rounded-lg border font-bold transition-colors cursor-pointer touch-manipulation shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/30 ${
-        iconOnly && !copied ? "h-6 w-6 px-0" : "h-6 px-1.5 text-[10px]"
+        iconOnly && !copied ? "h-6 w-6 px-0" : "h-6 px-1.5 text-xs"
       } ${toneClasses} ${className}`}
     >
       {copied ? (

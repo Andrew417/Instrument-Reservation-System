@@ -53,6 +53,19 @@
     background-color: transparent;
     color: #1c1917;
     min-height: 100svh;
+    line-height: 1.55;
+  }
+
+  [dir="rtl"] body,
+  html[dir="rtl"] body {
+    line-height: 1.65;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    line-height: 1.35;
   }
 
   button:focus-visible,

@@ -36,7 +36,7 @@ export const AuthTextField: React.FC<AuthTextFieldProps> = ({
       {label && (
         <label
           htmlFor={id}
-          className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-stone-600 sm:text-xs"
+          className="mb-1.5 block text-xs font-bold text-stone-600 sm:text-xs"
         >
           {label}
         </label>
@@ -75,7 +75,7 @@ export const AuthTextField: React.FC<AuthTextFieldProps> = ({
         )}
       </div>
       {helpText && (
-        <p className="mt-1 text-[10px] leading-snug text-stone-500">
+        <p className="mt-1 text-xs leading-snug text-stone-500">
           {helpText}
         </p>
       )}

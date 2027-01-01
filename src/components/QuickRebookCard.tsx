@@ -306,7 +306,7 @@ export const QuickRebookCard: React.FC<QuickRebookCardProps> = ({
                 {t("quickRebook.successTitle", "Reservation Confirmed!")} —{" "}
                 {getReservationInstrumentDisplayName(confirmedBooking, isAdmin)}
               </h4>
-              <p className="text-[11px] text-stone-600 font-medium truncate mt-0.5">
+              <p className="text-xs text-stone-600 font-medium truncate mt-0.5">
                 {confirmedBooking.serviceName} · {confirmedBooking.dayName},{" "}
                 {formatDisplayDate(confirmedBooking.date, isAr ? "ar" : "en")} ·{" "}
                 {formatHhmmTo12Hour(confirmedBooking.startTime)} –{" "}
@@ -375,7 +375,7 @@ export const QuickRebookCard: React.FC<QuickRebookCardProps> = ({
                 e.stopPropagation();
                 handleCustomizeClick();
               }}
-              className="px-2 py-0.5 rounded-md text-[11px] font-semibold text-stone-600 hover:text-stone-900 bg-white border border-stone-200 hover:border-stone-300 transition cursor-pointer touch-manipulation flex items-center gap-1 shadow-2xs"
+              className="px-2 py-0.5 rounded-md text-xs font-semibold text-stone-600 hover:text-stone-900 bg-white border border-stone-200 hover:border-stone-300 transition cursor-pointer touch-manipulation flex items-center gap-1 shadow-2xs"
               title={t("quickRebook.customize", "Change Details")}
             >
               <Sliders className="w-3 h-3 text-stone-500" />
@@ -477,7 +477,7 @@ export const QuickRebookCard: React.FC<QuickRebookCardProps> = ({
                     </span>
                   </span>
                 ) : activeSuggestion.isAvailable ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
                     <span>{t("quickRebook.available", "Available")}</span>
                   </span>
@@ -530,7 +530,7 @@ export const QuickRebookCard: React.FC<QuickRebookCardProps> = ({
           </div>
 
           {errorMsg && (
-            <div className="bg-red-50 border border-red-200 text-red-800 text-[11px] font-semibold px-2 py-1 rounded-md flex items-center justify-between gap-2 animate-in fade-in">
+            <div className="bg-red-50 border border-red-200 text-red-800 text-xs font-semibold px-2 py-1 rounded-md flex items-center justify-between gap-2 animate-in fade-in">
               <span className="truncate">{errorMsg}</span>
               <button
                 type="button"

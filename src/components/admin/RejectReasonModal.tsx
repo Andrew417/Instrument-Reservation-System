@@ -127,7 +127,7 @@ export const RejectReasonModal: React.FC<RejectReasonModalProps> = ({
         )}
 
         <div className="space-y-1.5">
-          <label className="block text-[11px] font-bold uppercase text-stone-500">
+          <label className="block text-xs font-bold text-stone-500">
             {t("admin.modals.reject.presetsLabel")}
           </label>
           <div className="flex flex-wrap gap-1.5">
@@ -138,7 +138,7 @@ export const RejectReasonModal: React.FC<RejectReasonModalProps> = ({
                 onClick={() =>
                   onUpdateModal({ ...modal, reason: preset })
                 }
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition cursor-pointer ${
                   modal.reason === preset
                     ? "bg-amber-100 text-amber-950 border-amber-300"
                     : "bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100"

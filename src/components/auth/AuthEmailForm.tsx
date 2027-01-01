@@ -64,13 +64,13 @@ export const AuthEmailForm: React.FC<AuthEmailFormProps> = ({
   return (
     <>
       <header className="mb-4">
-        <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-amber-800">
+        <div className="mb-1 text-xs font-bold text-amber-800">
           {mode === "login" ? t("auth.signIn") : t("auth.newRegistration")}
         </div>
         <h2 className="text-xl font-bold tracking-tight text-stone-900 sm:text-2xl">
           {mode === "login" ? t("auth.signIn") : t("auth.createAccount")}
         </h2>
-        <p className="mt-1 text-[11px] leading-snug text-stone-600 sm:text-xs">
+        <p className="mt-1 text-xs leading-snug text-stone-600 sm:text-xs">
           {mode === "login" ? t("auth.signInDesc") : t("auth.registerDesc")}
         </p>
       </header>
@@ -147,7 +147,7 @@ export const AuthEmailForm: React.FC<AuthEmailFormProps> = ({
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <label
               htmlFor="auth-password-input"
-              className="block text-[11px] font-bold uppercase tracking-wide text-stone-600 sm:text-xs"
+              className="block text-xs font-bold text-stone-600 sm:text-xs"
             >
               {t("auth.password")}
             </label>
@@ -193,7 +193,7 @@ export const AuthEmailForm: React.FC<AuthEmailFormProps> = ({
             }
           />
           {mode === "register" && (
-            <p className="mt-1 text-[10px] leading-snug text-stone-500">
+            <p className="mt-1 text-xs leading-snug text-stone-500">
               {t("auth.errPasswordMin")}
             </p>
           )}
@@ -223,7 +223,7 @@ export const AuthEmailForm: React.FC<AuthEmailFormProps> = ({
             )}
           </button>
 
-          <div className="my-3 flex items-center gap-2 text-[11px] text-stone-400 lg:hidden">
+          <div className="my-3 flex items-center gap-2 text-xs text-stone-400 lg:hidden">
             <span className="h-px flex-1 bg-stone-200" />
             <span>{t("auth.orContinueWith")}</span>
             <span className="h-px flex-1 bg-stone-200" />
@@ -275,7 +275,7 @@ export const AuthEmailForm: React.FC<AuthEmailFormProps> = ({
         </p>
       )}
 
-      <footer className="mt-4 hidden items-center justify-center gap-2 border-t border-stone-200 pt-3 text-[10px] text-stone-500 sm:flex">
+      <footer className="mt-4 hidden items-center justify-center gap-2 border-t border-stone-200 pt-3 text-xs text-stone-500 sm:flex">
         <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
         <span>{t("auth.securityFooter")}</span>
       </footer>

@@ -311,14 +311,14 @@ export const ServiceUsersModal: React.FC<ServiceUsersModalProps> = ({
                   {service.name}
                 </h3>
                 {service.isArchived ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-stone-100 text-stone-600 border border-stone-200">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-600 border border-stone-200">
                     <Lock className="w-2.5 h-2.5" />
                     {t("admin.services.archivedBadge", {
                       defaultValue: "Archived",
                     })}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-teal-50 text-teal-800 border border-teal-200">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-800 border border-teal-200">
                     <CheckCircle2 className="w-2.5 h-2.5 text-teal-600" />
                     {t("admin.services.activeBadge", {
                       defaultValue: "Active",
@@ -406,7 +406,7 @@ export const ServiceUsersModal: React.FC<ServiceUsersModalProps> = ({
               <button
                 type="button"
                 onClick={() => setFilterTab("all")}
-                className={`py-1 px-2.5 rounded-lg transition cursor-pointer text-[11px] ${
+                className={`py-1 px-2.5 rounded-lg transition cursor-pointer text-xs ${
                   filterTab === "all"
                     ? "bg-white text-stone-900 shadow-2xs font-bold"
                     : "text-stone-500 hover:text-stone-900"
@@ -418,7 +418,7 @@ export const ServiceUsersModal: React.FC<ServiceUsersModalProps> = ({
               <button
                 type="button"
                 onClick={() => setFilterTab("assigned")}
-                className={`py-1 px-2.5 rounded-lg transition cursor-pointer text-[11px] ${
+                className={`py-1 px-2.5 rounded-lg transition cursor-pointer text-xs ${
                   filterTab === "assigned"
                     ? "bg-white text-teal-900 shadow-2xs font-bold"
                     : "text-stone-500 hover:text-stone-900"
@@ -432,7 +432,7 @@ export const ServiceUsersModal: React.FC<ServiceUsersModalProps> = ({
               <button
                 type="button"
                 onClick={() => setFilterTab("unassigned")}
-                className={`py-1 px-2.5 rounded-lg transition cursor-pointer text-[11px] ${
+                className={`py-1 px-2.5 rounded-lg transition cursor-pointer text-xs ${
                   filterTab === "unassigned"
                     ? "bg-white text-stone-900 shadow-2xs font-bold"
                     : "text-stone-500 hover:text-stone-900"
@@ -566,7 +566,7 @@ export const ServiceUsersModal: React.FC<ServiceUsersModalProps> = ({
                         </button>
                         {u.isMusician && (
                           <span
-                            className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[9px] font-bold bg-purple-50 text-purple-800 border border-purple-200 shrink-0"
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[11px] font-bold bg-purple-50 text-purple-800 border border-purple-200 shrink-0"
                             title="Musician"
                           >
                             <Music2 className="w-2.5 h-2.5" />
@@ -575,7 +575,7 @@ export const ServiceUsersModal: React.FC<ServiceUsersModalProps> = ({
                         )}
                         {u.isTrusted && (
                           <span
-                            className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-50 text-amber-900 border border-amber-200 shrink-0"
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[11px] font-bold bg-amber-50 text-amber-900 border border-amber-200 shrink-0"
                             title="Trusted Member"
                           >
                             <Sparkles className="w-2.5 h-2.5 text-amber-700" />

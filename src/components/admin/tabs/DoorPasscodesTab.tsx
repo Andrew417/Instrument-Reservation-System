@@ -395,7 +395,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
           </span>
         </div>
 
-        <p className="text-[11px] sm:text-xs text-stone-500 leading-snug">
+        <p className="text-xs text-stone-500 leading-snug">
           {t("admin.doorPasscodes.subtitle")}
         </p>
 
@@ -413,7 +413,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                 setCreationMode("generate");
                 setError(null);
               }}
-              className={`inline-flex items-center justify-center gap-1.5 h-7 sm:h-8 px-3 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
+              className={`inline-flex items-center justify-center gap-1.5 h-7 sm:h-8 px-3 rounded-lg text-xs font-bold transition cursor-pointer min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
                 creationMode === "generate"
                   ? "bg-white text-stone-900 shadow-2xs"
                   : "text-stone-600 hover:text-stone-900"
@@ -429,7 +429,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                 setCreationMode("custom");
                 setError(null);
               }}
-              className={`inline-flex items-center justify-center gap-1.5 h-7 sm:h-8 px-3 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
+              className={`inline-flex items-center justify-center gap-1.5 h-7 sm:h-8 px-3 rounded-lg text-xs font-bold transition cursor-pointer min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25 ${
                 creationMode === "custom"
                   ? "bg-white text-stone-900 shadow-2xs"
                   : "text-stone-600 hover:text-stone-900"
@@ -513,7 +513,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                 />
                 {customCode.length > 0 && (
                   <span
-                    className={`absolute top-1/2 -translate-y-1/2 end-2 text-[10px] font-bold px-1.5 py-0.5 rounded-full pointer-events-none ${
+                    className={`absolute top-1/2 -translate-y-1/2 end-2 text-[11px] font-semibold px-1.5 py-0.5 rounded-full pointer-events-none ${
                       customLengthValid
                         ? "bg-emerald-50 text-emerald-700"
                         : "bg-stone-200/80 text-stone-500"
@@ -530,7 +530,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                 disabled={
                   submitting || allSlotsUsed || customCode.trim().length === 0
                 }
-                className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 sm:px-5 rounded-2xl text-[11px] sm:text-xs font-bold transition shrink-0 ${
+                className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 sm:px-5 rounded-2xl text-xs font-bold transition shrink-0 ${
                   submitting || allSlotsUsed || customCode.trim().length === 0
                     ? "bg-stone-300 cursor-not-allowed text-stone-500 shadow-none"
                     : "bg-amber-800 hover:bg-amber-900 active:bg-amber-950 text-white shadow-sm active:scale-[0.99] cursor-pointer"
@@ -554,7 +554,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
         {allSlotsUsed && (
           <div
             id="door-passcodes-all-used-notice"
-            className="text-[11px] sm:text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 font-medium"
+            className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 font-medium"
           >
             {t("admin.doorPasscodes.allSlotsUsed")}
           </div>
@@ -620,7 +620,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
       {error && (
         <div
           role="alert"
-          className="bg-red-50 border border-red-200 text-red-900 rounded-2xl p-3 text-[11px] sm:text-xs font-semibold flex items-center gap-2 shadow-2xs"
+          className="bg-red-50 border border-red-200 text-red-900 rounded-2xl p-3 text-xs font-semibold flex items-center gap-2 shadow-2xs"
         >
           <AlertTriangle className="w-3.5 h-3.5 text-red-700 shrink-0" />
           <span className="min-w-0 break-words">{error}</span>
@@ -668,7 +668,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                     aria-label={t("admin.doorPasscodes.numberAria", {
                       slot: item.slotNumber,
                     })}
-                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full text-[11px] sm:text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200 inline-flex items-center justify-center shrink-0 select-none"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200 inline-flex items-center justify-center shrink-0 select-none"
                   >
                     {item.slotNumber}
                   </span>
@@ -763,7 +763,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                       slot: item.slotNumber,
                     })}
                     title={t("admin.doorPasscodes.confirmedOnLock")}
-                    className={`h-8 w-8 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 sm:gap-2 rounded-lg sm:rounded-xl border inline-flex items-center justify-center transition-colors shrink-0 active:scale-[0.98] disabled:cursor-not-allowed text-[11px] sm:text-xs font-bold select-none ${
+                    className={`h-8 w-8 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 sm:gap-2 rounded-lg sm:rounded-xl border inline-flex items-center justify-center transition-colors shrink-0 active:scale-[0.98] disabled:cursor-not-allowed text-xs font-bold select-none ${
                       isToggling ? "opacity-70" : "cursor-pointer"
                     } ${
                       item.confirmedOnLock
@@ -794,7 +794,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                   data-linked-reservations-slot={item.slotNumber}
                   className="ps-9 sm:ps-11 flex flex-wrap items-center gap-1.5 min-w-0"
                 >
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-stone-400 shrink-0">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-stone-400 shrink-0">
                     <Calendar className="w-3 h-3 shrink-0" aria-hidden="true" />
                     <span>
                       {t("admin.doorPasscodes.linkedReservationsLabel")}:
@@ -802,7 +802,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                   </span>
 
                   {linkedReservations.length === 0 ? (
-                    <span className="text-[11px] text-stone-400">
+                    <span className="text-xs text-stone-400">
                       {t("admin.doorPasscodes.noLinkedReservations")}
                     </span>
                   ) : (
@@ -830,7 +830,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                               {timeLabel ? ` ${timeLabel}` : ""}
                             </span>
                             <span
-                              className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase whitespace-nowrap ${getStatusColor(lr.status)}`}
+                              className={`px-1.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${getStatusColor(lr.status)}`}
                             >
                               {statusText}
                             </span>
@@ -842,7 +842,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                             key={lr.id}
                             type="button"
                             onClick={() => onOpenReservationDetail(lr.id)}
-                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-stone-50 hover:bg-amber-50 border border-stone-200 hover:border-amber-300 text-[11px] transition cursor-pointer max-w-full min-w-0"
+                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-stone-50 hover:bg-amber-50 border border-stone-200 hover:border-amber-300 text-xs transition cursor-pointer max-w-full min-w-0"
                             title={`${lr.instrumentName} — ${lr.serviceName}`}
                           >
                             {chipContent}
@@ -867,7 +867,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                               [item.id]: true,
                             }))
                           }
-                          className="text-[10px] font-bold text-amber-800 hover:underline px-1.5 py-0.5 cursor-pointer"
+                          className="text-xs font-bold text-amber-800 hover:underline px-1.5 py-0.5 cursor-pointer"
                         >
                           {t("admin.doorPasscodes.showMoreLinked", {
                             count: hiddenLinkedCount,
@@ -884,7 +884,7 @@ export const DoorPasscodesTab: React.FC<DoorPasscodesTabProps> = ({
                               [item.id]: false,
                             }))
                           }
-                          className="text-[10px] font-bold text-stone-500 hover:underline px-1.5 py-0.5 cursor-pointer"
+                          className="text-xs font-bold text-stone-500 hover:underline px-1.5 py-0.5 cursor-pointer"
                         >
                           {t("admin.doorPasscodes.showLessLinked")}
                         </button>

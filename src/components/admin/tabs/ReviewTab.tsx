@@ -712,7 +712,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
   const renderOwner = (r: any, onSelectionClick: () => void) => {
     if (isReservationAdminBooked(r)) {
       return (
-        <span className="text-[11px] font-bold text-amber-800 inline-flex items-center gap-1 min-w-0 max-w-full">
+        <span className="text-xs font-bold text-amber-800 inline-flex items-center gap-1 min-w-0 max-w-full">
           <Shield className="w-3 h-3 text-amber-700 shrink-0" />
           <span className="truncate">{getAdminDisplayName(r)}</span>
         </span>
@@ -730,7 +730,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
             }
             openUserProfile(r.user_id);
           }}
-          className={`text-[11px] font-medium inline-flex items-center gap-0.5 group min-w-0 max-w-full leading-tight ${
+          className={`text-xs font-medium inline-flex items-center gap-0.5 group min-w-0 max-w-full leading-tight ${
             isSelectionMode
               ? "text-stone-600 cursor-pointer"
               : "text-stone-600 hover:text-amber-900 hover:underline cursor-pointer"
@@ -746,7 +746,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
       );
     }
     return (
-      <span className="text-[11px] font-semibold text-stone-700 truncate">
+      <span className="text-xs font-semibold text-stone-700 truncate">
         {r.user_name || "Member"}
       </span>
     );
@@ -754,7 +754,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
 
   const renderTypeBadge = (r: any) => (
     <span
-      className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap leading-none ${getReservationTypeColor(
+      className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold whitespace-nowrap leading-snug ${getReservationTypeColor(
         r.reservation_type || "in_church",
       )}`}
     >
@@ -769,7 +769,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
 
   const renderLocationBadge = (r: any) =>
     r.service_location && (
-      <span className="inline-flex items-center gap-1 font-medium text-amber-900 text-[11px] min-w-0 max-w-[180px]">
+      <span className="inline-flex items-center gap-1 font-medium text-amber-900 text-xs min-w-0 max-w-[180px]">
         <Church className="w-3 h-3 text-amber-700 shrink-0" />
         <span className="truncate">{r.service_location}</span>
       </span>
@@ -777,8 +777,8 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
 
   const renderMusician = (r: any) =>
     r.musician_name && (
-      <span className="inline-flex items-center gap-1 text-[11px] text-stone-600 min-w-0 max-w-[180px]">
-        <span className="text-stone-400 text-[10px] shrink-0">
+      <span className="inline-flex items-center gap-1 text-xs text-stone-600 min-w-0 max-w-[180px]">
+        <span className="text-stone-400 text-xs shrink-0">
           {t("admin.review.colMusicianName")}:
         </span>
         <span className="font-medium text-stone-700 truncate">
@@ -832,7 +832,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
           e.stopPropagation();
           onOpenReservationDetail(id, "details", allVisibleIds);
         }}
-        className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white transition-all duration-150 cursor-pointer text-[11px] font-bold flex items-center justify-center gap-1 shadow-2xs touch-manipulation active:scale-[0.98] whitespace-nowrap"
+        className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white transition-all duration-150 cursor-pointer text-xs font-bold flex items-center justify-center gap-1 shadow-2xs touch-manipulation active:scale-[0.98] whitespace-nowrap"
         title={title}
       >
         <FileText className="w-3 h-3 shrink-0" />
@@ -942,7 +942,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
 
                 <div className="flex items-center gap-1 flex-wrap shrink-0">
                   <span
-                    className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide whitespace-nowrap leading-none ${
+                    className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap leading-snug ${
                       hasPending
                         ? "bg-amber-100 text-amber-900 border border-amber-300"
                         : getStatusColor(activeStatus)
@@ -953,7 +953,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                       : translateStatus(activeStatus)}
                   </span>
                   {renderTypeBadge(primary)}
-                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-900 bg-amber-50 px-1.5 py-0.5 rounded-md border border-amber-200 whitespace-nowrap leading-none">
+                  <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-900 bg-amber-50 px-1.5 py-0.5 rounded-md border border-amber-200 whitespace-nowrap leading-snug">
                     <Repeat className="w-2.5 h-2.5 text-amber-700 shrink-0" />
                     <span>
                       {t("admin.review.datesCount", {
@@ -963,12 +963,12 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                     </span>
                   </span>
                   {primary.series_pattern_type && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-200 text-[10px] font-bold capitalize leading-none">
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-200 text-[11px] font-bold capitalize leading-snug">
                       {primary.series_pattern_type}
                     </span>
                   )}
                   {primary.is_type_request && (
-                    <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-purple-900 bg-purple-50 px-1.5 py-0.5 rounded-md border border-purple-200 whitespace-nowrap leading-none">
+                    <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-purple-900 bg-purple-50 px-1.5 py-0.5 rounded-md border border-purple-200 whitespace-nowrap leading-snug">
                       <Sparkles className="w-2.5 h-2.5 text-purple-700 shrink-0" />
                       <span>{isAr ? "طلب حسب النوع" : "Type request"}</span>
                     </span>
@@ -977,7 +977,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
               </div>
 
               {/* Row 2: Instrument · Date/Time · Location · Musician */}
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-stone-600 leading-snug">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-600 leading-snug">
                 <span className="font-semibold text-stone-800 inline-flex items-center gap-1 min-w-0 max-w-full">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-700 shrink-0" />
                   <span className="truncate">
@@ -1021,7 +1021,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                     onClick={() =>
                       openAssignModal && openAssignModal(primary, true, false)
                     }
-                    className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-purple-700 hover:bg-purple-800 active:bg-purple-900 text-white text-[11px] font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
+                    className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-purple-700 hover:bg-purple-800 active:bg-purple-900 text-white text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
                     title="Assign instrument to this recurring series"
                   >
                     <Sparkles className="w-3 h-3 shrink-0" />
@@ -1033,7 +1033,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                   <button
                     type="button"
                     onClick={() => handleApproveSeries(seriesId)}
-                    className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-[11px] font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
+                    className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
                     title="Approve all future pending occurrences in this recurring series"
                   >
                     <Check className="w-3 h-3 shrink-0 stroke-[2.5]" />
@@ -1049,7 +1049,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                   onClick={() =>
                     openRejectModal(primary, true, occurrences.length)
                   }
-                  className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-white hover:bg-red-50 active:bg-red-100 text-red-700 border border-stone-300 hover:border-red-300 text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
+                  className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-white hover:bg-red-50 active:bg-red-100 text-red-700 border border-stone-300 hover:border-red-300 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
                   title="Reject all occurrences in this recurring series"
                 >
                   <X className="w-3 h-3 shrink-0 stroke-[2.5]" />
@@ -1074,7 +1074,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                 e.stopPropagation();
                 toggleSeriesExpanded(seriesId);
               }}
-              className={`h-8 md:h-7 px-2 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer shrink-0 whitespace-nowrap ${
+              className={`h-8 md:h-7 px-2 rounded-lg border text-xs font-bold flex items-center justify-center gap-1 transition cursor-pointer shrink-0 whitespace-nowrap ${
                 isExpanded
                   ? "bg-amber-100 border-amber-300 text-amber-900"
                   : "bg-stone-100 hover:bg-stone-200 border-stone-200 text-stone-700"
@@ -1124,25 +1124,25 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                         className="w-3.5 h-3.5 rounded text-amber-800 border-stone-300 focus:ring-amber-700/20 cursor-pointer shrink-0"
                       />
                     )}
-                    <span className="shrink-0 w-5 h-5 rounded bg-stone-200/80 text-stone-700 text-[10px] font-bold flex items-center justify-center tabular-nums">
+                    <span className="shrink-0 w-5 h-5 rounded bg-stone-200/80 text-stone-700 text-xs font-bold flex items-center justify-center tabular-nums">
                       {idx + 1}
                     </span>
                     <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span className="text-[11px] font-semibold text-stone-900 whitespace-nowrap tabular-nums">
+                      <span className="text-xs font-semibold text-stone-900 whitespace-nowrap tabular-nums">
                         {formatCompactOccurrenceDate(
                           occ.start_time,
                           occ.end_time,
                         )}
                       </span>
                       <span
-                        className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase whitespace-nowrap leading-none ${getStatusColor(
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap leading-snug ${getStatusColor(
                           occ.status,
                         )}`}
                       >
                         {translateStatus(occ.status)}
                       </span>
                       {occ.is_no_show && (
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200 leading-none">
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200 leading-snug">
                           <AlertTriangle className="w-2.5 h-2.5 text-rose-600 shrink-0" />
                           <span>{t("common.noShow")}</span>
                         </span>
@@ -1159,7 +1159,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                             ? openAssignModal?.(occ, false, false)
                             : handleApprove(occ.id)
                         }
-                        className="h-6 px-2 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold transition flex items-center gap-1 cursor-pointer"
+                        className="h-6 px-2 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition flex items-center gap-1 cursor-pointer"
                         title={t("admin.review.approveDateOnly", {
                           defaultValue: "Approve this date only",
                         })}
@@ -1178,7 +1178,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                       <button
                         type="button"
                         onClick={() => openRejectModal(occ, false)}
-                        className="h-6 px-2 rounded-md bg-white hover:bg-red-50 text-red-700 border border-stone-300 hover:border-red-300 text-[10px] font-bold transition flex items-center gap-1 cursor-pointer"
+                        className="h-6 px-2 rounded-md bg-white hover:bg-red-50 text-red-700 border border-stone-300 hover:border-red-300 text-xs font-bold transition flex items-center gap-1 cursor-pointer"
                         title={t("admin.review.rejectDateOnly", {
                           defaultValue: "Reject this date only",
                         })}
@@ -1270,7 +1270,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
 
                 <div className="flex items-center gap-1 flex-wrap shrink-0">
                   <span
-                    className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide whitespace-nowrap leading-none ${getStatusColor(
+                    className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap leading-snug ${getStatusColor(
                       r.status,
                     )}`}
                   >
@@ -1278,20 +1278,20 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                   </span>
                   {renderTypeBadge(r)}
                   {r.is_type_request && (
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-900 border border-purple-200 whitespace-nowrap leading-none">
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-purple-100 text-purple-900 border border-purple-200 whitespace-nowrap leading-snug">
                       <Sparkles className="w-2.5 h-2.5 text-purple-700 shrink-0" />
                       <span>{isAr ? "طلب حسب النوع" : "Type request"}</span>
                     </span>
                   )}
                   {isFullDayRow && (
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold whitespace-nowrap leading-none">
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold whitespace-nowrap leading-snug">
                       <Sun className="w-2.5 h-2.5 text-amber-700 shrink-0" />
                       <span>{t("common.fullDay")}</span>
                     </span>
                   )}
                   {limits && limits.length > 0 && (
                     <span
-                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap leading-none"
+                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap leading-snug"
                       title={limits.join(", ")}
                     >
                       <AlertTriangle className="w-2.5 h-2.5 text-amber-700 shrink-0" />
@@ -1303,7 +1303,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                     </span>
                   )}
                   {r.is_no_show && (
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200 whitespace-nowrap leading-none">
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200 whitespace-nowrap leading-snug">
                       <AlertTriangle className="w-2.5 h-2.5 text-rose-600 shrink-0" />
                       <span>{t("common.noShow")}</span>
                     </span>
@@ -1312,7 +1312,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
               </div>
 
               {/* Row 2: Instrument · Date/Time · Location · Musician */}
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-stone-600 leading-snug">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-600 leading-snug">
                 <span className="font-semibold text-stone-800 inline-flex items-center gap-1 min-w-0 max-w-full">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-700 shrink-0" />
                   <span className="truncate">
@@ -1364,7 +1364,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                       onClick={() =>
                         openAssignModal && openAssignModal(r, false, false)
                       }
-                      className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-purple-700 hover:bg-purple-800 active:bg-purple-900 text-white text-[11px] font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
+                      className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-purple-700 hover:bg-purple-800 active:bg-purple-900 text-white text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
                       title="Allocate instrument & approve"
                     >
                       <Sparkles className="w-3 h-3 shrink-0" />
@@ -1376,7 +1376,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                     <button
                       type="button"
                       onClick={() => handleApprove(r.id)}
-                      className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-[11px] font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
+                      className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
                       title="Approve request"
                     >
                       <Check className="w-3 h-3 shrink-0 stroke-[2.5]" />
@@ -1388,7 +1388,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                   <button
                     type="button"
                     onClick={() => openRejectModal(r)}
-                    className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-white hover:bg-red-50 active:bg-red-100 text-red-700 border border-stone-300 hover:border-red-300 text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
+                    className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-white hover:bg-red-50 active:bg-red-100 text-red-700 border border-stone-300 hover:border-red-300 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1 touch-manipulation whitespace-nowrap"
                     title="Reject request"
                   >
                     <X className="w-3 h-3 shrink-0 stroke-[2.5]" />
@@ -1403,7 +1403,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                 <button
                   type="button"
                   onClick={() => openAssignModal(r, false, true)}
-                  className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-stone-700 text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap"
+                  className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-stone-700 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap"
                   title="Move approved booking to a different instrument"
                 >
                   <Sparkles className="w-3 h-3 text-amber-700 shrink-0" />
@@ -1418,7 +1418,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                   <button
                     type="button"
                     onClick={() => handleUnmarkNoShow(r.id)}
-                    className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-[11px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer touch-manipulation whitespace-nowrap"
+                    className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer touch-manipulation whitespace-nowrap"
                     title={t("common.unmarkNoShow")}
                   >
                     <UserCheck className="w-3 h-3 text-stone-600 shrink-0" />
@@ -1429,7 +1429,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
                     <button
                       type="button"
                       onClick={() => handleMarkNoShow(r.id)}
-                      className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer touch-manipulation whitespace-nowrap"
+                      className="flex-1 md:flex-initial min-w-0 h-8 md:h-7 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer touch-manipulation whitespace-nowrap"
                       title={t("common.markNoShow")}
                     >
                       <UserX className="w-3 h-3 text-rose-700 shrink-0" />
@@ -1493,7 +1493,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
           })}
           trailing={
             !loadingReservations && groupedReservationItems.length > 0 ? (
-              <span className="px-1.5 py-0.5 rounded-md bg-stone-200/70 text-stone-600 text-[10px] font-bold tabular-nums whitespace-nowrap pointer-events-none">
+              <span className="px-1.5 py-0.5 rounded-md bg-stone-200/70 text-stone-600 text-xs font-bold tabular-nums whitespace-nowrap pointer-events-none">
                 {searchQuery.trim()
                   ? t("admin.review.resultsCount", {
                       shown: visibleReservationItems.length,
@@ -1588,7 +1588,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
       {!isSelectionMode &&
         !loadingReservations &&
         visibleReservationItems.length > 0 && (
-          <p className="sm:hidden text-[11px] text-stone-500 px-1">
+          <p className="sm:hidden text-xs text-stone-500 px-1">
             {t("bulkSelect.holdHint", {
               defaultValue: "Hold any card to select multiple & run bulk actions.",
             })}
@@ -1649,7 +1649,7 @@ export const ReviewTab: React.FC<ReviewTabProps> = ({
         hint={
           selectedReservationIds.length > 0 &&
           selectedPending.length < selectedReservationIds.length ? (
-            <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-1.5 py-0.5 whitespace-nowrap">
+            <span className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-1.5 py-0.5 whitespace-nowrap">
               {t("bulkSelect.pendingEligible", {
                 pending: selectedPending.length,
                 defaultValue: `${selectedPending.length} pending`,

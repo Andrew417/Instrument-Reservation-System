@@ -142,7 +142,7 @@ export const PolicyExplainerModal: React.FC<PolicyExplainerModalProps> = ({
                   {t("policyExplainer.categorySectionTitle")}
                 </h3>
               </div>
-              <span className="px-2 py-0.5 rounded-md bg-violet-100 text-violet-800 border border-violet-200 text-[11px] font-bold">
+              <span className="px-2 py-0.5 rounded-md bg-violet-100 text-violet-800 border border-violet-200 text-xs font-bold">
                 {t("policyExplainer.categoryBadge")}
               </span>
             </div>
@@ -208,7 +208,7 @@ export const PolicyExplainerModal: React.FC<PolicyExplainerModalProps> = ({
                   {t("policyExplainer.limitsSectionTitle")}
                 </h3>
               </div>
-              <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold">
+              <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold">
                 {t("policyExplainer.limitsBadge")}
               </span>
             </div>
@@ -317,7 +317,7 @@ export const PolicyExplainerModal: React.FC<PolicyExplainerModalProps> = ({
           className={`p-3 sm:p-4 bg-stone-100 border-t border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-2.5 shrink-0`}
         >
           <div
-            className={`text-[11px] sm:text-xs text-stone-600 text-center ${
+            className={`text-xs text-stone-600 text-center ${
               isRTL ? "sm:text-right" : "sm:text-left"
             }`}
           >

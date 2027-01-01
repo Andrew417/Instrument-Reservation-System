@@ -262,7 +262,7 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
             <p className="text-xs sm:text-sm font-bold text-emerald-950 leading-tight truncate">
               {t("pushPrompt.enabledTitle")}
             </p>
-            <p className="text-[11px] text-emerald-800/90 leading-tight mt-0.5 truncate">
+            <p className="text-xs text-emerald-800/90 leading-tight mt-0.5 truncate">
               {t("pushPrompt.enabledDesc")}
             </p>
           </div>
@@ -412,7 +412,7 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
             <cfg.Icon className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} />
           </div>
           <span
-            className={`${compact ? "text-[11px]" : "text-xs sm:text-sm"} font-bold ${tone.titleText} truncate`}
+            className={`${compact ? "text-xs" : "text-xs sm:text-sm"} font-bold ${tone.titleText} truncate`}
           >
             {cfg.title}
           </span>
@@ -425,7 +425,7 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
               e.stopPropagation();
               handleDismiss();
             }}
-            className={`rounded-md px-2 py-1 text-[11px] font-semibold ${tone.linkText} hover:bg-white/60 transition cursor-pointer touch-manipulation`}
+            className={`rounded-md px-2 py-1 text-xs font-semibold ${tone.linkText} hover:bg-white/60 transition cursor-pointer touch-manipulation`}
           >
             {t("pushPrompt.later")}
           </button>
@@ -496,7 +496,7 @@ export const PushNotificationPrompt: React.FC<PushNotificationPromptProps> = ({
                 return (
                   <div key={idx} className="flex items-start gap-2">
                     <span
-                      className={`w-5 h-5 rounded-md ${tone.stepChip} font-bold flex items-center justify-center text-[10px] shrink-0 mt-0.5`}
+                      className={`w-5 h-5 rounded-md ${tone.stepChip} font-bold flex items-center justify-center text-xs shrink-0 mt-0.5`}
                     >
                       {idx + 1}
                     </span>

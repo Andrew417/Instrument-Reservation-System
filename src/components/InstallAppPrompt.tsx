@@ -84,7 +84,7 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({
             <h4 className="text-xs sm:text-sm font-bold text-stone-900 leading-tight">
               {t("app.title", { defaultValue: "حجز آلات كنيسة مارمرقس" })}
             </h4>
-            <p className="text-[11px] sm:text-xs text-amber-900/80 leading-relaxed mt-0.5">
+            <p className="text-xs text-amber-900/80 leading-relaxed mt-0.5">
               {t("installPrompt.benefit")}
             </p>
           </div>
@@ -119,12 +119,12 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({
         {/* Content variant: iOS Safari manual install */}
         {!canPromptNatively && isIOSManualInstall && (
           <div className="space-y-3 pt-1">
-            <p className="text-[11px] font-bold text-stone-700">
+            <p className="text-xs font-bold text-stone-700">
               {t("installPrompt.iosTitle")}
             </p>
             <ol className="space-y-2 text-xs text-stone-700">
               <li className="flex items-start gap-2.5 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
-                <span className="w-5 h-5 rounded-full bg-amber-800 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-5 h-5 rounded-full bg-amber-800 text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                   1
                 </span>
                 <span className="leading-snug flex-1">
@@ -133,7 +133,7 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({
                 </span>
               </li>
               <li className="flex items-start gap-2.5 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
-                <span className="w-5 h-5 rounded-full bg-amber-800 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-5 h-5 rounded-full bg-amber-800 text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                   2
                 </span>
                 <span className="leading-snug flex-1">
@@ -142,7 +142,7 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({
                 </span>
               </li>
               <li className="flex items-start gap-2.5 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
-                <span className="w-5 h-5 rounded-full bg-amber-800 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-5 h-5 rounded-full bg-amber-800 text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                   3
                 </span>
                 <span className="leading-snug flex-1">
@@ -162,14 +162,14 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({
 
         {!canPromptNatively && isAndroidManualInstall && (
           <div className="space-y-3 pt-1">
-            <p className="text-[11px] font-bold text-stone-700">
+            <p className="text-xs font-bold text-stone-700">
               {t("installPrompt.androidTitle", {
                 defaultValue: "Add this app to your home screen",
               })}
             </p>
             <ol className="space-y-2 text-xs text-stone-700">
               <li className="flex items-start gap-2.5 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
-                <span className="w-5 h-5 rounded-full bg-amber-800 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-5 h-5 rounded-full bg-amber-800 text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                   1
                 </span>
                 <span className="leading-snug flex-1">
@@ -179,7 +179,7 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({
                 </span>
               </li>
               <li className="flex items-start gap-2.5 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
-                <span className="w-5 h-5 rounded-full bg-amber-800 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-5 h-5 rounded-full bg-amber-800 text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                   2
                 </span>
                 <span className="leading-snug flex-1">

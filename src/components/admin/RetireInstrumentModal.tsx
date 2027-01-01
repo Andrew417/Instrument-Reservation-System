@@ -41,7 +41,7 @@ export const RetireInstrumentModal: React.FC<RetireInstrumentModalProps> = ({
         name: instrument.name,
       })}
       subtitle={
-        <span className="text-[10px] uppercase tracking-wider font-extrabold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+        <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
           {t("admin.modals.retireInstrument.badge")}
         </span>
       }
@@ -51,7 +51,7 @@ export const RetireInstrumentModal: React.FC<RetireInstrumentModalProps> = ({
           {t("admin.modals.retireInstrument.description")}
         </p>
 
-        <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-200 text-stone-600 text-[11px] leading-normal flex items-start gap-2">
+        <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-200 text-stone-600 text-xs leading-normal flex items-start gap-2">
           <Info className="w-4 h-4 text-stone-500 shrink-0 mt-0.5" />
           <div>{t("admin.modals.retireInstrument.deleteHint")}</div>
         </div>

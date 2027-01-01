@@ -628,11 +628,11 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                   : "text-emerald-600/70"
               }`}
             />
-            <span className="text-[11px] font-bold truncate">
+ <span className="text-xs font-bold truncate">
               {t("myReservations.upcomingTab")}
             </span>
             <span
-              className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 tabular-nums ${
+ className={`min-w-[18px] h-[18px] px-1 rounded-full text-[11px] font-semibold flex items-center justify-center shrink-0 tabular-nums ${
                 activeTab === "upcoming"
                   ? "bg-amber-100 text-amber-900"
                   : "bg-stone-200 text-stone-600"
@@ -657,11 +657,11 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                 activeTab === "pending" ? "text-amber-600" : "text-amber-600/70"
               }`}
             />
-            <span className="text-[11px] font-bold truncate">
+ <span className="text-xs font-bold truncate">
               {t("common.pending")}
             </span>
             <span
-              className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${
+ className={`min-w-[18px] h-[18px] px-1 rounded-full text-[11px] font-semibold flex items-center justify-center shrink-0 ${
                 activeTab === "pending"
                   ? "bg-amber-100 text-amber-900"
                   : "bg-stone-200 text-stone-600"
@@ -686,11 +686,11 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                 activeTab === "past" ? "text-stone-500" : "text-stone-400"
               }`}
             />
-            <span className="text-[11px] font-bold truncate">
+ <span className="text-xs font-bold truncate">
               {t("myReservations.pastTab")}
             </span>
             <span
-              className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${
+ className={`min-w-[18px] h-[18px] px-1 rounded-full text-[11px] font-semibold flex items-center justify-center shrink-0 ${
                 activeTab === "past"
                   ? "bg-amber-100 text-amber-900"
                   : "bg-stone-200 text-stone-600"
@@ -717,7 +717,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
           })}
           trailing={
             !loading && currentList.length > 0 ? (
-              <span className="px-1.5 py-0.5 rounded-md bg-stone-200/70 text-stone-600 text-[10px] font-bold tabular-nums whitespace-nowrap pointer-events-none">
+ <span className="px-1.5 py-0.5 rounded-md bg-stone-200/70 text-stone-600 text-xs font-bold tabular-nums whitespace-nowrap pointer-events-none">
                 {searchQuery.trim()
                   ? t("admin.review.resultsCount", {
                       shown: visibleList.length,
@@ -1000,7 +1000,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                             {serviceLabel}
                           </span>
                           <span
-                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider whitespace-nowrap leading-none shrink-0 ${getStatusColor(
+ className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap leading-snug shrink-0 ${getStatusColor(
                               res.status,
                             )}`}
                           >
@@ -1018,18 +1018,18 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                             </span>
                           )}
                           {res.is_no_show && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200 leading-none shrink-0">
+ <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800 border border-rose-200 leading-snug shrink-0">
                               {t("common.noShow")}
                             </span>
                           )}
                           {res.reservation_type === "outside_church" && (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-900 border border-purple-200 leading-none shrink-0">
+ <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-purple-100 text-purple-900 border border-purple-200 leading-snug shrink-0">
                               <DollarSign className="w-2.5 h-2.5" />
                               {t("common.outsideChurch")}
                             </span>
                           )}
                           {Boolean(res.is_type_request) && (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-purple-900 border border-purple-200 leading-none shrink-0">
+ <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-900 border border-purple-200 leading-snug shrink-0">
                               <Sparkles className="w-2.5 h-2.5 text-purple-700" />
                               {res.instrument_id
                                 ? t("reservations.assignedTypeRequest", {
@@ -1041,7 +1041,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                             </span>
                           )}
                           {res.condition_status === "pristine" && (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-700 border border-stone-200 leading-none shrink-0">
+ <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-700 border border-stone-200 leading-snug shrink-0">
                               <ShieldCheck className="w-2.5 h-2.5 text-stone-500" />
                               <span>
                                 {isRTL ? "لا توجد بلاغات" : "No problems"}
@@ -1049,7 +1049,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                             </span>
                           )}
                           {res.condition_status === "reported_issues" && (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 leading-none shrink-0">
+ <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-300 leading-snug shrink-0">
                               <AlertTriangle className="w-2.5 h-2.5 text-amber-600" />
                               <span>
                                 {isRTL ? "مشكلة مُبلّغ عنها" : "Problem Reported"}
@@ -1059,13 +1059,13 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                         </div>
 
                         {/* Line 2: Instrument + date/time + hall + admin booked */}
-                        <div className="text-[11px] text-stone-600 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-snug">
+ <div className="text-xs text-stone-600 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-snug">
                           <span className="font-semibold text-stone-800 truncate max-w-full">
                             {instrumentLabel}
                           </span>
                           {isAdmin &&
                             (res.instrument_alias || res.instrumentAlias) && (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-violet-50 text-violet-800 border border-violet-200 leading-none shrink-0">
+ <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-violet-50 text-violet-800 border border-violet-200 leading-snug shrink-0">
                                 {res.instrument_alias || res.instrumentAlias}
                               </span>
                             )}
@@ -1129,7 +1129,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                         <button
                           type="button"
                           onClick={() => onEditReservation(res)}
-                          className="h-8 md:h-7 px-2.5 bg-white hover:bg-stone-100 active:bg-stone-200 text-stone-700 border border-stone-200 text-[11px] font-bold rounded-lg transition flex items-center justify-center gap-1 cursor-pointer shrink-0 touch-manipulation whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+ className="h-8 md:h-7 px-2.5 bg-white hover:bg-stone-100 active:bg-stone-200 text-stone-700 border border-stone-200 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1 cursor-pointer shrink-0 touch-manipulation whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
                           title={t("common.edit")}
                         >
                           <Edit className="w-3 h-3 text-stone-500 shrink-0" />
@@ -1142,7 +1142,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                           type="button"
                           onClick={() => onSelectReservationDetail(res.id, visibleReservationIds)}
                           title={t("reservationDetail.payNow") || "Pay"}
-                          className="h-8 md:h-7 px-2.5 bg-amber-800 hover:bg-amber-900 active:bg-amber-950 text-white text-[11px] font-bold rounded-lg transition flex items-center justify-center gap-1 cursor-pointer shrink-0 touch-manipulation shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/30"
+ className="h-8 md:h-7 px-2.5 bg-amber-800 hover:bg-amber-900 active:bg-amber-950 text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1 cursor-pointer shrink-0 touch-manipulation shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/30"
                         >
                           <DollarSign className="w-3 h-3 shrink-0" />
                           <span>{t("reservationDetail.pay") || "Pay"}</span>
@@ -1153,7 +1153,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenConditionCheck(res)}
-                          className="h-8 md:h-7 px-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold rounded-lg transition flex items-center justify-center gap-1 cursor-pointer shrink-0 touch-manipulation whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/25"
+ className="h-8 md:h-7 px-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1 cursor-pointer shrink-0 touch-manipulation whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/25"
                           title={
                             isRTL ? "الإبلاغ عن مشكلة" : "Report a Problem"
                           }
@@ -1175,7 +1175,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                       <button
                         type="button"
                         onClick={() => onSelectReservationDetail(res.id, visibleReservationIds)}
-                        className="flex-1 md:flex-initial h-8 md:h-7 px-2.5 bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white text-[11px] font-bold rounded-lg transition cursor-pointer whitespace-nowrap touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+ className="flex-1 md:flex-initial h-8 md:h-7 px-2.5 bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white text-xs font-bold rounded-lg transition cursor-pointer whitespace-nowrap touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
                       >
                         {t("myReservations.viewDetails")}
                       </button>
@@ -1281,7 +1281,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                           {sg.serviceName}
                         </span>
                         <span
-                          className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold capitalize leading-none shrink-0 ${
+ className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-bold capitalize leading-snug shrink-0 ${
                             String(sg.patternType).toLowerCase() === "weekly"
                               ? "bg-amber-100 text-amber-900 border border-amber-300"
                               : "bg-stone-100 text-stone-700 border border-stone-200"
@@ -1292,7 +1292,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                           })}
                         </span>
                         {sg.reservationType === "outside_church" && (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-900 border border-purple-200 leading-none shrink-0">
+ <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-purple-100 text-purple-900 border border-purple-200 leading-snug shrink-0">
                             <DollarSign className="w-2.5 h-2.5" />
                             {t("common.outsideChurch")}
                           </span>
@@ -1300,14 +1300,14 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                       </div>
 
                       {/* Line 2: Instrument + date/time + hall + admin booked */}
-                      <div className="text-[11px] text-stone-600 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-snug">
+ <div className="text-xs text-stone-600 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-snug">
                         <span className="font-semibold text-stone-800 truncate max-w-full">
                           {sg.instrumentName}
                         </span>
                         {isAdmin &&
                           (firstOcc?.instrument_alias ||
                             firstOcc?.instrumentAlias) && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-violet-50 text-violet-800 border border-violet-200 leading-none shrink-0">
+ <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-violet-50 text-violet-800 border border-violet-200 leading-snug shrink-0">
                               {firstOcc.instrument_alias ||
                                 firstOcc.instrumentAlias}
                             </span>
@@ -1381,7 +1381,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                             _initialScope: "series",
                           })
                         }
-                        className="h-8 md:h-7 px-2.5 bg-white hover:bg-stone-100 active:bg-stone-200 text-stone-700 border border-stone-200 text-[11px] font-bold rounded-lg transition flex items-center justify-center gap-1 cursor-pointer shrink-0 touch-manipulation whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+ className="h-8 md:h-7 px-2.5 bg-white hover:bg-stone-100 active:bg-stone-200 text-stone-700 border border-stone-200 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1 cursor-pointer shrink-0 touch-manipulation whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
                         title={t("myReservations.editEntireSeries")}
                       >
                         <Edit className="w-3 h-3 text-stone-500 shrink-0" />
@@ -1392,7 +1392,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectReservationDetail(firstOcc.id, visibleReservationIds)}
-                      className="flex-1 md:flex-initial h-8 md:h-7 px-2.5 bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white text-[11px] font-bold rounded-lg transition cursor-pointer whitespace-nowrap touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+ className="flex-1 md:flex-initial h-8 md:h-7 px-2.5 bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white text-xs font-bold rounded-lg transition cursor-pointer whitespace-nowrap touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
                     >
                       {t("myReservations.viewDetails")}
                     </button>
@@ -1424,7 +1424,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                 <button
                   type="button"
                   onClick={() => toggleSeriesExpansion(sg.seriesId)}
-                  className="w-full h-8 px-3 bg-stone-50 hover:bg-stone-100 active:bg-stone-200 text-stone-700 text-[11px] font-bold transition flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation border-t border-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-600/25"
+ className="w-full h-8 px-3 bg-stone-50 hover:bg-stone-100 active:bg-stone-200 text-stone-700 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation border-t border-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-600/25"
                 >
                   <span className="inline-flex items-center gap-1.5 flex-wrap justify-center">
                     <span>
@@ -1432,7 +1432,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                         ? t("myReservations.collapse")
                         : `${t("myReservations.viewOccurrences")} (${sg.occurrences.length})`}
                     </span>
-                    <span className="text-[10px] font-semibold text-stone-500 normal-case">
+ <span className="text-xs font-semibold text-stone-500 normal-case">
                       {t("myReservations.approvedPendingCount", {
                         approved: approvedCount,
                         pending: pendingCount,
@@ -1468,7 +1468,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
 
                     return (
                       <div className="border-t border-stone-200 bg-stone-50/50 p-4 space-y-3 animate-in fade-in duration-150">
-                        <div className="text-[11px] font-bold text-stone-600 px-1 flex items-center justify-between gap-2">
+ <div className="text-xs font-bold text-stone-600 px-1 flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span>
                               {t("myReservations.individualSessionsTitle")}
@@ -1479,7 +1479,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                                 onClick={() =>
                                   toggleSeriesSelectMode(sg.seriesId)
                                 }
-                                className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition cursor-pointer flex items-center gap-1 ${
+ className={`px-2 py-0.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1 ${
                                   isSeriesSelectActive
                                     ? "bg-amber-800 text-white shadow-2xs"
                                     : "bg-stone-200/80 hover:bg-stone-300 text-stone-700"
@@ -1644,21 +1644,21 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                                     }}
                                     className="flex items-center gap-1.5 sm:gap-2 cursor-pointer flex-1 min-w-0 touch-manipulation group"
                                   >
-                                    <span className="w-5 h-5 rounded-md bg-stone-100 text-stone-700 font-bold flex items-center justify-center text-[10px] shrink-0">
+ <span className="w-5 h-5 rounded-md bg-stone-100 text-stone-700 font-bold flex items-center justify-center text-xs shrink-0">
                                       #{occIdx + 1}
                                     </span>
                                     <div className="flex flex-col min-w-0 flex-1">
-                                      <span className="font-bold text-stone-900 group-hover:text-amber-900 truncate text-[11px] sm:text-xs">
+ <span className="font-bold text-stone-900 group-hover:text-amber-900 truncate text-xs">
                                         {occDateStr}
                                       </span>
-                                      <span className="text-[10px] text-stone-500 truncate">
+ <span className="text-xs text-stone-500 truncate">
                                         {occTimeStr}
                                       </span>
                                     </div>
                                   </div>
 
                                   <span
-                                    className={`px-1.5 py-0.2 rounded-md text-[9px] sm:text-[10px] font-bold uppercase whitespace-nowrap shrink-0 ${getStatusColor(
+ className={`px-1.5 py-0.2 rounded-md text-xs font-bold whitespace-nowrap shrink-0 ${getStatusColor(
                                       occ.status,
                                     )}`}
                                   >
@@ -1681,7 +1681,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                                     onClick={() =>
                                       onSelectReservationDetail(occ.id, visibleReservationIds)
                                     }
-                                    className="h-7 px-2 sm:px-2.5 rounded-lg bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white text-[11px] font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation shadow-2xs"
+ className="h-7 px-2 sm:px-2.5 rounded-lg bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white text-xs font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation shadow-2xs"
                                     title={t("common.details")}
                                   >
                                     <Eye className="w-3.5 h-3.5 shrink-0" />
@@ -1706,7 +1706,7 @@ export const MyReservations: React.FC<MyReservationsProps> = ({
                                           ),
                                         })
                                       }
-                                      className="h-7 px-2 sm:px-2.5 rounded-lg bg-red-50 hover:bg-red-100 active:bg-red-200 text-red-700 border border-red-200 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation shadow-2xs"
+ className="h-7 px-2 sm:px-2.5 rounded-lg bg-red-50 hover:bg-red-100 active:bg-red-200 text-red-700 border border-red-200 text-xs font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation shadow-2xs"
                                       title={t("myReservations.cancelSlot")}
                                     >
                                       <Trash2 className="w-3 h-3 shrink-0" />

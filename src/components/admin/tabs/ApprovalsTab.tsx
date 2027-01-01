@@ -295,7 +295,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
               {t("admin.accountApprovals")}
             </h2>
             {approvalCounts.pending > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap">
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap">
                 {approvalCounts.pending} new
               </span>
             )}
@@ -369,7 +369,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                     setApprovalFilterStatus(tab.key);
                   }
                 }}
-                className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${
                   isActive
                     ? "bg-amber-800 text-white shadow-xs"
                     : "bg-stone-100 text-stone-600 hover:bg-stone-200/70"
@@ -378,7 +378,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                 {tab.Icon && <tab.Icon className="w-3 h-3" />}
                 <span>{tab.label}</span>
                 <span
-                  className={`px-1.5 rounded-full text-[10px] font-extrabold ${
+                  className={`px-1.5 rounded-full text-[11px] font-semibold ${
                     isActive
                       ? "bg-amber-900 text-amber-100"
                       : "bg-stone-200 text-stone-700"
@@ -404,7 +404,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                 ? t("admin.approvals.emptyPendingTitle")
                 : t("admin.approvals.emptyFilteredTitle")}
             </div>
-            <p className="text-[11px] text-stone-400 mt-1 max-w-sm mx-auto">
+            <p className="text-xs text-stone-400 mt-1 max-w-sm mx-auto">
               {approvalFilterStatus === "pending"
                 ? t("admin.approvals.emptyPendingDesc")
                 : t("admin.approvals.emptyFilteredDesc")}
@@ -480,7 +480,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
 
                       {status === "pending" && (
                         <span
-                          className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusColor(
+                          className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${getStatusColor(
                             "pending",
                           )}`}
                         >
@@ -490,7 +490,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                       )}
                       {status === "approved" && (
                         <span
-                          className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusColor(
+                          className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${getStatusColor(
                             "approved",
                           )}`}
                         >
@@ -500,7 +500,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                       )}
                       {status === "rejected" && (
                         <span
-                          className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusColor(
+                          className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${getStatusColor(
                             "rejected",
                           )}`}
                         >
@@ -510,7 +510,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-stone-500">
+                    <div className="flex items-center justify-between gap-2 text-xs text-stone-500">
                       {whatsappNumber ? (
                         <a
                           href={`https://wa.me/${whatsappNumber}`}
@@ -608,7 +608,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
             <div className="hidden sm:block overflow-x-auto rounded-2xl border border-stone-300/60 mt-3">
               <table className="w-full text-start text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
+                  <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-xs font-bold text-stone-700">
                     <th className="py-2.5 px-3">
                       {t("admin.approvals.colApplicantName")}
                     </th>
@@ -688,7 +688,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                               <ExternalLink className="w-2.5 h-2.5 text-stone-400 group-hover:text-amber-800 transition shrink-0" />
                             </button>
                             {u.isTrusted && (
-                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
                                 <Sparkles className="w-2.5 h-2.5 text-amber-700" />
                                 {t("common.trusted")}
                               </span>
@@ -715,7 +715,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                           )}
                         </td>
 
-                        <td className="py-3 px-3 text-stone-500 text-[11px] whitespace-nowrap">
+                        <td className="py-3 px-3 text-stone-500 text-xs whitespace-nowrap">
                           {new Date(
                             u.createdAt || u.created_at,
                           ).toLocaleDateString()}
@@ -724,7 +724,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                         <td className="py-3 px-3">
                           {status === "pending" && (
                             <span
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${getStatusColor(
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${getStatusColor(
                                 "pending",
                               )}`}
                             >
@@ -734,7 +734,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                           )}
                           {status === "approved" && (
                             <span
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${getStatusColor(
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${getStatusColor(
                                 "approved",
                               )}`}
                             >
@@ -744,7 +744,7 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({
                           )}
                           {status === "rejected" && (
                             <span
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${getStatusColor(
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${getStatusColor(
                                 "rejected",
                               )}`}
                             >

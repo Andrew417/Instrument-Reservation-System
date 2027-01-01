@@ -60,7 +60,7 @@ export const CancelReasonModal: React.FC<CancelReasonModalProps> = ({
     >
 
         <div className="space-y-1.5">
-          <label className="block text-[11px] font-bold uppercase text-stone-500">
+          <label className="block text-xs font-bold text-stone-500">
             {t("admin.modals.cancelReason.reasonLabel")}
           </label>
           <select

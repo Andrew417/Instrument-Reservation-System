@@ -87,7 +87,7 @@ export const BulkSelectionBottomBar: React.FC<BulkSelectionBottomBarProps> = ({
           </label>
 
           {selectedReservationIds.length > 0 && (
-            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200 text-[10px] font-extrabold">
+            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-semibold">
               {selectedReservationIds.length}
             </span>
           )}

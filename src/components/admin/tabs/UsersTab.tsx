@@ -425,7 +425,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
             {t("admin.users.title")}
           </h2>
           {!loadingUsers && (
-            <span className="px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-[10px] font-bold text-stone-600 tabular-nums shrink-0">
+            <span className="px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-[11px] font-semibold text-stone-600 tabular-nums shrink-0">
               {filteredUsers.length}
             </span>
           )}
@@ -557,7 +557,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
 
                     {isPending ? (
                       <span
-                        className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${getStatusColor(
+                        className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${getStatusColor(
                           "pending",
                         )}`}
                       >
@@ -566,7 +566,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                       </span>
                     ) : isRejected ? (
                       <span
-                        className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${getStatusColor(
+                        className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${getStatusColor(
                           "rejected",
                         )}`}
                       >
@@ -575,7 +575,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                       </span>
                     ) : (
                       <span
-                        className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                        className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${
                           u.isActive
                             ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
                             : "bg-stone-100 text-stone-600 border border-stone-200"
@@ -589,7 +589,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                   </div>
 
                   {/* Line 2: Phone + role/trust/no-show badges */}
-                  <div className="flex items-center flex-wrap gap-1.5 text-[11px]">
+                  <div className="flex items-center flex-wrap gap-1.5 text-xs">
                     {whatsappNumber && (
                       <a
                         href={`https://wa.me/${whatsappNumber}`}
@@ -602,7 +602,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                       </a>
                     )}
                     <span
-                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border leading-none ${
+                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-bold border leading-snug ${
                         u.isMusician
                           ? "bg-purple-50 text-purple-800 border-purple-200"
                           : "bg-yellow-50 text-yellow-800 border-yellow-200"
@@ -616,13 +616,13 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                         : t("admin.users.userRole")}
                     </span>
                     {u.isTrusted ? (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200 leading-none">
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200 leading-snug">
                         <Sparkles className="w-2.5 h-2.5 text-amber-700 shrink-0" />
                         {t("admin.users.trustedMember")}
                       </span>
                     ) : null}
                     {Number(u.noShowCount || 0) > 0 && (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200 leading-none">
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-800 border border-rose-200 leading-snug">
                         {u.noShowCount} {t("common.noShow")}
                       </span>
                     )}
@@ -634,7 +634,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                       {u.services.map((srv: any) => (
                         <span
                           key={srv.id}
-                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold border leading-none ${
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-semibold border leading-snug ${
                             srv.isArchived
                               ? "bg-stone-100 text-stone-500 border-stone-200 line-through"
                               : "bg-teal-50 text-teal-800 border-teal-200"
@@ -658,7 +658,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                           onClick={() =>
                             handleApproveRegistration(u.id, u.name)
                           }
-                          className="flex-1 h-8 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/30"
+                          className="flex-1 h-8 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/30"
                         >
                           <Check className="w-3 h-3 shrink-0" />
                           <span className="truncate">
@@ -668,7 +668,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                         <button
                           type="button"
                           onClick={() => triggerRejectUser(u)}
-                          className="flex-1 h-8 px-2.5 rounded-lg bg-stone-50 hover:bg-rose-50 text-rose-700 border border-stone-200 hover:border-rose-200 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/25"
+                          className="flex-1 h-8 px-2.5 rounded-lg bg-stone-50 hover:bg-rose-50 text-rose-700 border border-stone-200 hover:border-rose-200 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/25"
                         >
                           <X className="w-3 h-3 shrink-0" />
                           <span className="truncate">
@@ -681,7 +681,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                     <button
                       type="button"
                       onClick={() => setBookOnBehalfUser(u)}
-                      className="flex-1 h-8 px-2.5 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+                      className="flex-1 h-8 px-2.5 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap touch-manipulation transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
                       title={t("admin.users.bookForTooltip")}
                     >
                       <Plus className="w-3 h-3 text-amber-800 shrink-0" />
@@ -702,7 +702,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                             false,
                           )
                         }
-                        className="h-8 px-2.5 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap shrink-0 touch-manipulation transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+                        className="h-8 px-2.5 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap shrink-0 touch-manipulation transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
                         title={t("admin.userModal.promote", {
                           defaultValue: "Promote / Change Role",
                         })}
@@ -725,7 +725,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
           <div className="hidden md:block overflow-x-auto rounded-2xl border border-stone-300/60">
             <table className="w-full text-start text-xs border-collapse min-w-[680px]">
             <thead>
-              <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
+              <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-xs font-bold text-stone-700">
                 <th className="py-2.5 px-2.5 whitespace-nowrap w-[180px]">
                   {t("admin.users.colMember")}
                 </th>
@@ -829,7 +829,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                       {u.approval_status === "pending" ||
                       u.approvalStatus === "pending" ? (
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusColor(
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${getStatusColor(
                             "pending",
                           )}`}
                         >
@@ -839,7 +839,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                       ) : u.approval_status === "rejected" ||
                         u.approvalStatus === "rejected" ? (
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusColor(
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${getStatusColor(
                             "rejected",
                           )}`}
                         >
@@ -848,7 +848,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                         </span>
                       ) : (
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                             u.isActive
                               ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
                               : "bg-stone-100 text-stone-600 border border-stone-200"
@@ -865,7 +865,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                     <td className="py-3 px-2.5">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border ${
                             u.isMusician
                               ? "bg-purple-50 text-purple-800 border-purple-200"
                               : "bg-yellow-50 text-yellow-800 border-yellow-200"
@@ -879,14 +879,14 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                             : t("admin.users.userRole")}
                         </span>
                         {u.isTrusted ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
                             <Sparkles className="w-2.5 h-2.5 text-amber-700" />
                             {t("admin.users.trustedMember")}
                           </span>
                         ) : null}
                         {Number(u.noShowCount || 0) > 0 && (
                           <span
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200"
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-bold bg-rose-50 text-rose-800 border border-rose-200"
                             title={`${u.noShowCount} no-show reservation(s)`}
                           >
                             {u.noShowCount} {t("common.noShow")}
@@ -902,7 +902,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                           {u.services.map((srv: any) => (
                             <span
                               key={srv.id}
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
                                 srv.isArchived
                                   ? "bg-stone-100 text-stone-500 border-stone-200 line-through"
                                   : "bg-teal-50 text-teal-800 border-teal-200"
@@ -921,7 +921,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                           ))}
                         </div>
                       ) : (
-                        <span className="text-stone-400 text-[11px]">—</span>
+                        <span className="text-stone-400 text-xs">—</span>
                       )}
                     </td>
 

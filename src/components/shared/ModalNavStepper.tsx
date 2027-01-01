@@ -168,7 +168,7 @@ export const ModalNavStepper: React.FC<ModalNavStepperProps> = ({
         <PrevIcon className="w-4 h-4" />
       </button>
       <span
-        className={`px-1.5 text-[10px] sm:text-[11px] font-bold tabular-nums whitespace-nowrap select-none ${counterClass}`}
+        className={`px-1.5 text-xs font-bold tabular-nums whitespace-nowrap select-none ${counterClass}`}
         aria-live="polite"
       >
         <span className="hidden sm:inline">{counterText}</span>

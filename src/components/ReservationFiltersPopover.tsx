@@ -243,7 +243,7 @@ export const ActiveFiltersBar: React.FC<ActiveFiltersBarProps> = ({
       | "visibilities"
       | "bookingModes";
   }) => (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[10px] font-medium">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-medium">
       <span className="truncate max-w-[120px]">{instrumentLabel(value)}</span>
       <button
         type="button"
@@ -257,7 +257,7 @@ export const ActiveFiltersBar: React.FC<ActiveFiltersBarProps> = ({
   );
 
   return (
-    <div className="flex items-start sm:items-center justify-between gap-2 pt-1 border-t border-stone-200/60 text-[11px] text-stone-600 flex-wrap">
+    <div className="flex items-start sm:items-center justify-between gap-2 pt-1 border-t border-stone-200/60 text-xs text-stone-600 flex-wrap">
       <div className="flex items-center gap-1.5 flex-wrap min-w-0 flex-1">
         <span className="font-semibold text-stone-500 flex items-center gap-1 shrink-0">
           <Filter className="w-3 h-3 text-amber-700" />
@@ -328,7 +328,7 @@ export const ActiveFiltersBar: React.FC<ActiveFiltersBarProps> = ({
             {filters.users.map((u) => (
               <span
                 key={`u-${u}`}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-stone-200 text-stone-700 text-[10px]"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-stone-200 text-stone-700 text-[11px]"
               >
                 <span className="truncate max-w-[100px]">{u}</span>
                 <button
@@ -343,7 +343,7 @@ export const ActiveFiltersBar: React.FC<ActiveFiltersBarProps> = ({
             ))}
 
             {filters.musician.trim() && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-stone-200 text-stone-700 text-[10px]">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-stone-200 text-stone-700 text-[11px]">
                 <span className="truncate max-w-[100px]">
                   "{filters.musician}"
                 </span>
@@ -361,7 +361,7 @@ export const ActiveFiltersBar: React.FC<ActiveFiltersBarProps> = ({
             {filters.instruments.map((i) => (
               <span
                 key={`i-${i}`}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[10px] font-medium"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-medium"
               >
                 <span className="truncate max-w-[100px]">{i}</span>
                 <button
@@ -378,7 +378,7 @@ export const ActiveFiltersBar: React.FC<ActiveFiltersBarProps> = ({
             {filters.categories.map((c) => (
               <span
                 key={`c-${c}`}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[10px] font-medium"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-medium"
               >
                 <span className="truncate max-w-[100px]">{c}</span>
                 <button
@@ -395,7 +395,7 @@ export const ActiveFiltersBar: React.FC<ActiveFiltersBarProps> = ({
             {filters.statuses.map((s) => (
               <span
                 key={`s-${s}`}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[10px] font-medium"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-medium"
               >
                 <span>{statusLabel(s)}</span>
                 <button
@@ -410,7 +410,7 @@ export const ActiveFiltersBar: React.FC<ActiveFiltersBarProps> = ({
             ))}
 
             {filters.dateMode !== "any" && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[10px] font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-medium">
                 <span>
                   {filters.dateMode === "day"
                     ? shortDate(filters.dateSingle)
@@ -444,7 +444,7 @@ export const ActiveFiltersBar: React.FC<ActiveFiltersBarProps> = ({
       <button
         type="button"
         onClick={() => onChange({ ...EMPTY_FILTER_STATE })}
-        className="shrink-0 text-amber-800 hover:text-amber-950 hover:underline font-bold text-[10px] cursor-pointer"
+        className="shrink-0 text-amber-800 hover:text-amber-950 hover:underline font-bold text-xs cursor-pointer"
       >
         {t("admin.review.resetFilters", { defaultValue: "Reset Filters" })}
       </button>
@@ -621,7 +621,7 @@ export const ReservationFiltersPopover: React.FC<
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition cursor-pointer whitespace-nowrap ${
+      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border transition cursor-pointer whitespace-nowrap ${
         active
           ? "bg-amber-800 text-white border-amber-900"
           : "bg-white text-stone-700 border-stone-200 hover:bg-stone-50"
@@ -632,7 +632,7 @@ export const ReservationFiltersPopover: React.FC<
   );
 
   const SectionLabel = ({ children }: { children: React.ReactNode }) => (
-    <div className="text-[10px] font-bold uppercase tracking-wide text-stone-500">
+    <div className="text-xs font-bold text-stone-500">
       {children}
     </div>
   );
@@ -654,7 +654,7 @@ export const ReservationFiltersPopover: React.FC<
         value={value}
         onChange={(e) => setV(e.target.value)}
         placeholder={placeholder}
-        className="w-full pl-7 pr-7 py-1.5 bg-white border border-stone-200 rounded-lg text-[11px] text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-amber-700"
+        className="w-full pl-7 pr-7 py-1.5 bg-white border border-stone-200 rounded-lg text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-amber-700"
       />
       {value && (
         <button
@@ -718,7 +718,7 @@ export const ReservationFiltersPopover: React.FC<
             setOpenDropdown(isOpen ? null : id);
           }}
           aria-expanded={isOpen}
-          className={`w-full flex items-center justify-between gap-2 px-2 py-2 sm:py-1.5 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+          className={`w-full flex items-center justify-between gap-2 px-2 py-2 sm:py-1.5 rounded-lg border text-xs font-semibold transition cursor-pointer ${
             values.length > 0
               ? "bg-amber-50 border-amber-300 text-amber-900"
               : "bg-white border-stone-200 text-stone-700 hover:bg-stone-50"
@@ -744,7 +744,7 @@ export const ReservationFiltersPopover: React.FC<
             )}
             <div className="max-h-40 overflow-y-auto flex flex-col gap-0.5">
               {filtered.length === 0 ? (
-                <span className="text-[10px] text-stone-400 px-1 py-1">
+                <span className="text-xs text-stone-400 px-1 py-1">
                   {t("common.noResults", { defaultValue: "No matches" })}
                 </span>
               ) : (
@@ -759,7 +759,7 @@ export const ReservationFiltersPopover: React.FC<
                         setOpenDropdown(null);
                       }}
                       aria-pressed={active}
-                      className={`w-full flex items-center justify-between gap-2 text-left px-2 py-1.5 sm:py-1 rounded-md text-[11px] font-medium transition cursor-pointer ${
+                      className={`w-full flex items-center justify-between gap-2 text-left px-2 py-1.5 sm:py-1 rounded-md text-xs font-medium transition cursor-pointer ${
                         active
                           ? "bg-amber-800 text-white"
                           : "text-stone-700 hover:bg-stone-100"
@@ -800,7 +800,7 @@ export const ReservationFiltersPopover: React.FC<
           {t("admin.dashboard.filters.button", { defaultValue: "Filter" })}
         </span>
         {activeCount > 0 && (
-          <span className="min-w-4 h-4 px-1 rounded-full bg-amber-800 text-white text-[10px] leading-4 text-center">
+          <span className="min-w-4 h-4 px-1 rounded-full bg-amber-800 text-white text-[11px] leading-4 text-center">
             {activeCount}
           </span>
         )}
@@ -817,14 +817,14 @@ export const ReservationFiltersPopover: React.FC<
             }}
           >
             <div className="solid-popover-surface flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-stone-100 sticky top-0 shrink-0">
-              <h3 className="text-xs font-extrabold text-stone-900">
+              <h3 className="text-xs font-bold text-stone-900">
                 {t(filterTitleKey, { defaultValue: filterTitleDefault })}
               </h3>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={clearAll}
-                  className="text-[11px] font-semibold text-amber-800 hover:text-amber-950 cursor-pointer"
+                  className="text-xs font-semibold text-amber-800 hover:text-amber-950 cursor-pointer"
                 >
                   {t("admin.dashboard.filters.clear", {
                     defaultValue: "Clear",
@@ -866,13 +866,13 @@ export const ReservationFiltersPopover: React.FC<
             className={`solid-popover-surface hidden sm:block absolute top-full mt-2 z-[120] box-border w-[min(94vw,320px)] max-w-[calc(100vw-1rem)] max-h-[65vh] overflow-y-auto overscroll-contain rounded-2xl border border-stone-200 bg-white shadow-xl animate-in fade-in zoom-in-95 duration-150 ${popoverAlignment}`}
           >
             <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-stone-100">
-              <h3 className="text-xs font-extrabold text-stone-900">
+              <h3 className="text-xs font-bold text-stone-900">
                 {t(filterTitleKey, { defaultValue: filterTitleDefault })}
               </h3>
               <button
                 type="button"
                 onClick={clearAll}
-                className="text-[11px] font-semibold text-amber-800 hover:text-amber-950 cursor-pointer"
+                className="text-xs font-semibold text-amber-800 hover:text-amber-950 cursor-pointer"
               >
                 {t("admin.dashboard.filters.clear", {
                   defaultValue: "Clear",
@@ -1096,7 +1096,7 @@ const PopoverBody = ({
             />
           ))}
           {filterList(options.users, userQuery).length === 0 && (
-            <span className="text-[10px] text-stone-400">
+            <span className="text-xs text-stone-400">
               {t("common.noResults", { defaultValue: "No matches" })}
             </span>
           )}
@@ -1119,7 +1119,7 @@ const PopoverBody = ({
           placeholder={t("admin.dashboard.filters.musicianPlaceholder", {
             defaultValue: "Type musician name",
           })}
-          className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-[11px] text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-amber-700"
+          className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-amber-700"
         />
       </div>
 
@@ -1210,7 +1210,7 @@ const PopoverBody = ({
               type="button"
               onClick={() => onChange({ ...filters, dateMode: m.id })}
               aria-pressed={filters.dateMode === m.id}
-              className={`py-1.5 rounded-lg text-[10px] font-bold transition cursor-pointer text-center border ${
+              className={`py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-center border ${
                 filters.dateMode === m.id
                   ? "bg-amber-800 text-white border-amber-900"
                   : "bg-white text-stone-700 border-stone-200 hover:bg-stone-50"
@@ -1228,14 +1228,14 @@ const PopoverBody = ({
             onChange={(e) =>
               onChange({ ...filters, dateSingle: e.target.value })
             }
-            className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-[11px] text-stone-900 focus:outline-none focus:border-amber-700"
+            className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs text-stone-900 focus:outline-none focus:border-amber-700"
           />
         )}
 
         {filters.dateMode === "range" && (
           <div className="grid grid-cols-2 gap-1.5">
             <div>
-              <div className="text-[10px] text-stone-500 mb-0.5">
+              <div className="text-xs text-stone-500 mb-0.5">
                 {t("common.from", { defaultValue: "From" })}
               </div>
               <input
@@ -1244,11 +1244,11 @@ const PopoverBody = ({
                 onChange={(e) =>
                   onChange({ ...filters, dateFrom: e.target.value })
                 }
-                className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-[11px] text-stone-900 focus:outline-none focus:border-amber-700"
+                className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs text-stone-900 focus:outline-none focus:border-amber-700"
               />
             </div>
             <div>
-              <div className="text-[10px] text-stone-500 mb-0.5">
+              <div className="text-xs text-stone-500 mb-0.5">
                 {t("common.to", { defaultValue: "To" })}
               </div>
               <input
@@ -1257,7 +1257,7 @@ const PopoverBody = ({
                 onChange={(e) =>
                   onChange({ ...filters, dateTo: e.target.value })
                 }
-                className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-[11px] text-stone-900 focus:outline-none focus:border-amber-700"
+                className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs text-stone-900 focus:outline-none focus:border-amber-700"
               />
             </div>
           </div>

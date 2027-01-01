@@ -88,7 +88,7 @@ const OptionCard = React.memo(
             {icon}
             <span>{title}</span>
           </div>
-          <p className="text-[11px] text-stone-600 mt-1 leading-snug">{desc}</p>
+          <p className="text-xs text-stone-600 mt-1 leading-snug">{desc}</p>
         </div>
       </button>
     );

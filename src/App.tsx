@@ -958,7 +958,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               <div className="font-bold text-stone-900 text-xs lg:text-xs xl:text-base leading-tight truncate">
                 {t("common.appName")}
               </div>
-              <div className="text-[10px] lg:text-[9px] xl:text-[11px] text-stone-500 font-medium whitespace-nowrap">
+              <div className="text-xs lg:text-xs xl:text-xs text-stone-500 font-medium whitespace-nowrap">
                 {t("common.appSubtitle")}
               </div>
             </div>
@@ -1059,10 +1059,10 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               aria-label={t("quickJump.title", { defaultValue: "Quick Jump" })}
             >
               <Search className="w-3.5 h-3.5 text-stone-500" />
-              <span className="hidden xl:inline text-[11px] font-medium">
+              <span className="hidden xl:inline text-xs font-medium">
                 {t("quickJump.buttonShort", { defaultValue: "Jump" })}
               </span>
-              <kbd className="px-1.5 py-0.5 rounded bg-stone-100 border border-stone-200 text-[9px] font-bold text-stone-500 font-mono leading-none">
+              <kbd className="px-1.5 py-0.5 rounded bg-stone-100 border border-stone-200 text-xs font-bold text-stone-500 font-mono leading-none">
                 ⌘K
               </kbd>
             </button>
@@ -1099,7 +1099,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                   className={`w-4 h-4 ${unreadCount > 0 ? "text-amber-800" : "text-stone-600"}`}
                 />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1.5 -end-1.5 w-4 h-4 bg-amber-800 text-white font-bold text-[9px] rounded-full flex items-center justify-center ring-2 ring-white">
+                  <span className="absolute -top-1.5 -end-1.5 w-4 h-4 bg-amber-800 text-white font-bold text-[11px] rounded-full flex items-center justify-center ring-2 ring-white">
                     {unreadCount > 9 ? "9+" : unreadCount}
                   </span>
                 )}
@@ -1579,7 +1579,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               />
             </div>
             <span
-              className={`text-[10px] font-semibold leading-none mt-0.5 transition-colors ${
+              className={`text-xs font-semibold leading-none mt-0.5 transition-colors ${
                 activeMobileTab === "calendar"
                   ? "text-amber-900"
                   : "text-stone-500 group-hover:text-stone-700"
@@ -1618,7 +1618,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               />
             </div>
             <span
-              className={`text-[10px] font-semibold leading-none mt-0.5 transition-colors ${
+              className={`text-xs font-semibold leading-none mt-0.5 transition-colors ${
                 activeMobileTab === "my_reservations"
                   ? "text-amber-900"
                   : "text-stone-500 group-hover:text-stone-700"
@@ -1655,7 +1655,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               />
               {unreadChatCount > 0 && (
                 <span
-                  className={`absolute -top-1 -right-0.5 min-w-[16px] h-[16px] px-1 text-yellow-950 font-black text-[9px] rounded-full flex items-center justify-center ring-2 transition-colors ${
+                  className={`absolute -top-1 -right-0.5 min-w-[16px] h-[16px] px-1 text-yellow-950 font-black text-[11px] rounded-full flex items-center justify-center ring-2 transition-colors ${
                     activeMobileTab === "chat"
                       ? "bg-yellow-400 ring-amber-800"
                       : "bg-yellow-400 ring-white"
@@ -1666,7 +1666,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               )}
             </div>
             <span
-              className={`text-[10px] font-semibold leading-none mt-0.5 transition-colors ${
+              className={`text-xs font-semibold leading-none mt-0.5 transition-colors ${
                 activeMobileTab === "chat"
                   ? "text-amber-900"
                   : "text-stone-500 group-hover:text-stone-700"
@@ -1704,7 +1704,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               />
               {unreadCount > 0 && (
                 <span
-                  className={`absolute -top-1 -right-0.5 min-w-[16px] h-[16px] px-1 text-white font-bold text-[9px] rounded-full flex items-center justify-center ring-2 transition-colors ${
+                  className={`absolute -top-1 -right-0.5 min-w-[16px] h-[16px] px-1 text-white font-semibold text-[11px] rounded-full flex items-center justify-center ring-2 transition-colors ${
                     activeMobileTab === "notifications"
                       ? "bg-amber-600 ring-amber-800"
                       : "bg-amber-600 ring-white"
@@ -1715,7 +1715,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
               )}
             </div>
             <span
-              className={`text-[10px] font-semibold leading-none mt-0.5 transition-colors ${
+              className={`text-xs font-semibold leading-none mt-0.5 transition-colors ${
                 activeMobileTab === "notifications"
                   ? "text-amber-900"
                   : "text-stone-500 group-hover:text-stone-700"
@@ -1755,7 +1755,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                 />
               </div>
               <span
-                className={`text-[10px] font-semibold leading-none mt-0.5 transition-colors ${
+                className={`text-xs font-semibold leading-none mt-0.5 transition-colors ${
                   activeMobileTab === "admin_portal"
                     ? "text-amber-900"
                     : "text-stone-500 group-hover:text-stone-700"
@@ -1828,7 +1828,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                       ? t("admin.consoleTitle")
                       : t("admin.adminTitle")}
                   </div>
-                  <div className="text-[10px] text-stone-500 truncate">
+                  <div className="text-xs text-stone-500 truncate">
                     {t("admin.consoleSubtitle")}
                   </div>
                 </div>
@@ -1899,7 +1899,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                 return (
                   <div>
                     {!isSidebarCollapsed && (
-                      <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                      <div className="px-2 py-1 text-xs font-bold text-stone-400">
                         {t("admin.sidebar.operationsSection")}
                       </div>
                     )}
@@ -1932,7 +1932,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                                 : "justify-between px-3 py-2"
                             } rounded-xl text-xs font-bold transition-all cursor-pointer relative group ${
                               isActive
-                                ? "bg-amber-50 text-amber-950 border border-amber-200/80 shadow-2xs font-extrabold"
+                                ? "bg-amber-50 text-amber-950 border border-amber-200/80 shadow-2xs font-bold"
                                 : "text-stone-600 hover:text-stone-900 hover:bg-stone-50 border border-transparent"
                             }`}
                           >
@@ -1976,11 +1976,11 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                             {typeof tab.count === "number" &&
                               tab.count > 0 &&
                               (isSidebarCollapsed ? (
-                                <span className="absolute -top-1 -end-1 lg:flex hidden px-1 min-w-[16px] h-4 rounded-full text-[9px] font-extrabold bg-amber-700 text-white items-center justify-center ring-2 ring-white">
+                                <span className="absolute -top-1 -end-1 lg:flex hidden px-1 min-w-[16px] h-4 rounded-full text-[11px] font-semibold bg-amber-700 text-white items-center justify-center ring-2 ring-white">
                                   {tab.count > 9 ? "9+" : tab.count}
                                 </span>
                               ) : (
-                                <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-200">
+                                <span className="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-200">
                                   {tab.count > 9 ? "9+" : tab.count}
                                 </span>
                               ))}
@@ -2002,7 +2002,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                   return (
                     <div className="pt-1">
                       {!isSidebarCollapsed && (
-                        <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+                        <div className="px-2 py-1 text-xs font-bold text-amber-900 flex items-center gap-1.5">
                           <Sparkles className="w-3 h-3 text-amber-700 shrink-0" />
                           <span>{t("admin.sidebar.superAdminSection")}</span>
                         </div>
@@ -2039,7 +2039,7 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                                   : "justify-between px-3 py-2"
                               } rounded-xl text-xs font-bold transition-all cursor-pointer relative group ${
                                 isActive
-                                  ? "bg-amber-100 text-amber-950 border border-amber-300 shadow-2xs font-extrabold"
+                                  ? "bg-amber-100 text-amber-950 border border-amber-300 shadow-2xs font-bold"
                                   : "text-stone-600 hover:text-amber-950 hover:bg-amber-50/60 border border-transparent"
                               }`}
                             >
@@ -2082,11 +2082,11 @@ const UserPortalMain: React.FC<UserPortalMainProps> = ({ installPrompt }) => {
                               {typeof tab.count === "number" &&
                                 tab.count > 0 &&
                                 (isSidebarCollapsed ? (
-                                  <span className="absolute -top-1 -end-1 lg:flex hidden px-1 min-w-[16px] h-4 rounded-full text-[9px] font-extrabold bg-amber-700 text-white items-center justify-center ring-2 ring-white">
+                                  <span className="absolute -top-1 -end-1 lg:flex hidden px-1 min-w-[16px] h-4 rounded-full text-[11px] font-semibold bg-amber-700 text-white items-center justify-center ring-2 ring-white">
                                     {tab.count > 9 ? "9+" : tab.count}
                                   </span>
                                 ) : (
-                                  <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-200/60 text-amber-950 border border-amber-300/60">
+                                  <span className="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-200/60 text-amber-950 border border-amber-300/60">
                                     {tab.count > 9 ? "9+" : tab.count}
                                   </span>
                                 ))}

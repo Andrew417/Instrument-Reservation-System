@@ -824,7 +824,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                 id="btn-jump-now"
                 type="button"
                 onClick={jumpToNow}
-                className="inline-flex items-center gap-1 h-[30px] px-2 rounded-xl bg-stone-900 hover:bg-stone-800 active:scale-95 text-white transition text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
+ className="inline-flex items-center gap-1 h-[30px] px-2 rounded-xl bg-stone-900 hover:bg-stone-800 active:scale-95 text-white transition text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
                 title={t("calendar.jumpToNow", { defaultValue: "Jump to current time" })}
               >
                 <Clock className="w-3 h-3 shrink-0" />
@@ -843,7 +843,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                 onClick={() => setCalendarViewMode("grid")}
                 aria-pressed={calendarViewMode === "grid"}
                 title={t("calendar.gridView", { defaultValue: "Grid" })}
-                className={`h-[26px] px-2 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer touch-manipulation ${
+ className={`h-[26px] px-2 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer touch-manipulation ${
                   calendarViewMode === "grid"
                     ? "bg-white text-stone-900 shadow-2xs"
                     : "text-stone-500 hover:text-stone-800"
@@ -860,7 +860,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                 onClick={() => setCalendarViewMode("agenda")}
                 aria-pressed={calendarViewMode === "agenda"}
                 title={t("calendar.agendaView", { defaultValue: "Agenda" })}
-                className={`h-[26px] px-2 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer touch-manipulation ${
+ className={`h-[26px] px-2 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer touch-manipulation ${
                   calendarViewMode === "agenda"
                     ? "bg-white text-stone-900 shadow-2xs"
                     : "text-stone-500 hover:text-stone-800"
@@ -919,7 +919,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
             >
               <SlidersHorizontal className="w-3.5 h-3.5 text-stone-500 shrink-0" />
               <span>{t("common.filter")}</span>
-              <span className="text-[10px] font-bold text-stone-600 bg-stone-200/90 rounded-lg px-1.5 py-0.5 leading-none tabular-nums shrink-0">
+ <span className="text-[11px] font-bold text-stone-600 bg-stone-200/90 rounded-lg px-1.5 py-0.5 leading-snug tabular-nums shrink-0">
                 {checkedInstrumentIds.size}
               </span>
             </button>
@@ -951,7 +951,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                         <span className="truncate flex-1 leading-none">
                           {type}
                         </span>
-                        <span className="text-[10px] font-semibold text-stone-400 shrink-0 tabular-nums leading-none">
+ <span className="text-xs font-semibold text-stone-400 shrink-0 tabular-nums leading-none">
                           {typeInstruments.length}
                         </span>
                       </label>
@@ -961,7 +961,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                           {typeInstruments.map((inst) => (
                             <label
                               key={inst.id}
-                              className="flex items-center gap-2 text-[11px] text-stone-600 cursor-pointer py-1 min-h-[26px] touch-manipulation hover:bg-stone-100/70 hover:text-stone-900 rounded-lg px-1.5 transition-colors"
+ className="flex items-center gap-2 text-xs text-stone-600 cursor-pointer py-1 min-h-[26px] touch-manipulation hover:bg-stone-100/70 hover:text-stone-900 rounded-lg px-1.5 transition-colors"
                             >
                               <input
                                 type="checkbox"
@@ -976,7 +976,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                                 )}
                               </span>
                               {isAdminOrSuperAdmin && inst.alias && (
-                                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md bg-violet-50 text-violet-800 border border-violet-200/80 shrink-0">
+ <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-violet-50 text-violet-800 border border-violet-200/80 shrink-0">
                                   {inst.alias}
                                 </span>
                               )}
@@ -1021,7 +1021,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
         </div>
 
         {showHelperText && (
-          <div className="rounded-2xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 space-y-2 text-[11px] text-stone-600">
+ <div className="rounded-2xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 space-y-2 text-xs text-stone-600">
             <p className="text-stone-700 font-medium">
               {t("calendar.selectOpenSlot")}
             </p>
@@ -1121,7 +1121,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                       : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100 hover:border-stone-300"
                 }`}
               >
-                <span className="text-[10px] font-semibold leading-none opacity-85">
+ <span className="text-xs font-semibold leading-none opacity-85">
                   {chip.dayName}
                 </span>
                 <span className="text-sm sm:text-[15px] font-bold leading-none mt-1">
@@ -1210,7 +1210,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                       <span
                         className={`text-xs font-mono tabular-nums ${
                           isCurrentSlot
-                            ? "font-extrabold text-stone-900"
+ ? "font-bold text-stone-900"
                             : isHourStart
                               ? "font-bold text-stone-900"
                               : "font-semibold text-stone-700"
@@ -1219,7 +1219,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                         {formatHhmmTo12Hour(slotHhmm, isAr ? "ar" : "en")}
                       </span>
                       {isCurrentSlot && (
-                        <span className="calendar-now-badge rounded-md px-1.5 py-0.5 text-[9px] font-bold leading-none whitespace-nowrap shadow-2xs">
+ <span className="calendar-now-badge rounded-md px-1.5 py-0.5 text-[11px] font-bold leading-snug whitespace-nowrap shadow-2xs">
                           {t("common.now")}{" "}
                           {formatHhmmTo12Hour(
                             currentTimeHhmm,
@@ -1229,7 +1229,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold tabular-nums shrink-0">
+ <div className="flex items-center gap-1.5 text-xs font-bold tabular-nums shrink-0">
                       {slotBookedCount > 0 ? (
                         <span className="px-2 py-0.5 rounded-full bg-stone-900/10 text-stone-700">
                           {t("calendar.bookedCount", {
@@ -1272,7 +1272,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                             <span className="font-semibold truncate">
                               {displayName}
                             </span>
-                            <span className="text-[10px] font-bold shrink-0">
+ <span className="text-xs font-bold shrink-0">
                               {t("calendar.outOfServiceShort", {
                                 defaultValue: "Unavailable",
                               })}
@@ -1315,7 +1315,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                                   {displayName}
                                 </div>
                                 <div
-                                  className="text-[10px] truncate opacity-90"
+ className="text-xs truncate opacity-90"
                                   style={{ color: colorTheme.serviceHex }}
                                 >
                                   {slotRes?.userName || "Reservant"} ·{" "}
@@ -1334,7 +1334,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                             <span className="font-semibold truncate">
                               {displayName}
                             </span>
-                            <span className="text-[10px] font-bold text-stone-300 shrink-0">
+ <span className="text-xs font-bold text-stone-300 shrink-0">
                               {t("common.booked")}
                             </span>
                           </div>
@@ -1365,11 +1365,11 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                             <div className="font-bold text-stone-900 truncate leading-tight">
                               {displayName}
                             </div>
-                            <div className="text-[10px] text-stone-500 truncate">
+ <div className="text-xs text-stone-500 truncate">
                               {inst.type}
                             </div>
                           </div>
-                          <span className="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-amber-100 text-amber-900 text-[10px] font-bold shrink-0">
+ <span className="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold shrink-0">
                             <Plus className="w-3 h-3 shrink-0" />
                             <span>{t("calendar.reserveSlot")}</span>
                           </span>
@@ -1402,7 +1402,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                       isAr
                         ? "right-0 border-l rounded-tr-3xl"
                         : "left-0 border-r rounded-tl-3xl"
-                    } z-40 calendar-sticky-corner w-px px-2 py-3 text-[11px] font-bold text-stone-800 border-stone-300/80 tracking-wide text-center whitespace-nowrap`}
+ } z-40 calendar-sticky-corner w-px px-2 py-3 text-xs font-bold text-stone-800 border-stone-300/80 tracking-wide text-center whitespace-nowrap`}
                   >
                     {t("common.time")}
                   </th>
@@ -1420,7 +1420,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                         <div className="flex items-center justify-center gap-1.5 whitespace-nowrap">
                           <Music2 className="w-3.5 h-3.5 text-amber-800 shrink-0" />
                           <span>{typeName}</span>
-                          <span className="text-[11px] font-medium text-stone-600 tabular-nums">
+ <span className="text-xs font-medium text-stone-600 tabular-nums">
                             · {typeInsts.length}
                           </span>
                         </div>
@@ -1435,7 +1435,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                     scope="col"
                     className={`sticky ${
                       isAr ? "right-0 border-l" : "left-0 border-r"
-                    } z-40 calendar-sticky-corner w-px px-2 py-3 text-[10px] font-semibold text-stone-700 border-stone-300/80 text-center whitespace-nowrap`}
+ } z-40 calendar-sticky-corner w-px px-2 py-3 text-xs font-semibold text-stone-700 border-stone-300/80 text-center whitespace-nowrap`}
                   >
                     {t("calendar.slot30m")}
                   </th>
@@ -1489,7 +1489,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                                 {inst.alias && (
                                   <div className="mt-0.5 flex items-center">
                                     <span
-                                      className="inline-block max-w-full truncate text-[10px] font-semibold px-1.5 py-0.5 bg-violet-50 text-violet-800 border border-violet-200/90 rounded-md shadow-2xs leading-tight"
+ className="inline-block max-w-full truncate text-[11px] font-semibold px-1.5 py-0.5 bg-violet-50 text-violet-800 border border-violet-200/90 rounded-md shadow-2xs leading-tight"
                                       title={inst.alias}
                                     >
                                       {inst.alias}
@@ -1516,7 +1516,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                                       ? "Manual Approval"
                                       : "Instant Booking"
                                   }`}
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition shadow-2xs hover:scale-105 active:scale-95 touch-manipulation ${
+ className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold cursor-pointer transition shadow-2xs hover:scale-105 active:scale-95 touch-manipulation ${
                                     inst.bookingMode === "instant"
                                       ? "bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300"
                                       : "bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300"
@@ -1536,7 +1536,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                                 </button>
                               ) : (
                                 <span
-                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+ className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-bold ${
                                     inst.bookingMode === "instant"
                                       ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
                                       : "bg-amber-100 text-amber-900 border border-amber-200"
@@ -1558,7 +1558,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
 
                               {/* Out of Service Chip */}
                               {(inst.isOutOfService || (inst as any).is_out_of_service) && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+ <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
                                   <AlertTriangle className="w-2.5 h-2.5 text-rose-600" />
                                   <span>{t("common.outOfService")}</span>
                                 </span>
@@ -1566,17 +1566,17 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
 
                               {/* Visibility Level Chip (if musician or room_stock or service) */}
                               {inst.visibilityLevel === "musician" && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+ <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
                                   <span>{t("common.musicians")}</span>
                                 </span>
                               )}
                               {inst.visibilityLevel === "room_stock" && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+ <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
                                   <span>{t("common.roomStock")}</span>
                                 </span>
                               )}
                               {inst.visibilityLevel === "service" && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
+ <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
                                   <span>{inst.serviceName || t("common.service")}</span>
                                 </span>
                               )}
@@ -1626,7 +1626,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                           isAr
                             ? `right-0 border-l ${isLastRow ? "rounded-br-3xl" : ""}`
                             : `left-0 border-r ${isLastRow ? "rounded-bl-3xl" : ""}`
-                        } z-10 w-px px-2 py-2 text-center text-[11px] font-mono tabular-nums whitespace-nowrap border-stone-300/80 select-none backdrop-blur-md transition-colors ${
+ } z-10 w-px px-2 py-2 text-center text-xs font-mono tabular-nums whitespace-nowrap border-stone-300/80 select-none backdrop-blur-md transition-colors ${
                           isRowHovered
                             ? "calendar-crosshair-time font-bold"
                             : isHourStart
@@ -1647,7 +1647,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                         )}
                         <div className="flex flex-col items-center gap-0.5">
                           {isCurrentSlot && (
-                            <span className="calendar-now-badge rounded-md px-1.5 py-0.5 text-[9px] font-bold leading-none whitespace-nowrap shadow-2xs">
+ <span className="calendar-now-badge rounded-md px-1.5 py-0.5 text-[11px] font-bold leading-snug whitespace-nowrap shadow-2xs">
                               {t("common.now")}{" "}
                               {formatHhmmTo12Hour(
                                 currentTimeHhmm,
@@ -1696,10 +1696,10 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                                 } ${crosshairColClass} border-stone-200 text-center select-none bg-transparent transition-colors`}
                               >
                                 <div
-                                  className="w-full min-h-[36px] py-1.5 px-2 rounded-xl flex items-center justify-center text-[10px] font-semibold bg-stone-900/[0.05] text-stone-500 border border-stone-900/10 cursor-not-allowed select-none"
+ className="w-full min-h-[36px] py-1.5 px-2 rounded-xl flex items-center justify-center text-xs font-semibold bg-stone-900/[0.05] text-stone-500 border border-stone-900/10 cursor-not-allowed select-none"
                                   title="Instrument is out of service"
                                 >
-                                  <span className="text-[10px] tracking-wide">
+ <span className="text-xs tracking-wide">
                                     Unavailable
                                   </span>
                                 </div>
@@ -1783,7 +1783,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                                         onOpenReservationDetail?.(slotRes.id);
                                       }
                                     }}
-                                    className={`w-full min-h-[36px] py-1.5 px-2 rounded-xl flex flex-col items-center justify-center text-[10px] font-medium shadow-2xs transition-all border overflow-hidden ${
+ className={`w-full min-h-[36px] py-1.5 px-2 rounded-xl flex flex-col items-center justify-center text-xs font-medium shadow-2xs transition-all border overflow-hidden ${
                                       slotRes?.id && onOpenReservationDetail
                                         ? "cursor-pointer hover:brightness-95 hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60"
                                         : ""
@@ -1796,7 +1796,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                                   >
                                     <div className="flex flex-col items-center justify-center leading-tight w-full overflow-hidden text-center">
                                       <span
-                                        className="font-bold truncate max-w-full text-[10px]"
+ className="font-bold truncate max-w-full text-xs"
                                         style={{ color: colorTheme.nameHex }}
                                         title={reservantName}
                                       >
@@ -1805,7 +1805,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                                         </span>
                                       </span>
                                       <span
-                                        className="text-[9px] truncate max-w-full opacity-90"
+ className="text-xs truncate max-w-full opacity-90"
                                         style={{ color: colorTheme.serviceHex }}
                                         title={serviceName}
                                       >
@@ -1836,18 +1836,18 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                                 } ${crosshairColClass} border-stone-200 text-center select-none transition-colors`}
                               >
                                 <div
-                                  className="w-full min-h-[36px] py-1.5 px-2 rounded-xl flex flex-col items-center justify-center text-[10px] font-bold shadow-2xs bg-stone-900 text-white border border-stone-800 select-none"
+ className="w-full min-h-[36px] py-1.5 px-2 rounded-xl flex flex-col items-center justify-center text-xs font-bold shadow-2xs bg-stone-900 text-white border border-stone-800 select-none"
                                   title={
                                     exactRangeLabel
                                       ? `${t("common.booked")} (${exactRangeLabel})`
                                       : t("common.booked")
                                   }
                                 >
-                                  <span className="tracking-wide text-[10px] font-semibold text-white">
+                                  <span className="text-[11px] font-semibold text-white leading-tight">
                                     {t("common.booked")}
                                   </span>
                                   {exactRangeLabel && (
-                                    <span className="text-[8px] font-medium text-stone-300 truncate max-w-full tabular-nums">
+                                    <span className="text-[11px] font-normal text-stone-300 truncate max-w-full tabular-nums leading-tight">
                                       {exactRangeLabel}
                                     </span>
                                   )}
@@ -1909,7 +1909,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                                 <Plus
                                   className={`w-3.5 h-3.5 ${isAr ? "ml-1" : "mr-1"}`}
                                 />
-                                <span className="text-[11px]">
+ <span className="text-xs">
                                   {t("calendar.reserveSlot")}
                                 </span>
                               </div>
@@ -1980,36 +1980,36 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
                 <div className="font-bold text-stone-900 truncate leading-tight">
                   {displayName}
                 </div>
-                <div className="text-[10px] text-stone-500 truncate">
+ <div className="text-xs text-stone-500 truncate">
                   {inst.type}
                   {isAdminOrSuperAdmin && inst.alias ? ` · ${inst.alias}` : ""}
                 </div>
               </div>
               <span
-                className={`shrink-0 px-1.5 py-0.5 rounded-md border text-[9px] font-bold uppercase tracking-wide whitespace-nowrap ${statusClass}`}
+ className={`shrink-0 px-1.5 py-0.5 rounded-md border text-[11px] font-bold whitespace-nowrap ${statusClass}`}
               >
                 {statusText}
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 text-[11px] font-mono tabular-nums text-stone-700">
+ <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-stone-700">
               <Clock className="w-3 h-3 text-amber-700 shrink-0" />
               <span className="truncate">{timeSpanLabel}</span>
             </div>
 
             {reservation && canViewCalendarDetails && (
               <div className="border-t border-stone-200/80 pt-1.5 space-y-0.5">
-                <div className="text-[11px] font-semibold text-stone-900 truncate">
+ <div className="text-xs font-semibold text-stone-900 truncate">
                   {reservation.serviceName || t("common.service")}
                 </div>
-                <div className="text-[10px] text-stone-600 truncate">
+ <div className="text-xs text-stone-600 truncate">
                   {reservation.userName || t("common.member")}
                 </div>
               </div>
             )}
 
             {!isOutOfService && !isRestricted && (
-              <div className="text-[10px] font-medium text-amber-800/90 pt-0.5">
+ <div className="text-xs font-medium text-amber-800/90 pt-0.5">
                 {reservation
                   ? canViewCalendarDetails && onOpenReservationDetail
                     ? t("calendar.hoverOpenDetails", {

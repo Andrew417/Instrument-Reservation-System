@@ -201,7 +201,7 @@ export const TrustedStatusTab: React.FC<TrustedStatusTabProps> = ({
                     {log.target_user_name}
                   </span>
                   <span
-                    className={`shrink-0 px-2 py-0.5 rounded text-[10px] font-bold ${getStatusColor(
+                    className={`shrink-0 px-2 py-0.5 rounded text-[11px] font-bold ${getStatusColor(
                       log.action === "granted" ? "approved" : "rejected",
                     )}`}
                   >
@@ -211,21 +211,21 @@ export const TrustedStatusTab: React.FC<TrustedStatusTabProps> = ({
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-600">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-stone-600">
                   <span className="font-medium text-stone-700">
                     {t("admin.trustedStatus.colAuthorizedBy")}: {log.granted_by_admin_name}
                   </span>
                   <span className="text-stone-300">·</span>
-                  <span className="font-mono text-[10px] text-stone-500 tabular-nums">
+                  <span className="font-mono text-xs text-stone-500 tabular-nums">
                     {new Date(log.created_at).toLocaleString([], {
                       hour12: true,
                     })}
                   </span>
                 </div>
 
-                <div className="text-[11px]">
+                <div className="text-xs">
                   {activeLogType === "service" ? (
-                    <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
+                    <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-800 border border-teal-200">
                       {log.service_name || "-"}
                     </span>
                   ) : (
@@ -247,7 +247,7 @@ export const TrustedStatusTab: React.FC<TrustedStatusTabProps> = ({
           <div className="hidden md:block overflow-x-auto rounded-2xl border border-stone-300/60">
             <table className="w-full text-start text-xs border-collapse min-w-[540px]">
               <thead>
-                <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
+                <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-xs font-bold text-stone-700">
                   <th className="py-2.5 px-3">
                     {sortableHeader(
                       "created_at",
@@ -287,14 +287,14 @@ export const TrustedStatusTab: React.FC<TrustedStatusTabProps> = ({
               <tbody className="divide-y divide-stone-100">
                 {sortedAuditLogs.map((log) => (
                   <tr key={log.id} className="hover:bg-stone-50/60 transition">
-                    <td className="py-3 px-3 text-stone-600 font-mono text-[11px]">
+                    <td className="py-3 px-3 text-stone-600 font-mono text-xs">
                       {new Date(log.created_at).toLocaleString([], {
                         hour12: true,
                       })}
                     </td>
                     <td className="py-3 px-3">
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${getStatusColor(
+                        className={`px-2 py-0.5 rounded text-xs font-bold ${getStatusColor(
                           log.action === "granted" ? "approved" : "rejected",
                         )}`}
                       >
@@ -311,7 +311,7 @@ export const TrustedStatusTab: React.FC<TrustedStatusTabProps> = ({
                     </td>
                     <td className="py-3 px-3">
                       {activeLogType === "service" ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-800 border border-teal-200">
                           {log.service_name || "-"}
                         </span>
                       ) : (

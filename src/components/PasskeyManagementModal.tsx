@@ -222,7 +222,7 @@ export const PasskeyManagementModal: React.FC<
                   <p className="truncate text-sm font-semibold text-stone-900">
                     {passkey.deviceName}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-stone-500">
+                  <p className="mt-0.5 text-xs text-stone-500">
                     {t("passkeys.addedOn", {
                       date: new Date(passkey.createdAt).toLocaleDateString(
                         i18n.language,

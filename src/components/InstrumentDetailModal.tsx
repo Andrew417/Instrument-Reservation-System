@@ -600,7 +600,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
               <h2 className="text-sm sm:text-base font-bold text-white leading-tight truncate">
                 {instrument.name}
               </h2>
-              <p className="text-[11px] text-stone-400 truncate">
+ <p className="text-xs text-stone-400 truncate">
                 {t("instrumentDetail.headerSubtitle")}
               </p>
             </div>
@@ -651,7 +651,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-stone-900/80 backdrop-blur-xs text-white text-[10px] font-bold">
+ <div className="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-stone-900/80 backdrop-blur-xs text-white text-[11px] font-bold">
                   {currentInstrument.type}
                 </div>
                 {isAdminOrSuperAdmin && (
@@ -660,7 +660,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={isUploadingPhoto}
-                      className="px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-stone-900 text-[11px] font-bold shadow-md transition flex items-center gap-1 cursor-pointer touch-manipulation"
+ className="px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-stone-900 text-xs font-bold shadow-md transition flex items-center gap-1 cursor-pointer touch-manipulation"
                     >
                       <Upload className="w-3 h-3" />
                       <span>
@@ -673,7 +673,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                       type="button"
                       onClick={handleRemovePhotoOnScreen4}
                       disabled={isUploadingPhoto}
-                      className="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold shadow-md transition flex items-center gap-1 cursor-pointer touch-manipulation"
+ className="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-md transition flex items-center gap-1 cursor-pointer touch-manipulation"
                     >
                       <Trash2 className="w-3 h-3" />
                       <span>{t("instrumentDetail.removePhoto")}</span>
@@ -686,10 +686,10 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                 <div className="w-10 h-10 rounded-xl bg-amber-100/70 text-amber-800 flex items-center justify-center mb-1">
                   <Music2 className="w-5 h-5" />
                 </div>
-                <span className="text-[11px] font-bold text-stone-700">
+ <span className="text-xs font-bold text-stone-700">
                   {t("instrumentDetail.noPhotoTitle")}
                 </span>
-                <span className="text-[10px] text-stone-400">
+ <span className="text-xs text-stone-400">
                   {t("instrumentDetail.noPhotoDesc")}
                 </span>
                 {isAdminOrSuperAdmin && (
@@ -697,7 +697,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isUploadingPhoto}
-                    className="mt-1.5 px-2.5 py-1 rounded-lg bg-amber-800 hover:bg-amber-900 text-white text-[10px] font-bold transition flex items-center gap-1 cursor-pointer shadow-xs touch-manipulation"
+ className="mt-1.5 px-2.5 py-1 rounded-lg bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow-xs touch-manipulation"
                   >
                     <Upload className="w-3 h-3" />
                     <span>
@@ -707,7 +707,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                     </span>
                   </button>
                 )}
-                <div className="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-stone-800/80 backdrop-blur-xs text-white text-[10px] font-bold">
+ <div className="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-stone-800/80 backdrop-blur-xs text-white text-[11px] font-bold">
                   {currentInstrument.type}
                 </div>
               </div>
@@ -724,7 +724,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                     )}
                   </h1>
                   {isAdminOrSuperAdmin && currentInstrument.alias && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-violet-50 text-violet-800 border border-violet-200">
+ <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-violet-50 text-violet-800 border border-violet-200">
                       {currentInstrument.alias}
                     </span>
                   )}
@@ -741,7 +741,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                             ? t("instrumentDetail.manualApprovalLabel")
                             : t("instrumentDetail.instantBookingLabel"),
                       })}
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider cursor-pointer transition shadow-2xs hover:scale-105 active:scale-95 touch-manipulation ${
+ className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold cursor-pointer transition shadow-2xs hover:scale-105 active:scale-95 touch-manipulation ${
                         currentInstrument.bookingMode === "instant"
                           ? "bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300"
                           : "bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300"
@@ -753,13 +753,13 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                           ? t("instrumentDetail.instantBookingLabel")
                           : t("instrumentDetail.manualApprovalLabel")}
                       </span>
-                      <span className="text-[9px] lowercase font-normal opacity-75 hidden sm:inline">
+ <span className="text-xs lowercase font-normal opacity-75 hidden sm:inline">
                         {t("instrumentDetail.clickToToggle")}
                       </span>
                     </button>
                   ) : (
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${
+ className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
                         currentInstrument.bookingMode === "instant"
                           ? "bg-emerald-100 text-emerald-900 border border-emerald-200"
                           : "bg-amber-100 text-amber-900 border border-amber-200"
@@ -773,7 +773,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                   )}
 
                   {feeNumber > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-900 border border-purple-200">
+ <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-100 text-purple-900 border border-purple-200">
                       <DollarSign className="w-3 h-3" />
                       {t("instrumentDetail.outsideFeeBadge", {
                         fee: feeNumber,
@@ -782,13 +782,13 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                   )}
 
                   {currentInstrument.visibilityLevel === "service" && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-900 border border-teal-300">
+ <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-100 text-teal-900 border border-teal-300">
                       <span>{currentInstrument.serviceName || t("common.service")}</span>
                     </span>
                   )}
 
                   {modeNotice && (
-                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md animate-fade-in break-words">
+ <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md animate-fade-in break-words">
                       {modeNotice}
                     </span>
                   )}
@@ -1034,7 +1034,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                           }}
                         >
                           <div className="flex items-center justify-between w-full">
-                            <span className="text-[11px] font-bold text-white">
+ <span className="text-xs font-bold text-white">
                               {formatHhmmTo12Hour(slotHhmm)}
                             </span>
                             <span
@@ -1043,17 +1043,17 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                             />
                           </div>
 
-                          <div className="text-[10px] font-medium w-full overflow-hidden">
+ <div className="text-xs font-medium w-full overflow-hidden">
                             <div className="flex flex-col text-left leading-tight w-full overflow-hidden">
                               <span
-                                className="font-bold text-[10px] truncate max-w-full"
+ className="font-bold text-xs truncate max-w-full"
                                 style={{ color: colorTheme.nameHex }}
                                 title={reservantName}
                               >
                                 {reservantName}
                               </span>
                               <span
-                                className="text-[9px] truncate max-w-full opacity-90"
+ className="text-xs truncate max-w-full opacity-90"
                                 style={{ color: colorTheme.serviceHex }}
                                 title={serviceName}
                               >
@@ -1074,14 +1074,14 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                         className="p-2.5 rounded-xl border border-black bg-black text-white cursor-not-allowed select-none flex flex-col justify-between min-h-[72px] shadow-2xs"
                       >
                         <div className="flex items-center justify-between w-full">
-                          <span className="text-[11px] font-bold text-white">
+ <span className="text-xs font-bold text-white">
                             {formatHhmmTo12Hour(slotHhmm)}
                           </span>
                           <span className="w-2 h-2 rounded-full bg-stone-500 shrink-0" />
                         </div>
 
-                        <div className="text-[10px] font-bold w-full overflow-hidden text-center py-1">
-                          <span className="text-white uppercase tracking-wider text-[10px]">
+ <div className="text-xs font-bold w-full overflow-hidden text-center py-1">
+ <span className="text-white text-xs">
                             {t("instrumentDetail.bookedLegend")}
                           </span>
                         </div>
@@ -1100,13 +1100,13 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                       className="p-2.5 rounded-xl border text-left transition relative flex flex-col justify-between min-h-[72px] select-none bg-white hover:bg-amber-50/60 hover:border-amber-700 active:bg-amber-100/60 border-stone-200 text-stone-800 cursor-pointer shadow-2xs hover:shadow-xs touch-manipulation"
                     >
                       <div className="flex items-center justify-between w-full">
-                        <span className="text-[11px] font-bold text-stone-900">
+ <span className="text-xs font-bold text-stone-900">
                           {formatHhmmTo12Hour(slotHhmm)}
                         </span>
                         <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                       </div>
 
-                      <div className="text-[10px] font-medium w-full overflow-hidden">
+ <div className="text-xs font-medium w-full overflow-hidden">
                         <span className="text-stone-400 group-hover:text-amber-800">
                           {t("instrumentDetail.availableTap")}
                         </span>
@@ -1125,7 +1125,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                 <span className="font-semibold text-stone-800">
                   {t("instrumentDetail.sevenDayGridTitle")}
                 </span>
-                <span className="text-[11px] text-stone-400">
+ <span className="text-xs text-stone-400">
                   {t("instrumentDetail.tapAnySlotNote")}
                 </span>
               </div>
@@ -1135,7 +1135,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                   <div className="min-w-[620px]">
                     {/* Day Headers (sticky) */}
                     <div className="grid grid-cols-[56px_repeat(7,80px)] sm:grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b border-stone-300/80 bg-stone-100/80 backdrop-blur-md text-center text-xs font-bold text-stone-800 sticky top-0 z-30">
-                      <div className="px-1 py-1.5 text-stone-700 border-e border-stone-300/80 text-[10px] sticky start-0 top-0 z-40 bg-stone-200/85 backdrop-blur-md">
+ <div className="px-1 py-1.5 text-stone-700 border-e border-stone-300/80 text-xs sticky start-0 top-0 z-40 bg-stone-200/85 backdrop-blur-md">
                         {t("instrumentDetail.timeColumnLabel")}
                       </div>
                       {weekDays.map((d) => (
@@ -1148,13 +1148,13 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                           }`}
                         >
                           <div
-                            className={`text-[9px] uppercase leading-tight ${
+ className={`text-xs leading-tight ${
                               d.isSelected ? "text-amber-100" : "text-stone-500"
                             }`}
                           >
                             {d.dayName}
                           </div>
-                          <div className="text-[10px] leading-tight">
+ <div className="text-xs leading-tight">
                             {d.dateStr.slice(5)}
                           </div>
                         </div>
@@ -1169,7 +1169,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                           className="grid grid-cols-[56px_repeat(7,80px)] sm:grid-cols-[64px_repeat(7,minmax(0,1fr))] text-center text-xs"
                         >
                           {/* Time Column (sticky) */}
-                          <div className="px-1 py-0.5 text-[10px] font-semibold text-stone-700 bg-stone-200/70 backdrop-blur-md border-e border-stone-300/80 flex items-center justify-center sticky start-0 z-10 h-7 tabular-nums">
+ <div className="px-1 py-0.5 text-xs font-semibold text-stone-700 bg-stone-200/70 backdrop-blur-md border-e border-stone-300/80 flex items-center justify-center sticky start-0 z-10 h-7 tabular-nums">
                             {formatHhmmTo12Hour(slotHhmm)}
                           </div>
 
@@ -1220,14 +1220,14 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                                   >
                                     <div className="flex flex-col items-center justify-center leading-tight w-full px-0.5 overflow-hidden text-center">
                                       <span
-                                        className="font-bold text-[9px] truncate max-w-full"
+ className="font-bold text-xs truncate max-w-full"
                                         style={{ color: colorTheme.nameHex }}
                                         title={reservantName}
                                       >
                                         {reservantName}
                                       </span>
                                       <span
-                                        className="text-[8px] truncate max-w-full opacity-90"
+ className="text-xs truncate max-w-full opacity-90"
                                         style={{ color: colorTheme.serviceHex }}
                                         title={serviceName}
                                       >
@@ -1246,7 +1246,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                                   title={t("instrumentDetail.bookedLegend")}
                                   className="p-1 border-e last:border-e-0 border-stone-900 bg-black text-white cursor-not-allowed flex items-center justify-center select-none h-7"
                                 >
-                                  <span className="text-[9px] font-bold tracking-wider uppercase text-white">
+ <span className="text-xs font-bold text-white">
                                     {t("instrumentDetail.bookedLegend")}
                                   </span>
                                 </button>
@@ -1273,7 +1273,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                                 )}
                                 className="p-1 border-e last:border-e-0 border-stone-100 transition h-7 flex items-center justify-center select-none bg-white hover:bg-amber-100/50 active:bg-amber-100 text-stone-300 hover:text-amber-900 cursor-pointer touch-manipulation"
                               >
-                                <span className="text-[10px] opacity-0 hover:opacity-100 font-bold">
+ <span className="text-xs opacity-0 hover:opacity-100 font-bold">
                                   +
                                 </span>
                               </button>
@@ -1299,14 +1299,14 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                     }),
                   })}
                 </span>
-                <span className="text-[11px] text-stone-400">
+ <span className="text-xs text-stone-400">
                   {t("instrumentDetail.selectDayNote")}
                 </span>
               </div>
 
               <div className="border border-stone-200 rounded-2xl overflow-hidden bg-white shadow-2xs">
                 {/* Day of week headers */}
-                <div className="grid grid-cols-7 border-b border-stone-200 bg-stone-50 text-center text-[11px] font-bold text-stone-600 py-2">
+ <div className="grid grid-cols-7 border-b border-stone-200 bg-stone-50 text-center text-xs font-bold text-stone-600 py-2">
                   {DAY_SHORT_KEYS.map((key) => (
                     <div key={key}>{t(`instrumentDetail.${key}`)}</div>
                   ))}
@@ -1340,7 +1340,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                               isSelected
                                 ? "text-white"
                                 : cell.isToday
-                                  ? "w-5 h-5 rounded-full bg-amber-800 text-white flex items-center justify-center text-[10px] shrink-0"
+ ? "w-5 h-5 rounded-full bg-amber-800 text-white flex items-center justify-center text-[11px] shrink-0"
                                   : ""
                             }`}
                           >
@@ -1349,7 +1349,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
 
                           {cell.approvedCount > 0 && (
                             <span
-                              className={`px-1 py-0.5 rounded-full text-[9px] font-bold shrink-0 hidden sm:inline-block ${
+ className={`px-1 py-0.5 rounded-full text-[11px] font-semibold shrink-0 hidden sm:inline-block ${
                                 isSelected
                                   ? "bg-amber-900 text-amber-100"
                                   : "bg-amber-800 text-amber-100"
@@ -1378,7 +1378,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                               ))}
                               {cell.approvedCount > 4 && (
                                 <span
-                                  className={`text-[9px] font-bold ${
+ className={`text-xs font-bold ${
                                     isSelected
                                       ? "text-amber-100"
                                       : "text-amber-800"
@@ -1390,7 +1390,7 @@ export const InstrumentDetailModal: React.FC<InstrumentDetailModalProps> = ({
                             </div>
                           ) : cell.isCurrentMonth ? (
                             <span
-                              className={`text-[9px] font-medium hidden sm:inline ${
+ className={`text-xs font-medium hidden sm:inline ${
                                 isSelected
                                   ? "text-amber-200"
                                   : "text-emerald-600"

@@ -82,7 +82,7 @@ export const HardLimitsTab: React.FC<HardLimitsTabProps> = ({
   const renderLimitHelp = (key: LimitHelpKey) => {
     if (activeLimitHelp !== key) return null;
     return (
-      <div className="mt-1.5 p-2 rounded-lg bg-stone-100 border border-stone-200 text-[11px] text-stone-600 leading-normal animate-in fade-in duration-150">
+      <div className="mt-1.5 p-2 rounded-lg bg-stone-100 border border-stone-200 text-xs text-stone-600 leading-normal animate-in fade-in duration-150">
         {HARD_LIMIT_HELP[key].text}
       </div>
     );
@@ -111,7 +111,7 @@ export const HardLimitsTab: React.FC<HardLimitsTabProps> = ({
               <div className="font-bold text-stone-800 text-xs">
                 {t("admin.hardLimits.bypassTitle")}
               </div>
-              <div className="text-[11px] text-stone-500">
+              <div className="text-xs text-stone-500">
                 {hardLimitsState.bypassHardLimits
                   ? t("admin.hardLimits.bypassOffDesc")
                   : t("admin.hardLimits.bypassOnDesc")}

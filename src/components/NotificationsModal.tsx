@@ -1116,7 +1116,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
             <div className="w-8 h-8 rounded-xl bg-stone-900 text-amber-400 flex items-center justify-center relative shrink-0">
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-0.5 bg-amber-600 text-white font-bold text-[8.5px] rounded-full flex items-center justify-center ring-2 ring-white">
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 bg-amber-600 text-white font-semibold text-[11px] rounded-full flex items-center justify-center ring-2 ring-white leading-none">
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
               )}
@@ -1125,7 +1125,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
               <h1 className="text-sm sm:text-base font-bold text-stone-900 tracking-tight leading-none truncate">
                 {t("notifications.title")}
               </h1>
-              <p className="text-[10px] sm:text-[11px] text-stone-500 font-medium truncate mt-0.5">
+              <p className="text-xs text-stone-500 font-medium truncate mt-0.5">
                 {unreadCount > 0
                   ? t("notifications.unreadCount", { count: unreadCount })
                   : t("notifications.allCaughtUp")}
@@ -1141,7 +1141,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                 onClick={handleMarkAllAsRead}
                 title={t("notifications.markAllReadTooltip")}
                 aria-label={t("notifications.markAllRead")}
-                className="flex items-center gap-1 px-2 py-1 rounded-lg text-emerald-800 bg-emerald-50 hover:bg-emerald-100 active:bg-emerald-200 border border-emerald-200/80 transition text-[10px] font-bold touch-manipulation cursor-pointer whitespace-nowrap"
+                className="flex items-center gap-1 px-2 py-1 rounded-lg text-emerald-800 bg-emerald-50 hover:bg-emerald-100 active:bg-emerald-200 border border-emerald-200/80 transition text-xs font-bold touch-manipulation cursor-pointer whitespace-nowrap"
               >
                 <CheckCheck className="w-3 h-3 shrink-0 text-emerald-700" />
                 <span className="hidden xs:inline">
@@ -1156,7 +1156,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
               disabled={testPushSending}
               title={t("adminPush.sendTestBtn", "Test Push Notification")}
               aria-label={t("adminPush.sendTestBtn", "Test Push Notification")}
-              className="flex items-center gap-1 px-2 py-1 rounded-lg text-amber-900 bg-amber-50 hover:bg-amber-100 active:bg-amber-200 border border-amber-200/80 transition text-[10px] font-bold touch-manipulation cursor-pointer whitespace-nowrap disabled:opacity-50"
+              className="flex items-center gap-1 px-2 py-1 rounded-lg text-amber-900 bg-amber-50 hover:bg-amber-100 active:bg-amber-200 border border-amber-200/80 transition text-xs font-bold touch-manipulation cursor-pointer whitespace-nowrap disabled:opacity-50"
             >
               {testPushSending ? (
                 <RefreshCw className="w-3 h-3 shrink-0 animate-spin text-amber-700" />
@@ -1192,7 +1192,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                 key={f.key}
                 type="button"
                 onClick={() => setFilter(f.key)}
-                className={`shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all duration-150 cursor-pointer whitespace-nowrap touch-manipulation active:scale-95 ${
+                className={`shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all duration-150 cursor-pointer whitespace-nowrap touch-manipulation active:scale-95 ${
                   isActive
                     ? "bg-stone-900 text-white shadow-2xs"
                     : "bg-stone-100/80 text-stone-600 hover:bg-stone-200/80 active:bg-stone-200"
@@ -1201,7 +1201,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                 <span>{f.label}</span>
                 {typeof f.count === "number" && (
                   <span
-                    className={`px-1 py-0.2 rounded text-[9.5px] font-bold tabular-nums leading-none ${
+                    className={`px-1.5 py-0.5 rounded text-[11px] font-semibold tabular-nums leading-snug ${
                       isActive
                         ? "bg-white/20 text-white"
                         : "bg-stone-200 text-stone-600"
@@ -1219,7 +1219,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
       {/* Action Notice toast */}
       {actionNotice && (
         <div className="bg-amber-50 border border-amber-200/90 rounded-xl px-3 py-2 text-xs text-amber-900 font-semibold flex items-center justify-between gap-2 shadow-2xs animate-in fade-in">
-          <span className="break-words min-w-0 text-[11px] sm:text-xs">
+          <span className="break-words min-w-0 text-xs">
             {actionNotice}
           </span>
           <Check className="w-3.5 h-3.5 text-amber-700 shrink-0" />
@@ -1245,7 +1245,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                 ? t("notifications.emptyUnreadTitle")
                 : t("notifications.emptyAllTitle")}
             </h3>
-            <p className="text-[11px] sm:text-xs text-stone-500 mt-0.5 max-w-sm mx-auto">
+            <p className="text-xs text-stone-500 mt-0.5 max-w-sm mx-auto">
               {filter === "unread"
                 ? t("notifications.emptyUnreadDesc")
                 : t("notifications.emptyAllDesc")}
@@ -1257,9 +1257,9 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
           {groupedNotifications.map((group) => (
             <div key={group.groupKey} className="space-y-1.5">
               {/* Group sticky header */}
-              <div className="flex items-center justify-between px-1 py-0.5 text-[10.5px] font-bold text-stone-400 uppercase tracking-wider">
+              <div className="flex items-center justify-between px-1 py-0.5 text-xs font-semibold text-stone-500">
                 <span>{group.label}</span>
-                <span className="tabular-nums font-mono text-[9.5px]">
+                <span className="tabular-nums font-mono text-[11px]">
                   {group.items.length}
                 </span>
               </div>
@@ -1354,7 +1354,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                           <div className="flex items-center justify-between gap-1.5 min-w-0">
                             <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                               <span
-                                className={`text-[11px] sm:text-xs font-bold leading-none truncate ${visuals.typeTextColor}`}
+                                className={`text-xs font-bold leading-none truncate ${visuals.typeTextColor}`}
                               >
                                 {visuals.typeLabel}
                               </span>
@@ -1365,13 +1365,13 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                                 ) && (
                                   <>
                                     <span
-                                      className="text-stone-300 text-[10px] leading-none"
+                                      className="text-stone-300 text-xs leading-none"
                                       aria-hidden="true"
                                     >
                                       -
                                     </span>
                                     <span
-                                      className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold leading-none ${getStatusColor(
+                                      className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-bold leading-snug ${getStatusColor(
                                         notif.reservation_status,
                                       )}`}
                                     >
@@ -1382,12 +1382,12 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                                   </>
                                 )}
                               <span
-                                className="text-stone-300 text-[10px] leading-none"
+                                className="text-stone-300 text-xs leading-none"
                                 aria-hidden="true"
                               >
                                 ·
                               </span>
-                              <span className="text-[10px] text-stone-400 font-medium leading-none whitespace-nowrap tabular-nums">
+                              <span className="text-xs text-stone-400 font-medium leading-none whitespace-nowrap tabular-nums">
                                 {timeAgo}
                               </span>
                               {isUnread && (
@@ -1412,7 +1412,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                           </div>
 
                           {/* Row 2: Message preview */}
-                          <div className="text-[11px] sm:text-xs text-stone-700 leading-snug break-words">
+                          <div className="text-xs text-stone-700 leading-snug break-words">
                             <p
                               className={`${
                                 isCompact && !isExpanded
@@ -1426,7 +1426,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                               <button
                                 type="button"
                                 onClick={(e) => toggleExpanded(notif.id, e)}
-                                className="text-[10px] text-amber-800 hover:text-amber-950 font-bold mt-0.5 inline-flex items-center gap-0.5 cursor-pointer touch-manipulation"
+                                className="text-xs text-amber-800 hover:text-amber-950 font-bold mt-0.5 inline-flex items-center gap-0.5 cursor-pointer touch-manipulation"
                               >
                                 <span>
                                   {isExpanded
@@ -1444,7 +1444,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                           <div className="flex items-center gap-1.5 pt-0.5 flex-wrap">
                             {/* Instrument / Service Chip */}
                             {notif.reservation_id && (
-                              <div className="inline-flex items-center gap-1 text-[10px] sm:text-[10.5px] font-semibold text-stone-700 bg-stone-100/90 group-hover:bg-amber-50 px-1.5 py-0.5 rounded-md border border-stone-200/60 max-w-[200px] truncate transition">
+                              <div className="inline-flex items-center gap-1 text-xs font-semibold text-stone-700 bg-stone-100/90 group-hover:bg-amber-50 px-2 py-0.5 rounded-md border border-stone-200/60 max-w-[200px] truncate transition">
                                 <Music2 className="w-2.5 h-2.5 text-stone-500 shrink-0" />
                                 <span className="truncate">
                                   {notif.service_name ||
@@ -1467,7 +1467,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                                     e.stopPropagation();
                                     onOpenUserProfile(notifUserId);
                                   }}
-                                  className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-900 bg-amber-50 hover:bg-amber-100 active:bg-amber-200 px-1.5 py-0.5 rounded-md border border-amber-200/80 transition cursor-pointer touch-manipulation"
+                                  className="inline-flex items-center gap-1 text-xs font-semibold text-amber-900 bg-amber-50 hover:bg-amber-100 active:bg-amber-200 px-1.5 py-0.5 rounded-md border border-amber-200/80 transition cursor-pointer touch-manipulation"
                                   title="View Member Profile"
                                 >
                                   <User className="w-2.5 h-2.5 text-amber-800" />
@@ -1502,7 +1502,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                                       handleApproveFromNotification(notif, e);
                                     }}
                                     disabled={actioningId === notif.id}
-                                    className="h-6 px-2 text-[10px] font-bold rounded-md bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white flex items-center gap-1 active:scale-95 transition shadow-2xs cursor-pointer touch-manipulation disabled:opacity-50"
+                                    className="h-6 px-2 text-xs font-bold rounded-md bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white flex items-center gap-1 active:scale-95 transition shadow-2xs cursor-pointer touch-manipulation disabled:opacity-50"
                                   >
                                     {actioningId === notif.id ? (
                                       <div className="w-2.5 h-2.5 border-1.5 border-white border-t-transparent rounded-full animate-spin" />
@@ -1527,7 +1527,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                                       setRejectReason("");
                                     }}
                                     disabled={actioningId === notif.id}
-                                    className="h-6 px-2 text-[10px] font-bold rounded-md bg-stone-100 hover:bg-red-50 text-stone-700 hover:text-red-700 border border-stone-200 hover:border-red-200 flex items-center gap-1 active:scale-95 transition cursor-pointer touch-manipulation disabled:opacity-50"
+                                    className="h-6 px-2 text-xs font-bold rounded-md bg-stone-100 hover:bg-red-50 text-stone-700 hover:text-red-700 border border-stone-200 hover:border-red-200 flex items-center gap-1 active:scale-95 transition cursor-pointer touch-manipulation disabled:opacity-50"
                                   >
                                     <X className="w-3 h-3" />
                                     <span>{t("notifications.reject")}</span>
@@ -1543,7 +1543,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                                   notif.type === "series_submitted") &&
                                 notif.reservation_status === "pending"
                               ) && (
-                                <div className="ms-auto flex items-center gap-0.5 text-stone-400 group-hover:text-amber-800 text-[10px] font-semibold transition">
+                                <div className="ms-auto flex items-center gap-0.5 text-stone-400 group-hover:text-amber-800 text-xs font-semibold transition">
                                   <span className="hidden xs:inline">
                                     {notif.type === "reservation_message"
                                       ? t("notifications.openChat")
@@ -1593,7 +1593,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                       ? t("notifications.rejectSeries")
                       : t("notifications.reject")}
                   </h3>
-                  <p className="text-[11px] text-stone-500 truncate max-w-[230px]">
+                  <p className="text-xs text-stone-500 truncate max-w-[230px]">
                     {rejectingNotif.service_name ||
                       getReservationInstrumentDisplayName(
                         rejectingNotif,
@@ -1617,7 +1617,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
 
             {/* Quick Reason Presets */}
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-bold text-stone-800">
+              <label className="block text-xs font-bold text-stone-800">
                 {t("notifications.rejectReasonRequired")}
               </label>
               <div className="flex flex-wrap gap-1">
@@ -1626,7 +1626,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                     key={preset}
                     type="button"
                     onClick={() => setRejectReason(preset)}
-                    className={`text-[11px] px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer touch-manipulation active:scale-95 ${
+                    className={`text-xs px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer touch-manipulation active:scale-95 ${
                       rejectReason === preset
                         ? "bg-stone-900 text-white border-stone-900 shadow-2xs"
                         : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"

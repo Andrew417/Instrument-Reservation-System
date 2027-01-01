@@ -45,13 +45,13 @@ export const AdminStatCards: React.FC<AdminStatCardsProps> = ({
           <Clock className="w-4 h-4 text-amber-700" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-lg font-extrabold text-stone-900 leading-none tabular-nums">
+          <div className="text-lg font-bold text-stone-900 leading-none tabular-nums">
             {stats.pendingRequests}
           </div>
-          <div className="text-[11px] font-bold text-amber-900 mt-0.5 truncate group-hover:text-amber-950">
+          <div className="text-xs font-bold text-amber-900 mt-0.5 truncate group-hover:text-amber-950">
             {t("admin.pendingRequests")}
           </div>
-          <div className="text-[10px] text-stone-400 mt-0.5 leading-tight line-clamp-2">
+          <div className="text-xs text-stone-400 mt-0.5 leading-tight line-clamp-2">
             {t("admin.dashboard.pendingReviewNote")}
           </div>
         </div>
@@ -76,13 +76,13 @@ export const AdminStatCards: React.FC<AdminStatCardsProps> = ({
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-lg font-extrabold text-stone-900 leading-none tabular-nums">
+          <div className="text-lg font-bold text-stone-900 leading-none tabular-nums">
             {stats.pendingUserApprovals || 0}
           </div>
-          <div className="text-[11px] font-bold text-amber-900 mt-0.5 truncate group-hover:text-amber-950">
+          <div className="text-xs font-bold text-amber-900 mt-0.5 truncate group-hover:text-amber-950">
             {t("admin.accountApprovals")}
           </div>
-          <div className="text-[10px] text-stone-400 mt-0.5 leading-tight line-clamp-2">
+          <div className="text-xs text-stone-400 mt-0.5 leading-tight line-clamp-2">
             {Number(stats.pendingUserApprovals || 0) > 0
               ? t("admin.dashboard.approvalsPendingNote")
               : t("admin.dashboard.approvalsAllDoneNote")}
@@ -105,13 +105,13 @@ export const AdminStatCards: React.FC<AdminStatCardsProps> = ({
           <CalendarCheck className="w-4 h-4 text-emerald-700" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-lg font-extrabold text-stone-900 leading-none tabular-nums">
+          <div className="text-lg font-bold text-stone-900 leading-none tabular-nums">
             {stats.todayReservations}
           </div>
-          <div className="text-[11px] font-bold text-emerald-900 mt-0.5 truncate group-hover:text-emerald-950">
+          <div className="text-xs font-bold text-emerald-900 mt-0.5 truncate group-hover:text-emerald-950">
             {t("admin.todaysBookings")}
           </div>
-          <div className="text-[10px] text-stone-400 mt-0.5 leading-tight line-clamp-2">
+          <div className="text-xs text-stone-400 mt-0.5 leading-tight line-clamp-2">
             {t("admin.dashboard.todaysBookingsNote")}
           </div>
         </div>
@@ -132,13 +132,13 @@ export const AdminStatCards: React.FC<AdminStatCardsProps> = ({
           <CalendarDays className="w-4 h-4 text-emerald-700" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-lg font-extrabold text-stone-900 leading-none tabular-nums">
+          <div className="text-lg font-bold text-stone-900 leading-none tabular-nums">
             {stats.upcomingApprovedCount || 0}
           </div>
-          <div className="text-[11px] font-bold text-emerald-900 mt-0.5 truncate group-hover:text-emerald-950">
+          <div className="text-xs font-bold text-emerald-900 mt-0.5 truncate group-hover:text-emerald-950">
             {t("admin.upcomingBookings")}
           </div>
-          <div className="text-[10px] text-stone-400 mt-0.5 leading-tight line-clamp-2">
+          <div className="text-xs text-stone-400 mt-0.5 leading-tight line-clamp-2">
             Approved & upcoming
           </div>
         </div>
@@ -156,13 +156,13 @@ export const AdminStatCards: React.FC<AdminStatCardsProps> = ({
           <Music2 className="w-4 h-4 text-stone-700" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-lg font-extrabold text-stone-900 leading-none tabular-nums">
+          <div className="text-lg font-bold text-stone-900 leading-none tabular-nums">
             {stats.totalInstruments}
           </div>
-          <div className="text-[11px] font-bold text-stone-800 mt-0.5 truncate group-hover:text-stone-900">
+          <div className="text-xs font-bold text-stone-800 mt-0.5 truncate group-hover:text-stone-900">
             {t("admin.totalInstruments")}
           </div>
-          <div className="text-[10px] text-stone-400 mt-0.5 leading-tight line-clamp-2">
+          <div className="text-xs text-stone-400 mt-0.5 leading-tight line-clamp-2">
             {t("admin.dashboard.totalInstrumentsNote")}
           </div>
         </div>
@@ -180,13 +180,13 @@ export const AdminStatCards: React.FC<AdminStatCardsProps> = ({
           <Users className="w-4 h-4 text-stone-700" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-lg font-extrabold text-stone-900 leading-none tabular-nums">
+          <div className="text-lg font-bold text-stone-900 leading-none tabular-nums">
             {stats.activeUsers}
           </div>
-          <div className="text-[11px] font-bold text-stone-800 mt-0.5 truncate group-hover:text-stone-900">
+          <div className="text-xs font-bold text-stone-800 mt-0.5 truncate group-hover:text-stone-900">
             {t("admin.activeUsers")}
           </div>
-          <div className="text-[10px] text-stone-400 mt-0.5 leading-tight line-clamp-2">
+          <div className="text-xs text-stone-400 mt-0.5 leading-tight line-clamp-2">
             {t("admin.dashboard.activeUsersNote")}
           </div>
         </div>

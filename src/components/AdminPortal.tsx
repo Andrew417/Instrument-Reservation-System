@@ -369,7 +369,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   : t("admin.adminTitle")}
             </h1>
             <span
-              className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider whitespace-nowrap ${
+              className={`px-2 py-0.5 rounded-md text-xs font-bold whitespace-nowrap ${
                 admin.isSuperAdmin
                   ? "bg-amber-100 text-amber-900 border border-amber-200"
                   : admin.isRoomServant
@@ -446,7 +446,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => admin.setActiveTab(id)}
-                className={`shrink-0 h-8 px-2.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer touch-manipulation active:scale-95 whitespace-nowrap border ${
+                className={`shrink-0 h-8 px-2.5 rounded-full text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer touch-manipulation active:scale-95 whitespace-nowrap border ${
                   isActive
                     ? "bg-amber-800 text-white border-amber-900 shadow-xs"
                     : "bg-white/95 text-stone-700 border-stone-200 hover:border-amber-300"
@@ -460,7 +460,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 <span>{label}</span>
                 {count > 0 && (
                   <span
-                    className={`px-1.5 min-w-[18px] h-[18px] rounded-full text-[10px] font-extrabold inline-flex items-center justify-center tabular-nums leading-none ${
+                    className={`px-1.5 min-w-[18px] h-[18px] rounded-full text-[11px] font-semibold inline-flex items-center justify-center tabular-nums leading-none ${
                       isActive
                         ? "bg-amber-100 text-amber-950"
                         : "bg-amber-100 text-amber-900 border border-amber-200"
@@ -478,20 +478,20 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       {/* Content Area for active tab */}
       <main className="flex-1 min-w-0 space-y-4">
         {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-[11px] px-1">
+        <div className="flex items-center gap-2 text-xs px-1">
           {!admin.isRoomServant && admin.activeTab !== "dashboard" ? (
             <button
               type="button"
               onClick={() => admin.setActiveTab("dashboard")}
               title={t("admin.tabs.dashboard", { defaultValue: "Dashboard" })}
-              className="font-bold uppercase tracking-wider text-stone-200/85 hover:text-white hover:underline underline-offset-2 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60 transition"
+              className="font-semibold text-stone-200/85 hover:text-white hover:underline underline-offset-2 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60 transition"
             >
               {admin.isSuperAdmin
                 ? t("common.superAdmin")
                 : t("common.admin")}
             </button>
           ) : (
-            <span className="font-bold uppercase tracking-wider text-stone-200/80">
+            <span className="font-semibold text-stone-200/80">
               {admin.isSuperAdmin
                 ? t("common.superAdmin")
                 : admin.isRoomServant

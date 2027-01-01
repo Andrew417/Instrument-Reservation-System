@@ -323,7 +323,7 @@ export const ConditionCheckModal: React.FC<ConditionCheckModalProps> = ({
                   ? "الإبلاغ عن مشكلة في الآلة"
                   : "Report an Instrument Problem"}
               </h2>
-              <p className="text-[11px] text-stone-300 truncate mt-0.5">
+              <p className="text-xs text-stone-300 truncate mt-0.5">
                 {getReservationInstrumentDisplayName(reservation, isAdmin) ||
                   (isAr ? "الآلة" : "Instrument")}
               </p>
@@ -428,7 +428,7 @@ export const ConditionCheckModal: React.FC<ConditionCheckModalProps> = ({
                   <button
                     type="button"
                     onClick={handleRemovePhoto}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-700 hover:text-red-900 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 hover:text-red-900 cursor-pointer"
                   >
                     <Trash2 className="w-3 h-3 shrink-0" />
                     <span>{isAr ? "إزالة الصورة" : "Remove photo"}</span>
@@ -459,7 +459,7 @@ export const ConditionCheckModal: React.FC<ConditionCheckModalProps> = ({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-stone-100 border border-stone-200 text-stone-700 text-[11px] font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-stone-100 border border-stone-200 text-stone-700 text-xs font-semibold cursor-pointer"
                     >
                       <Upload className="w-3 h-3 shrink-0" />
                       <span>{isAr ? "تغيير الصورة" : "Change photo"}</span>
@@ -507,7 +507,7 @@ export const ConditionCheckModal: React.FC<ConditionCheckModalProps> = ({
                         ? "اضغط لالتقاط أو رفع صورة (أو اسحب وأفلت)"
                         : "Tap to take or upload a photo (or drag & drop)"}
                   </span>
-                  <span className="text-[10px] text-stone-500">
+                  <span className="text-xs text-stone-500">
                     {isAr
                       ? "PNG، JPG، WebP، GIF — يتم تصغيرها تلقائياً"
                       : "PNG, JPG, WebP, or GIF — automatically compressed"}

@@ -169,7 +169,7 @@ export const OutOfServiceImpactModal: React.FC<
         defaultValue: `Impact Preview: "${instrument.name}"`,
       })}
       subtitle={
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-stone-500">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500">
           <Wrench className="w-3 h-3 text-amber-700 shrink-0" />
           <span>
             {t("admin.modals.outOfServiceImpact.subtitle", {
@@ -242,7 +242,7 @@ export const OutOfServiceImpactModal: React.FC<
                   </span>
                 )}
               </div>
-              <p className="text-[11px] opacity-85 leading-relaxed">
+              <p className="text-xs opacity-85 leading-relaxed">
                 {hasBookings
                   ? t("admin.modals.outOfServiceImpact.affectedDesc", {
                       defaultValue:
@@ -256,7 +256,7 @@ export const OutOfServiceImpactModal: React.FC<
             </div>
 
             {hasBookings && seriesCount > 0 && (
-              <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-100 text-purple-900 border border-purple-200 text-[10px] font-bold self-start sm:self-center">
+              <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-100 text-purple-900 border border-purple-200 text-xs font-bold self-start sm:self-center">
                 <Repeat className="w-3 h-3 shrink-0" />
                 <span>
                   {t("admin.modals.outOfServiceImpact.seriesCountBadge", {
@@ -331,14 +331,14 @@ export const OutOfServiceImpactModal: React.FC<
                           {serviceLabel}
                         </span>
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${getStatusBadgeClasses(booking.status)}`}
+                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${getStatusBadgeClasses(booking.status)}`}
                         >
                           {t(`common.${booking.status}`, {
                             defaultValue: booking.status,
                           })}
                         </span>
                         {booking.series_id && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-purple-50 text-purple-800 border border-purple-200">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-purple-50 text-purple-800 border border-purple-200">
                             <Repeat className="w-2.5 h-2.5 shrink-0" />
                             <span>
                               {t("admin.modals.outOfServiceImpact.recurring", {
@@ -349,7 +349,7 @@ export const OutOfServiceImpactModal: React.FC<
                         )}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-600">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-600">
                         <span className="inline-flex items-center gap-1 font-medium">
                           <User className="w-3 h-3 text-stone-400 shrink-0" />
                           <span>
@@ -384,7 +384,7 @@ export const OutOfServiceImpactModal: React.FC<
                           href={whatsappUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold transition"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition"
                           title={t(
                             "admin.modals.outOfServiceImpact.whatsappTooltip",
                             { defaultValue: "Message on WhatsApp" },
@@ -401,7 +401,7 @@ export const OutOfServiceImpactModal: React.FC<
                       {telUrl && (
                         <a
                           href={telUrl}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200 text-[11px] font-semibold transition"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200 text-xs font-semibold transition"
                           title={t(
                             "admin.modals.outOfServiceImpact.callTooltip",
                             { defaultValue: "Call user" },
@@ -418,7 +418,7 @@ export const OutOfServiceImpactModal: React.FC<
                       {mailtoUrl && (
                         <a
                           href={mailtoUrl}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[11px] font-semibold transition"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold transition"
                           title={t(
                             "admin.modals.outOfServiceImpact.emailTooltip",
                             { defaultValue: "Email user" },
@@ -436,7 +436,7 @@ export const OutOfServiceImpactModal: React.FC<
                         <button
                           type="button"
                           onClick={() => onMessageBooking(booking)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-semibold transition cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold transition cursor-pointer"
                           title={t(
                             "admin.modals.outOfServiceImpact.inAppMessageTooltip",
                             { defaultValue: "Open reservation chat" },
@@ -451,7 +451,7 @@ export const OutOfServiceImpactModal: React.FC<
                         </button>
                       )}
                       {!whatsappUrl && !telUrl && !mailtoUrl && !booking.user_id && (
-                        <span className="text-[10px] text-stone-400 italic">
+                        <span className="text-xs text-stone-400 italic">
                           {t("admin.modals.outOfServiceImpact.noContactInfo", {
                             defaultValue: "No contact info on file",
                           })}
@@ -463,7 +463,7 @@ export const OutOfServiceImpactModal: React.FC<
                       type="button"
                       id={`btn-impact-reassign-${booking.id}`}
                       onClick={() => onReassignBooking(booking)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-[11px] font-bold transition shadow-xs cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition shadow-xs cursor-pointer shrink-0"
                     >
                       <RefreshCw className="w-3.5 h-3.5 shrink-0" />
                       <span>

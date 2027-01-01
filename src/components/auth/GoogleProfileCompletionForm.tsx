@@ -33,13 +33,13 @@ export const GoogleProfileCompletionForm: React.FC<
   return (
     <div>
       <header className="mb-4">
-        <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-amber-800">
+        <p className="mb-1 text-xs font-bold text-amber-800">
           {t("auth.continueWithGoogle")}
         </p>
         <h2 className="text-xl font-bold tracking-tight text-stone-900 sm:text-2xl">
           {t("auth.googleCompleteProfile")}
         </h2>
-        <p className="mt-1 text-[11px] leading-snug text-stone-600 sm:text-xs">
+        <p className="mt-1 text-xs leading-snug text-stone-600 sm:text-xs">
           {t("auth.googleProfileDesc")}
         </p>
       </header>

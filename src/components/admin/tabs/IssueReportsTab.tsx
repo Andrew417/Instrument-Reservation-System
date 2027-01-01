@@ -431,7 +431,7 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
                 >
                   <span>{statusLabel(pill.key)}</span>
                   <span
-                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${
+                    className={`px-1.5 py-0.5 rounded-md text-xs font-bold ${
                       active
                         ? "bg-white/20 text-white"
                         : "bg-stone-200/80 text-stone-700"
@@ -573,19 +573,19 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
                             t("common.instrument", { defaultValue: "Instrument" })}
                         </h3>
                         {report.instrument_alias && (
-                          <span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-violet-50 text-violet-800 border border-violet-200">
+                          <span className="px-1.5 py-0.5 rounded-md text-xs font-semibold bg-violet-50 text-violet-800 border border-violet-200">
                             {report.instrument_alias}
                           </span>
                         )}
                         {report.instrument_is_out_of_service && (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-100 text-red-900 border border-red-200">
+                          <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-red-100 text-red-900 border border-red-200">
                             {t("admin.instruments.outOfServiceBadge", {
                               defaultValue: "Out of Service",
                             })}
                           </span>
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-500 mt-0.5">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500 mt-0.5">
                         {report.reporter_name && (
                           <button
                             type="button"
@@ -626,14 +626,14 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
 
                   <div className="flex flex-col items-end gap-1 shrink-0">
                     <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${getResolutionBadgeStyle(
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getResolutionBadgeStyle(
                         report.condition_resolution_status,
                       )}`}
                     >
                       {statusLabel(report.condition_resolution_status)}
                     </span>
                     {report.condition_checked_at && (
-                      <span className="text-[10px] text-stone-400">
+                      <span className="text-xs text-stone-400">
                         {formatDisplayDate(report.condition_checked_at)}
                       </span>
                     )}
@@ -650,7 +650,7 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
                       return (
                         <span
                           key={tagId}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-950 border border-amber-200"
+                          className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-950 border border-amber-200"
                         >
                           {opt ? (isAr ? opt.ar : opt.en) : tagId}
                         </span>
@@ -691,7 +691,7 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
                 {/* Admin note display / editor */}
                 {isEditingNote ? (
                   <div className="p-3 rounded-2xl bg-sky-50/70 border border-sky-200 space-y-2">
-                    <label className="block text-[11px] font-bold text-sky-900">
+                    <label className="block text-xs font-bold text-sky-900">
                       {t("admin.issueReports.adminNoteLabel", {
                         defaultValue: "Admin resolution note (visible to member)",
                       })}
@@ -715,7 +715,7 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => setEditingNoteId(null)}
-                        className="px-3 py-1.5 rounded-lg bg-white border border-stone-200 text-stone-700 text-[11px] font-semibold cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-white border border-stone-200 text-stone-700 text-xs font-semibold cursor-pointer"
                       >
                         {t("common.cancel", { defaultValue: "Cancel" })}
                       </button>
@@ -729,7 +729,7 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
                             draftNote,
                           )
                         }
-                        className="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                       >
                         {t("admin.issueReports.saveNote", {
                           defaultValue: "Save Note",
@@ -740,7 +740,7 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
                 ) : report.condition_admin_notes ? (
                   <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-950 flex items-start justify-between gap-2">
                     <div className="min-w-0 space-y-0.5">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-sky-800">
+                      <div className="text-xs font-bold text-sky-800">
                         {t("admin.issueReports.adminNoteBadge", {
                           defaultValue: "Admin Note",
                         })}
@@ -761,7 +761,7 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
                         }));
                         setEditingNoteId(report.id);
                       }}
-                      className="text-[11px] font-semibold text-sky-800 hover:underline shrink-0 cursor-pointer"
+                      className="text-xs font-semibold text-sky-800 hover:underline shrink-0 cursor-pointer"
                     >
                       {t("common.edit", { defaultValue: "Edit" })}
                     </button>
@@ -776,7 +776,7 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenReservationDetail(report.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 text-[11px] font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 text-xs font-semibold cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5 shrink-0" />
                         <span>
@@ -801,7 +801,7 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
                               ),
                             })
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-semibold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold cursor-pointer"
                         >
                           <Wrench className="w-3.5 h-3.5 shrink-0" />
                           <span>
@@ -815,7 +815,7 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => setEditingNoteId(report.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[11px] font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold cursor-pointer"
                       >
                         <span>
                           {t("admin.issueReports.addNote", {
@@ -864,7 +864,7 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
                         onClick={() =>
                           handleUpdateReport(report.id, "acknowledged")
                         }
-                        className="px-2.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                        className="px-2.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                       >
                         {t("admin.issueReports.markAcknowledged", {
                           defaultValue: "In Review",
@@ -876,7 +876,7 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleUpdateReport(report.id, "resolved")}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                         <span>
@@ -894,7 +894,7 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
                           onClick={() =>
                             handleUpdateReport(report.id, "dismissed")
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 text-xs font-semibold cursor-pointer disabled:opacity-50"
                         >
                           <XCircle className="w-3.5 h-3.5 shrink-0" />
                           <span>
@@ -910,7 +910,7 @@ export const IssueReportsTab: React.FC<IssueReportsTabProps> = ({
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleUpdateReport(report.id, "open")}
-                        className="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                        className="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold cursor-pointer disabled:opacity-50"
                       >
                         {t("admin.issueReports.reopen", {
                           defaultValue: "Reopen",

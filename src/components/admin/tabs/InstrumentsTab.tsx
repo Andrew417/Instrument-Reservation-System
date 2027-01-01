@@ -438,14 +438,14 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                             <span className="truncate">{inst.name}</span>
                             {inst.alias && (
                               <span
-                                className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-violet-50 text-violet-800 border border-violet-200/90 leading-none shrink-0"
+                                className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-violet-50 text-violet-800 border border-violet-200/90 leading-snug shrink-0"
                                 title={`Alias: ${inst.alias}`}
                               >
                                 {inst.alias}
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-stone-500 font-medium flex items-center gap-1.5 flex-wrap mt-0.5">
+                          <div className="text-xs text-stone-500 font-medium flex items-center gap-1.5 flex-wrap mt-0.5">
                             <span>{inst.type}</span>
                             <span className="text-stone-300">·</span>
                             <span>
@@ -469,17 +469,17 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
 
                       <div className="shrink-0">
                         {isDecommissioned ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-red-100 text-red-900 border border-red-200 leading-none">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-900 border border-red-200 leading-snug">
                             {t("admin.instruments.retiredBadge")}
                           </span>
                         ) : isOutOfService ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap bg-red-100 text-red-900 border border-red-300 leading-none">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap bg-red-100 text-red-900 border border-red-300 leading-snug">
                             {t("admin.instruments.outOfServiceBadge", {
                               defaultValue: "Out of Service",
                             })}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-200 leading-none">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-900 border border-emerald-200 leading-snug">
                             {t("admin.instruments.activeBadge")}
                           </span>
                         )}
@@ -488,7 +488,7 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
 
                     {/* Optional compact description (1 line max) */}
                     {inst.description && (
-                      <p className="text-[11px] text-stone-500 line-clamp-1">
+                      <p className="text-xs text-stone-500 line-clamp-1">
                         {inst.description}
                       </p>
                     )}
@@ -498,7 +498,7 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                       <div className="flex items-center gap-1 flex-wrap min-w-0">
                         {(inst.visibilityLevel || inst.visibility_level) ===
                         "service" ? (
-                          <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap bg-teal-50 text-teal-800 border border-teal-200 leading-none">
+                          <span className="px-1.5 py-0.5 rounded-md text-xs font-bold whitespace-nowrap bg-teal-50 text-teal-800 border border-teal-200 leading-none">
                             {t("admin.instruments.visService", {
                               defaultValue: "Service",
                             })}
@@ -508,7 +508,7 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                           </span>
                         ) : (
                           <span
-                            className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap leading-none ${
+                            className={`px-1.5 py-0.5 rounded-md text-xs font-bold whitespace-nowrap leading-none ${
                               (inst.visibilityLevel ||
                                 inst.visibility_level) === "musician"
                                 ? "bg-indigo-50 text-indigo-800 border border-indigo-200"
@@ -535,7 +535,7 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                         )}
                         <span
                           id={`admin-instrument-mode-badge-${inst.id}`}
-                          className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap leading-none ${
+                          className={`px-1.5 py-0.5 rounded-md text-xs font-bold whitespace-nowrap leading-none ${
                             isInstant
                               ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
                               : "bg-amber-50 text-amber-800 border border-amber-200"
@@ -553,7 +553,7 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                             <button
                               id={`btn-edit-instrument-${inst.id}`}
                               onClick={() => onEditInstrument(inst)}
-                              className="h-7 px-2 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 font-semibold text-[11px] flex items-center justify-center gap-1 cursor-pointer transition touch-manipulation active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+                              className="h-7 px-2 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 font-semibold text-xs flex items-center justify-center gap-1 cursor-pointer transition touch-manipulation active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
                               title={t("admin.instruments.editTooltip")}
                             >
                               <Edit className="w-3 h-3 shrink-0" />
@@ -564,7 +564,7 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                             <button
                               id={`btn-mark-unavailable-instrument-${inst.id}`}
                               onClick={() => onRetireInstrument(inst)}
-                              className="h-7 px-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-[11px] flex items-center justify-center gap-1 cursor-pointer transition touch-manipulation active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
+                              className="h-7 px-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-xs flex items-center justify-center gap-1 cursor-pointer transition touch-manipulation active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/25"
                               title={t("admin.instruments.retireTooltip")}
                             >
                               <Archive className="w-3 h-3 shrink-0" />
@@ -575,7 +575,7 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                             <button
                               id={`btn-delete-instrument-${inst.id}`}
                               onClick={() => onDeleteInstrument(inst)}
-                              className="h-7 w-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-[11px] flex items-center justify-center cursor-pointer transition touch-manipulation active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/25"
+                              className="h-7 w-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-xs flex items-center justify-center cursor-pointer transition touch-manipulation active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/25"
                               title={t("admin.instruments.deleteTooltip")}
                               aria-label={t("admin.instruments.delete")}
                             >
@@ -587,7 +587,7 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                             <button
                               id={`btn-restore-instrument-${inst.id}`}
                               onClick={() => onRestoreInstrument(inst)}
-                              className="h-7 px-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-[11px] flex items-center justify-center gap-1 cursor-pointer transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/25"
+                              className="h-7 px-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-xs flex items-center justify-center gap-1 cursor-pointer transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/25"
                               title={t("admin.instruments.restoreTooltip")}
                             >
                               <RefreshCw className="w-3 h-3 shrink-0" />
@@ -598,7 +598,7 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                             <button
                               id={`btn-delete-instrument-${inst.id}`}
                               onClick={() => onDeleteInstrument(inst)}
-                              className="h-7 w-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-[11px] flex items-center justify-center cursor-pointer transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/25"
+                              className="h-7 w-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-xs flex items-center justify-center cursor-pointer transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/25"
                               title={t("admin.instruments.deleteTooltip")}
                               aria-label={t("admin.instruments.delete")}
                             >
@@ -637,7 +637,7 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                     defaultValue: "Category / Type Request Settings",
                   })}
                 </h3>
-                <p className="text-[10px] sm:text-[11px] text-stone-500 leading-snug mt-0.5 whitespace-normal wrap-break-word">
+                <p className="text-xs text-stone-500 leading-snug mt-0.5 whitespace-normal wrap-break-word">
                   {t("admin.instruments.typeSettingsDesc", {
                     defaultValue:
                       "Toggle which categories members can request, and set the flat fee charged for outside use.",
@@ -646,7 +646,7 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
               </div>
             </div>
             {!loadingTypes && typesSettings.length > 0 && (
-              <span className="shrink-0 px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200 text-[10px] font-bold tabular-nums">
+              <span className="shrink-0 px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200 text-[11px] font-semibold tabular-nums">
                 {requestableCount}/{typesSettings.length}
               </span>
             )}
@@ -687,7 +687,7 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                         <span className="font-bold text-stone-900 text-xs truncate">
                           {ts.type}
                         </span>
-                        <span className="text-[10px] text-stone-400 font-medium tabular-nums whitespace-nowrap">
+                        <span className="text-xs text-stone-400 font-medium tabular-nums whitespace-nowrap">
                           · {ts.active_instruments_count}{" "}
                           {t("admin.instruments.activeUnitsShort", {
                             defaultValue: "units",
@@ -745,9 +745,9 @@ export const InstrumentsTab: React.FC<InstrumentsTabProps> = ({
                           aria-label={t("admin.instruments.outsideFlatFee", {
                             defaultValue: "Outside Fee",
                           })}
-                          className="w-20 ps-2 pe-7 py-1 bg-white border border-stone-200 rounded-md text-[11px] font-semibold text-stone-900 tabular-nums text-start focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-100 disabled:opacity-60"
+                          className="w-20 ps-2 pe-7 py-1 bg-white border border-stone-200 rounded-md text-xs font-semibold text-stone-900 tabular-nums text-start focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-100 disabled:opacity-60"
                         />
-                        <span className="absolute end-2 top-1/2 -translate-y-1/2 text-[9px] font-bold text-stone-400 pointer-events-none">
+                        <span className="absolute end-2 top-1/2 -translate-y-1/2 text-xs font-bold text-stone-400 pointer-events-none">
                           EGP
                         </span>
                       </div>

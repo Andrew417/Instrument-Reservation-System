@@ -649,7 +649,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                     defaultValue: "Reservation Completed",
                   })}
                 </h2>
-                <p className="text-[10px] sm:text-[11px] text-stone-400 truncate mt-0.5">
+                <p className="text-xs text-stone-400 truncate mt-0.5">
                   {t("editReservation.lockedSubtitle", {
                     defaultValue: "This reservation can no longer be edited.",
                   })}
@@ -725,7 +725,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                     : t("editReservation.headerTitle")}
               </h2>
               <div className="flex items-center gap-2 flex-wrap">
-                <p className="text-[10px] sm:text-[11px] text-stone-400 truncate">
+                <p className="text-xs text-stone-400 truncate">
                   {seriesId
                     ? applySelectionMode === "selected"
                       ? t("editReservation.editingSelectedBanner", {
@@ -793,7 +793,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                         })}
                       </span>
                       {selectedOccurrenceIds.length > 0 && (
-                        <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-100 text-amber-900 font-bold">
+                        <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-amber-100 text-amber-900 font-semibold">
                           {selectedOccurrenceIds.length}
                         </span>
                       )}
@@ -815,7 +815,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                         })}
                       </span>
                       {upcomingOccurrences.length > 0 && (
-                        <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-100 text-amber-900 font-bold">
+                        <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-amber-100 text-amber-900 font-semibold">
                           {upcomingOccurrences.length}
                         </span>
                       )}
@@ -835,7 +835,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                           </span>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
-                          <span className="text-[11px] font-bold text-amber-950 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                          <span className="text-[11px] font-semibold text-amber-950 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
                             {selectedOccurrenceIds.length} /{" "}
                             {upcomingOccurrences.length ||
                               allSeriesOccurrences.length}
@@ -845,7 +845,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                             onClick={() =>
                               setIsMultiSelectMode((prev) => !prev)
                             }
-                            className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition cursor-pointer flex items-center gap-1 ${
+                            className={`px-2 py-0.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1 ${
                               isMultiSelectMode
                                 ? "bg-amber-800 text-white shadow-2xs"
                                 : "bg-stone-200/80 hover:bg-stone-300 text-stone-700"
@@ -866,7 +866,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                               setIsMultiSelectMode(true);
                               selectAllOccurrences();
                             }}
-                            className="text-[11px] text-amber-800 font-bold hover:underline cursor-pointer"
+                            className="text-xs text-amber-800 font-bold hover:underline cursor-pointer"
                           >
                             {t("common.selectAll", {
                               defaultValue: "Select All",
@@ -878,7 +878,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                               <button
                                 type="button"
                                 onClick={clearOccurrenceSelection}
-                                className="text-[11px] text-stone-500 hover:text-stone-800 font-bold hover:underline cursor-pointer"
+                                className="text-xs text-stone-500 hover:text-stone-800 font-bold hover:underline cursor-pointer"
                               >
                                 {t("common.clear", { defaultValue: "Clear" })}
                               </button>
@@ -971,7 +971,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                                   />
                                 )}
                                 <span
-                                  className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                                  className={`w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold shrink-0 ${
                                     isChecked
                                       ? "bg-amber-800 text-white"
                                       : "bg-stone-200/80 text-stone-700"
@@ -983,7 +983,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                                   <span className="font-semibold truncate">
                                     {formatDisplayDate(rawDate)}
                                   </span>
-                                  <span className="text-[10px] text-stone-500 truncate">
+                                  <span className="text-xs text-stone-500 truncate">
                                     {formatHhmmTo12Hour(timeStr)} –{" "}
                                     {formatHhmmTo12Hour(
                                       occ.end_hhmm ||
@@ -995,7 +995,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                                 </div>
                               </div>
                               <span
-                                className={`text-[10px] px-1.5 py-0.2 rounded-md font-bold uppercase shrink-0 ${
+                                className={`text-[11px] px-1.5 py-0.2 rounded-md font-bold shrink-0 ${
                                   occ.status === "approved"
                                     ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
                                     : "bg-amber-50 text-amber-800 border border-amber-200"
@@ -1030,7 +1030,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                   selectedOccurrenceIds.length > 1 ? (
                     <div className="bg-white border border-stone-200 rounded-2xl p-3 sm:p-3.5 space-y-3 shadow-2xs">
                       <div className="flex items-center justify-between border-b border-stone-100 pb-1.5">
-                        <span className="text-[11px] sm:text-xs font-bold text-stone-800 flex items-center gap-1.5">
+                        <span className="text-xs font-bold text-stone-800 flex items-center gap-1.5">
                           <Calendar className="w-3.5 h-3.5 text-amber-800" />
                           <span>
                             {t("editReservation.dateShiftTitle", {
@@ -1038,7 +1038,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                             })}
                           </span>
                         </span>
-                        <span className="text-[10px] font-mono text-stone-500">
+                        <span className="text-xs font-mono text-stone-500">
                           {upcomingOccurrences.length} sessions
                         </span>
                       </div>
@@ -1047,7 +1047,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setShiftType("weekday")}
-                          className="py-1.5 px-2 rounded-lg text-[11px] font-bold transition cursor-pointer text-center touch-manipulation bg-white text-stone-900 shadow-xs"
+                          className="py-1.5 px-2 rounded-lg text-xs font-bold transition cursor-pointer text-center touch-manipulation bg-white text-stone-900 shadow-xs"
                         >
                           {t("editReservation.dateShiftWeekday", {
                             defaultValue: "Change weekday",
@@ -1056,7 +1056,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                       </div>
 
                       <div className="p-2.5 bg-stone-50 border border-stone-200 rounded-xl space-y-2">
-                        <label className="block text-[11px] font-semibold text-stone-700">
+                        <label className="block text-xs font-semibold text-stone-700">
                           {t("editReservation.shiftWeekdayLabel", {
                             defaultValue:
                               "Move all dates to the nearest weekday on or after each occurrence:",
@@ -1068,7 +1068,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                               key={wd.val}
                               type="button"
                               onClick={() => setTargetWeekday(wd.val)}
-                              className={`py-1.5 px-1 rounded-lg text-[10px] font-bold transition cursor-pointer text-center touch-manipulation border ${
+                              className={`py-1.5 px-1 rounded-lg text-xs font-bold transition cursor-pointer text-center touch-manipulation border ${
                                 targetWeekday === wd.val
                                   ? "bg-amber-800 text-white border-amber-900 shadow-xs"
                                   : "bg-white text-stone-700 border-stone-200 hover:bg-stone-100"
@@ -1082,13 +1082,13 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
 
                       {/* Live Schedule Preview — dates only */}
                       <div className="space-y-1 pt-1">
-                        <span className="block text-[10px] font-bold text-stone-600 uppercase tracking-wide">
+                        <span className="block text-xs font-bold text-stone-600">
                           {t("editReservation.dateShiftPreviewTitle", {
                             defaultValue:
                               "Schedule Preview (Old Date → New Date)",
                           })}
                         </span>
-                        <div className="space-y-1 max-h-28 overflow-y-auto p-1.5 bg-stone-50 border border-stone-200 rounded-xl text-[11px]">
+                        <div className="space-y-1 max-h-28 overflow-y-auto p-1.5 bg-stone-50 border border-stone-200 rounded-xl text-xs">
                           {isLoadingOccurrences ? (
                             <div className="py-2 text-center text-stone-400">
                               Loading...
@@ -1130,7 +1130,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                       </div>
 
                       {hasPastShiftError && (
-                        <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 text-[11px] flex items-center gap-1.5 font-bold">
+                        <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center gap-1.5 font-bold">
                           <AlertTriangle className="w-3.5 h-3.5 text-rose-700 shrink-0" />
                           <span>
                             {t("editReservation.dateShiftPastError", {
@@ -1149,7 +1149,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
               {errorMsg && (
                 <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-red-900 flex items-start gap-2.5 animate-in fade-in">
                   <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                  <div className="space-y-0.5 text-[11px] sm:text-xs">
+                  <div className="space-y-0.5 text-xs">
                     <div className="font-bold text-red-950">
                       {t("editReservation.updateBlockedTitle")}
                     </div>
@@ -1163,7 +1163,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
               {/* Conflict Warning */}
               {conflictsList && conflictsList.length > 0 && (
                 <div className="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-rose-950 space-y-1.5 animate-in fade-in">
-                  <div className="flex items-center gap-2 font-bold text-[11px] sm:text-xs text-rose-900">
+                  <div className="flex items-center gap-2 font-bold text-xs text-rose-900">
                     <AlertTriangle className="w-3.5 h-3.5 text-rose-700 shrink-0" />
                     <span>
                       {t("editReservation.conflictWarningTitle", {
@@ -1171,7 +1171,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                       })}
                     </span>
                   </div>
-                  <ul className="text-[11px] space-y-0.5 list-disc list-inside text-rose-900 font-medium bg-white/70 p-2 rounded-lg border border-rose-200/60 max-h-28 overflow-y-auto">
+                  <ul className="text-xs space-y-0.5 list-disc list-inside text-rose-900 font-medium bg-white/70 p-2 rounded-lg border border-rose-200/60 max-h-28 overflow-y-auto">
                     {conflictsList.map((c: any, i: number) => (
                       <li key={i}>
                         {c.occurrenceDate || c.date}{" "}
@@ -1187,7 +1187,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
 
               {/* 1. Instrument Selector */}
               <div className="bg-white rounded-2xl border border-stone-200 p-3 sm:p-3.5 shadow-2xs space-y-2.5">
-                <div className="text-[11px] sm:text-xs font-bold text-stone-800 flex items-center gap-1.5 border-b border-stone-100 pb-1.5">
+                <div className="text-xs font-bold text-stone-800 flex items-center gap-1.5 border-b border-stone-100 pb-1.5">
                   <Music2 className="w-3.5 h-3.5 text-amber-800" />
                   <span>
                     {t("editReservation.selectInstrumentLabel", {
@@ -1214,7 +1214,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                     <div className="text-sm font-bold text-stone-900 truncate">
                       {getInstrumentDisplayName(currentInstrument, isAdmin)}
                     </div>
-                    <div className="text-[10px] sm:text-[11px] text-stone-500 truncate">
+                    <div className="text-xs text-stone-500 truncate">
                       {currentInstrument?.type} •{" "}
                       {currentInstrument?.bookingMode === "instant"
                         ? t("admin.instruments.instantBooking")
@@ -1277,22 +1277,22 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
 
                 <div className="flex flex-wrap items-center gap-1.5">
                   {currentInstrument?.serviceName?.trim() && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-extrabold text-blue-900 bg-blue-100 border border-blue-200 whitespace-nowrap">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-semibold text-blue-900 bg-blue-100 border border-blue-200 whitespace-nowrap">
                       {currentInstrument.serviceName.trim()}
                     </span>
                   )}
                   {currentInstrument?.alias?.trim() && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-extrabold text-violet-800 bg-violet-50 border border-violet-200 whitespace-nowrap">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-semibold text-violet-800 bg-violet-50 border border-violet-200 whitespace-nowrap">
                       {currentInstrument.alias.trim()}
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-semibold bg-stone-100 text-stone-700 border border-stone-200 whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-stone-100 text-stone-700 border border-stone-200 whitespace-nowrap">
                     {t("reservationForm.typeBadgeLabel", {
                       type: currentInstrument?.type,
                     })}
                   </span>
                   <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-bold uppercase tracking-wide whitespace-nowrap ${
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold whitespace-nowrap ${
                       currentInstrument?.bookingMode === "instant"
                         ? "bg-emerald-100 text-emerald-900 border border-emerald-200"
                         : "bg-amber-100 text-amber-900 border border-amber-200"
@@ -1304,7 +1304,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                       : t("reservationForm.manualApprovalBadge")}
                   </span>
                   {profile?.isTrusted && !isAdmin && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200 whitespace-nowrap">
                       <Sparkles className="w-3 h-3 shrink-0" />
                       {t("reservationForm.trustedUserBadge")}
                     </span>
@@ -1312,7 +1312,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                 </div>
 
                 {!seriesId && willResetToPendingSingle && (
-                  <div className="flex items-start gap-2 p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900">
+                  <div className="flex items-start gap-2 p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
                     <span className="leading-relaxed">
                       {t("editReservation.manualResetWarning")}
@@ -1320,7 +1320,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                   </div>
                 )}
                 {seriesId && willResetToPendingCountSeries > 0 && (
-                  <div className="flex items-start gap-2 p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900">
+                  <div className="flex items-start gap-2 p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
                     <span className="leading-relaxed">
                       {t("editReservation.mixedPendingNotice", {
@@ -1334,7 +1334,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
 
               {/* 2. Purpose */}
               <div className="bg-white rounded-2xl border border-stone-200 p-3 sm:p-3.5 shadow-2xs space-y-2.5">
-                <div className="text-[11px] sm:text-xs font-bold text-stone-800 flex items-center gap-1.5 border-b border-stone-100 pb-1.5">
+                <div className="text-xs font-bold text-stone-800 flex items-center gap-1.5 border-b border-stone-100 pb-1.5">
                   <Church className="w-3.5 h-3.5 text-amber-800" />
                   <span>
                     {t("editReservation.purposeQuestionLabel", {
@@ -1346,7 +1346,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                 <div className="space-y-1">
                   <label
                     htmlFor="input-edit-service-name"
-                    className="block text-[11px] sm:text-xs font-bold text-stone-700"
+                    className="block text-xs font-bold text-stone-700"
                   >
                     {t("editReservation.purposeQuestionLabel")}{" "}
                     <span className="text-amber-800 font-bold">*</span>
@@ -1365,7 +1365,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                 <div className="space-y-1">
                   <label
                     htmlFor="input-edit-service-location"
-                    className="block text-[11px] sm:text-xs font-bold text-stone-700 flex items-center gap-1"
+                    className="block text-xs font-bold text-stone-700 flex items-center gap-1"
                   >
                     <Church className="w-3 h-3 text-amber-800" />
                     <span>{t("reservationForm.serviceLocationLabel")}</span>
@@ -1385,7 +1385,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                 <div className="space-y-1">
                   <label
                     htmlFor="input-edit-musician-name"
-                    className="block text-[11px] sm:text-xs font-bold text-stone-700"
+                    className="block text-xs font-bold text-stone-700"
                   >
                     {t("editReservation.musicianNameLabel")}{" "}
                     <span className="text-amber-800 font-bold">*</span>
@@ -1405,13 +1405,13 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                   <div className="flex items-center justify-between">
                     <label
                       htmlFor="input-edit-reservation-note"
-                      className="block text-[11px] sm:text-xs font-bold text-stone-700"
+                      className="block text-xs font-bold text-stone-700"
                     >
                       {t("reservationForm.leaveANoteLabel", {
                         defaultValue: "Notes / Special Requests",
                       })}
                     </label>
-                    <span className="text-[10px] text-stone-400 font-medium">
+                    <span className="text-xs text-stone-400 font-medium">
                       ({t("common.optional", { defaultValue: "Optional" })})
                     </span>
                   </div>
@@ -1442,7 +1442,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                   <div className="space-y-1">
                     <label
                       htmlFor="input-edit-reservation-date"
-                      className="block text-[11px] sm:text-xs font-bold text-stone-700"
+                      className="block text-xs font-bold text-stone-700"
                     >
                       {t("editReservation.dateLabel")}
                     </label>
@@ -1457,10 +1457,10 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-[11px] sm:text-xs font-bold text-stone-700 opacity-0 select-none">
+                    <label className="block text-xs font-bold text-stone-700 opacity-0 select-none">
                       &nbsp;
                     </label>
-                    <div className="w-full h-[32px] flex items-center justify-center text-[11px] font-bold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-2 whitespace-nowrap overflow-hidden">
+                    <div className="w-full h-[32px] flex items-center justify-center text-xs font-bold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-2 whitespace-nowrap overflow-hidden">
                       {formatHhmmTo12Hour(startTime)} →{" "}
                       {formatHhmmTo12Hour(endTimeStr)}
                     </div>
@@ -1474,7 +1474,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span
                       id="badge-edit-dev-flexible-time"
-                      className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap"
+                      className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap"
                     >
                       {t("reservationForm.devFlexibleTimeBadge", {
                         defaultValue: "DEV: flexible time",
@@ -1482,7 +1482,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                     </span>
                     <div
                       id="computed-edit-duration-readonly"
-                      className="text-[11px] font-semibold text-stone-700 bg-stone-100 border border-stone-200 rounded-xl px-2.5 py-1"
+                      className="text-xs font-semibold text-stone-700 bg-stone-100 border border-stone-200 rounded-xl px-2.5 py-1"
                     >
                       {t("reservationForm.computedDurationLabel", {
                         defaultValue: "Computed Duration",
@@ -1500,7 +1500,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                     <div className="space-y-1">
                       <label
                         htmlFor="input-edit-start-time"
-                        className="block text-[11px] sm:text-xs font-bold text-stone-700"
+                        className="block text-xs font-bold text-stone-700"
                       >
                         {t("editReservation.startTimeLabel")}
                       </label>
@@ -1518,7 +1518,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                     <div className="space-y-1">
                       <label
                         htmlFor="input-edit-end-time"
-                        className="block text-[11px] sm:text-xs font-bold text-stone-700"
+                        className="block text-xs font-bold text-stone-700"
                       >
                         {t("reservationForm.endTimeLabel", {
                           defaultValue: "End Time",
@@ -1551,7 +1551,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
               ) : (
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="space-y-1">
-                    <label className="block text-[11px] sm:text-xs font-bold text-stone-700">
+                    <label className="block text-xs font-bold text-stone-700">
                       {t("editReservation.startTimeLabel")}
                     </label>
                     <div className="relative">
@@ -1580,7 +1580,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-[11px] sm:text-xs font-bold text-stone-700">
+                    <label className="block text-xs font-bold text-stone-700">
                       {t("editReservation.durationLabel", {
                         defaultValue: "Duration",
                       })}
@@ -1614,7 +1614,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
 
               {/* 5. Usage Type */}
               <div className="bg-white rounded-2xl border border-stone-200 p-3 sm:p-3.5 shadow-2xs space-y-2.5">
-                <div className="text-[11px] sm:text-xs font-bold text-stone-800 flex items-center gap-1.5 border-b border-stone-100 pb-1.5">
+                <div className="text-xs font-bold text-stone-800 flex items-center gap-1.5 border-b border-stone-100 pb-1.5">
                   <DollarSign className="w-3.5 h-3.5 text-amber-800" />
                   <span>{t("editReservation.usageTypeLabel")}</span>
                 </div>
@@ -1635,14 +1635,14 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1 mb-0.5">
-                      <span className="font-bold text-[11px] sm:text-xs text-stone-900">
+                      <span className="font-bold text-xs text-stone-900">
                         {t("editReservation.inChurchUseLabel")}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap">
+                      <span className="px-1.5 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap">
                         {t("editReservation.freeBadge")}
                       </span>
                     </div>
-                    <p className="text-[10px] text-stone-500 leading-snug text-start">
+                    <p className="text-xs text-stone-500 leading-snug text-start">
                       {t("editReservation.inChurchDesc")}
                     </p>
                   </button>
@@ -1659,16 +1659,16 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1 mb-0.5">
-                      <span className="font-bold text-[11px] sm:text-xs text-stone-900">
+                      <span className="font-bold text-xs text-stone-900">
                         {t("editReservation.outsideChurchLabel")}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-purple-100 text-purple-800 whitespace-nowrap">
+                      <span className="px-1.5 py-0.5 rounded-md text-xs font-bold bg-purple-100 text-purple-800 whitespace-nowrap">
                         {t("editReservation.egpPerDayBadge", {
                           fee: feeNumber,
                         })}
                       </span>
                     </div>
-                    <p className="text-[10px] text-stone-500 leading-snug text-start">
+                    <p className="text-xs text-stone-500 leading-snug text-start">
                       {t("editReservation.outsideChurchDesc")}
                     </p>
                   </button>
@@ -1681,15 +1681,15 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                   >
                     <div className="flex items-start gap-2">
                       <DollarSign className="w-3.5 h-3.5 text-purple-700 mt-0.5 shrink-0" />
-                      <div className="text-[11px] space-y-0.5 min-w-0">
+                      <div className="text-xs space-y-0.5 min-w-0">
                         <div className="font-bold text-purple-950">
                           {t("reservationForm.policyFeeTitle")}
                         </div>
-                        <div className="text-purple-900 text-[10px] leading-relaxed">
+                        <div className="text-purple-900 text-xs leading-relaxed">
                           {t("reservationDetail.paymentNotice")}
                         </div>
                         {seriesId && (
-                          <div className="text-purple-950 font-bold text-[11px] pt-1 border-t border-purple-200">
+                          <div className="text-purple-950 font-bold text-xs pt-1 border-t border-purple-200">
                             Total estimated fee: EGP{" "}
                             {feeNumber * (targetOccurrences.length || 1)} (
                             {targetOccurrences.length} sessions)
@@ -1707,7 +1707,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                           onChange={(e) => setFeeAcknowledged(e.target.checked)}
                           className="mt-0.5 w-4 h-4 rounded border-purple-300 text-purple-700 focus:ring-purple-600 cursor-pointer shrink-0"
                         />
-                        <span className="text-[11px] font-semibold text-purple-950 leading-snug">
+                        <span className="text-xs font-semibold text-purple-950 leading-snug">
                           {t("editReservation.feeAcknowledgeLabel", {
                             fee: feeNumber,
                           })}
@@ -1725,7 +1725,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                 type="button"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="py-2 sm:py-2.5 px-3.5 sm:px-4 bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-stone-700 text-[11px] sm:text-xs font-bold rounded-2xl transition cursor-pointer touch-manipulation disabled:opacity-50"
+                className="py-2 sm:py-2.5 px-3.5 sm:px-4 bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-stone-700 text-xs font-bold rounded-2xl transition cursor-pointer touch-manipulation disabled:opacity-50"
               >
                 {t("editReservation.cancelButton")}
               </button>
@@ -1734,7 +1734,7 @@ export const EditReservationModal: React.FC<EditReservationModalProps> = ({
                 type="submit"
                 id="btn-submit-edit-reservation"
                 disabled={submitDisabled}
-                className={`flex-1 py-2 sm:py-2.5 px-4 sm:px-5 rounded-2xl text-[11px] sm:text-xs font-bold text-white transition flex items-center justify-center gap-2 shadow-md cursor-pointer touch-manipulation ${
+                className={`flex-1 py-2 sm:py-2.5 px-4 sm:px-5 rounded-2xl text-xs font-bold text-white transition flex items-center justify-center gap-2 shadow-md cursor-pointer touch-manipulation ${
                   submitDisabled
                     ? "bg-stone-300 cursor-not-allowed text-stone-500 shadow-none"
                     : "bg-amber-800 hover:bg-amber-900 active:scale-[0.99]"

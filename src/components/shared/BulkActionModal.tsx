@@ -101,7 +101,7 @@ export const BulkActionModal: React.FC<BulkActionModalProps> = ({
       >
         <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3 border-b border-stone-100">
           <div className="min-w-0">
-            <h3 className="text-base font-extrabold text-stone-900">{title}</h3>
+            <h3 className="text-base font-bold text-stone-900">{title}</h3>
             {description && (
               <p className="text-xs text-stone-600 mt-1 leading-relaxed">
                 {description}

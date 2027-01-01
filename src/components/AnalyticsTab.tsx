@@ -253,7 +253,7 @@ export const AnalyticsTab: React.FC = () => {
               key={key}
               type="button"
               onClick={() => handlePresetChange(key)}
-              className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+ className={`shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
                 rangePreset === key
                   ? "bg-amber-800 text-white shadow-2xs"
                   : "bg-stone-100 text-stone-600 hover:bg-stone-200"
@@ -262,7 +262,7 @@ export const AnalyticsTab: React.FC = () => {
               {label}
             </button>
           ))}
-          <span className="shrink-0 ms-auto font-mono text-[10px] text-stone-400 whitespace-nowrap ps-2">
+ <span className="shrink-0 ms-auto font-mono text-xs text-stone-400 whitespace-nowrap ps-2">
             {dateRange.from} → {dateRange.to}
           </span>
         </ScrollFadeStrip>
@@ -278,7 +278,7 @@ export const AnalyticsTab: React.FC = () => {
               value={customFrom}
               max={todayStr}
               onChange={(e) => setCustomFrom(e.target.value)}
-              className="w-full px-2 py-1.5 bg-stone-50 border border-stone-200 rounded-lg text-[11px] font-medium text-stone-900 focus:ring-1 focus:ring-amber-500 min-w-0"
+ className="w-full px-2 py-1.5 bg-stone-50 border border-stone-200 rounded-lg text-xs font-medium text-stone-900 focus:ring-1 focus:ring-amber-500 min-w-0"
               required
             />
             <input
@@ -286,12 +286,12 @@ export const AnalyticsTab: React.FC = () => {
               value={customTo}
               max={todayStr}
               onChange={(e) => setCustomTo(e.target.value)}
-              className="w-full px-2 py-1.5 bg-stone-50 border border-stone-200 rounded-lg text-[11px] font-medium text-stone-900 focus:ring-1 focus:ring-amber-500 min-w-0"
+ className="w-full px-2 py-1.5 bg-stone-50 border border-stone-200 rounded-lg text-xs font-medium text-stone-900 focus:ring-1 focus:ring-amber-500 min-w-0"
               required
             />
             <button
               type="submit"
-              className="col-span-2 py-1.5 bg-amber-700 hover:bg-amber-800 text-white font-bold rounded-lg text-[11px] transition cursor-pointer"
+ className="col-span-2 py-1.5 bg-amber-700 hover:bg-amber-800 text-white font-bold rounded-lg text-xs transition cursor-pointer"
             >
               {t("analytics.dateRange.apply")}
             </button>
@@ -301,7 +301,7 @@ export const AnalyticsTab: React.FC = () => {
 
       {/* ─────────── Error ─────────── */}
       {error && (
-        <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-medium flex items-center justify-between gap-2">
+ <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
             <span className="break-words truncate">{error}</span>
@@ -309,7 +309,7 @@ export const AnalyticsTab: React.FC = () => {
           <button
             type="button"
             onClick={fetchAnalytics}
-            className="px-2 py-0.5 rounded-md bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold transition cursor-pointer shrink-0 text-[10px]"
+ className="px-2 py-0.5 rounded-md bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold transition cursor-pointer shrink-0 text-xs"
           >
             {t("analytics.retry")}
           </button>
@@ -332,7 +332,7 @@ export const AnalyticsTab: React.FC = () => {
             {/* Card 1: Total Reservations */}
             <div className="bg-white rounded-3xl border border-stone-200 p-3.5 sm:p-4 shadow-xs">
               <div className="flex items-start justify-between gap-1">
-                <span className="text-[10px] sm:text-xs font-semibold text-stone-500 leading-tight">
+ <span className="text-xs font-semibold text-stone-500 leading-tight">
                   {t("analytics.summary.totalReservations")}
                 </span>
                 <span className="p-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200/60 shrink-0">
@@ -343,7 +343,7 @@ export const AnalyticsTab: React.FC = () => {
                 <div className="text-xl sm:text-3xl font-bold text-stone-900 font-mono leading-none">
                   {data.summary.totalReservations.toLocaleString()}
                 </div>
-                <div className="text-[10px] text-stone-500 mt-1 leading-tight line-clamp-2">
+ <div className="text-xs text-stone-500 mt-1 leading-tight line-clamp-2">
                   {t("analytics.summary.totalReservationsDesc")}
                 </div>
               </div>
@@ -352,7 +352,7 @@ export const AnalyticsTab: React.FC = () => {
             {/* Card 2: Total Hours */}
             <div className="bg-white rounded-3xl border border-stone-200 p-3.5 sm:p-4 shadow-xs">
               <div className="flex items-start justify-between gap-1">
-                <span className="text-[10px] sm:text-xs font-semibold text-stone-500 leading-tight">
+ <span className="text-xs font-semibold text-stone-500 leading-tight">
                   {t("analytics.summary.totalHours")}
                 </span>
                 <span className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/60 shrink-0">
@@ -362,11 +362,11 @@ export const AnalyticsTab: React.FC = () => {
               <div className="mt-2 sm:mt-3">
                 <div className="text-xl sm:text-3xl font-bold text-stone-900 font-mono leading-none">
                   {data.summary.totalHours.toLocaleString()}
-                  <span className="text-[10px] sm:text-xs font-sans text-stone-500 font-normal ms-1">
+ <span className="text-xs font-sans text-stone-500 font-normal ms-1">
                     {t("analytics.topInstruments.hours")}
                   </span>
                 </div>
-                <div className="text-[10px] text-stone-500 mt-1 leading-tight line-clamp-2">
+ <div className="text-xs text-stone-500 mt-1 leading-tight line-clamp-2">
                   {t("analytics.summary.totalHoursDesc")}
                 </div>
               </div>
@@ -375,7 +375,7 @@ export const AnalyticsTab: React.FC = () => {
             {/* Card 3: Unique Users */}
             <div className="bg-white rounded-3xl border border-stone-200 p-3.5 sm:p-4 shadow-xs">
               <div className="flex items-start justify-between gap-1">
-                <span className="text-[10px] sm:text-xs font-semibold text-stone-500 leading-tight">
+ <span className="text-xs font-semibold text-stone-500 leading-tight">
                   {t("analytics.summary.uniqueUsers")}
                 </span>
                 <span className="p-1.5 rounded-lg bg-brand-50 text-brand-700 border border-brand-200/60 shrink-0">
@@ -386,7 +386,7 @@ export const AnalyticsTab: React.FC = () => {
                 <div className="text-xl sm:text-3xl font-bold text-stone-900 font-mono leading-none">
                   {data.summary.uniqueUsers.toLocaleString()}
                 </div>
-                <div className="text-[10px] text-stone-500 mt-1 leading-tight line-clamp-2">
+ <div className="text-xs text-stone-500 mt-1 leading-tight line-clamp-2">
                   {t("analytics.summary.uniqueUsersDesc")}
                 </div>
               </div>
@@ -395,7 +395,7 @@ export const AnalyticsTab: React.FC = () => {
             {/* Card 4: Location Split */}
             <div className="bg-white rounded-3xl border border-stone-200 p-3.5 sm:p-4 shadow-xs">
               <div className="flex items-start justify-between gap-1">
-                <span className="text-[10px] sm:text-xs font-semibold text-stone-500 leading-tight">
+ <span className="text-xs font-semibold text-stone-500 leading-tight">
                   {t("analytics.summary.locationSplit")}
                 </span>
                 <span className="p-1.5 rounded-lg bg-purple-50 text-purple-700 border border-purple-200/60 shrink-0">
@@ -435,7 +435,7 @@ export const AnalyticsTab: React.FC = () => {
                     className="bg-purple-500 h-full transition-all duration-500"
                   />
                 </div>
-                <div className="flex items-center justify-between text-[10px] mt-1 font-medium">
+ <div className="flex items-center justify-between text-xs mt-1 font-medium">
                   <span className="text-brand-700">
                     {t("analytics.summary.inChurch")}
                   </span>
@@ -462,7 +462,7 @@ export const AnalyticsTab: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setInstrumentMetric("count")}
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition cursor-pointer ${
+ className={`px-1.5 py-0.5 rounded text-xs font-bold transition cursor-pointer ${
                       instrumentMetric === "count"
                         ? "bg-white text-stone-900 shadow-2xs"
                         : "text-stone-500"
@@ -473,7 +473,7 @@ export const AnalyticsTab: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setInstrumentMetric("hours")}
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition cursor-pointer ${
+ className={`px-1.5 py-0.5 rounded text-xs font-bold transition cursor-pointer ${
                       instrumentMetric === "hours"
                         ? "bg-white text-stone-900 shadow-2xs"
                         : "text-stone-500"
@@ -485,7 +485,7 @@ export const AnalyticsTab: React.FC = () => {
               </div>
 
               {data.instrumentsByUsage.length === 0 ? (
-                <div className="h-44 flex flex-col items-center justify-center text-center text-stone-400 text-[11px]">
+ <div className="h-44 flex flex-col items-center justify-center text-center text-stone-400 text-xs">
                   <Layers className="w-6 h-6 text-stone-300 mb-1" />
                   <span>{t("analytics.topInstruments.empty")}</span>
                 </div>
@@ -553,7 +553,7 @@ export const AnalyticsTab: React.FC = () => {
               </div>
 
               {data.typesByUsage.length === 0 ? (
-                <div className="h-44 flex flex-col items-center justify-center text-center text-stone-400 text-[11px]">
+ <div className="h-44 flex flex-col items-center justify-center text-center text-stone-400 text-xs">
                   <PieIcon className="w-6 h-6 text-stone-300 mb-1" />
                   <span>{t("analytics.types.empty")}</span>
                 </div>
@@ -714,7 +714,7 @@ export const AnalyticsTab: React.FC = () => {
               </h3>
             </div>
             {data.dailyTrend.length === 0 ? (
-              <div className="h-36 flex items-center justify-center text-stone-400 text-[11px]">
+ <div className="h-36 flex items-center justify-center text-stone-400 text-xs">
                 <span>{t("analytics.trend.empty")}</span>
               </div>
             ) : (
@@ -783,7 +783,7 @@ export const AnalyticsTab: React.FC = () => {
                   {t("analytics.heatmap.title")}
                 </h3>
               </div>
-              <div className="flex items-center gap-1 text-[9px] text-stone-400 font-bold shrink-0">
+ <div className="flex items-center gap-1 text-xs text-stone-400 font-bold shrink-0">
                 <span>{t("analytics.heatmap.legendLow")}</span>
                 <div className="flex items-center gap-0.5">
                   <div className="w-2.5 h-2.5 rounded bg-stone-100 border border-stone-200" />
@@ -798,7 +798,7 @@ export const AnalyticsTab: React.FC = () => {
 
             <div className="overflow-x-auto pb-0.5 -mx-0.5 px-0.5">
               <div className="min-w-[440px]">
-                <div className="grid grid-cols-[56px_repeat(14,minmax(20px,1fr))] gap-[2px] text-[8px] font-mono text-stone-400 font-bold mb-[2px] text-center">
+                <div className="grid grid-cols-[56px_repeat(14,minmax(20px,1fr))] gap-[2px] text-[10px] font-mono text-stone-400 font-bold mb-[2px] text-center">
                   <div className="text-start text-stone-500"></div>
                   {Array.from({ length: 14 }, (_, i) => i + 9).map((h) => (
                     <div key={h}>{String(h).padStart(2, "0")}</div>
@@ -818,7 +818,7 @@ export const AnalyticsTab: React.FC = () => {
                       key={dayIndex}
                       className="grid grid-cols-[56px_repeat(14,minmax(20px,1fr))] gap-[2px] mb-[2px] items-center"
                     >
-                      <div className="text-[10px] font-bold text-stone-800 truncate px-1.5 py-0.5 rounded-md sticky start-0 bg-stone-200/75 backdrop-blur-md z-10">
+                      <div className="text-[11px] font-semibold text-stone-800 truncate px-1.5 py-0.5 rounded-md sticky start-0 bg-stone-200/75 backdrop-blur-md z-10">
                         {dayName}
                       </div>
 
@@ -837,7 +837,7 @@ export const AnalyticsTab: React.FC = () => {
                           <div
                             key={h}
                             title={tooltipText}
-                            className={`h-5 sm:h-6 rounded border flex items-center justify-center text-[8px] font-bold transition-all hover:scale-110 cursor-pointer ${getHeatmapColor(count)}`}
+                            className={`h-5 sm:h-6 rounded border flex items-center justify-center text-[10px] font-bold transition-all hover:scale-110 cursor-pointer ${getHeatmapColor(count)}`}
                           >
                             {count > 0 ? count : ""}
                           </div>
@@ -860,7 +860,7 @@ export const AnalyticsTab: React.FC = () => {
             </div>
 
             {data.topUsers.length === 0 ? (
-              <div className="h-24 flex items-center justify-center text-stone-400 text-[11px]">
+ <div className="h-24 flex items-center justify-center text-stone-400 text-xs">
                 <span>{t("analytics.topUsers.empty")}</span>
               </div>
             ) : (
@@ -870,23 +870,23 @@ export const AnalyticsTab: React.FC = () => {
                     key={idx}
                     className="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-stone-50/70 border border-stone-100 min-h-8"
                   >
-                    <span className="w-5 h-5 rounded-md bg-amber-100 text-amber-900 font-mono font-bold text-[10px] flex items-center justify-center shrink-0">
+ <span className="w-5 h-5 rounded-md bg-amber-100 text-amber-900 font-mono font-bold text-xs flex items-center justify-center shrink-0">
                       {idx + 1}
                     </span>
                     <span className="flex-1 min-w-0 font-semibold text-stone-900 text-xs truncate">
                       {user.name}
                     </span>
-                    <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-900 font-mono font-bold text-[10px] border border-amber-200/60">
+ <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-900 font-mono font-bold text-[11px] border border-amber-200/60">
                       {user.reservationCount}
                     </span>
-                    <span className="shrink-0 font-mono text-[10px] text-stone-500 hidden xs:inline">
+ <span className="shrink-0 font-mono text-xs text-stone-500 hidden xs:inline">
                       {user.totalHours}
-                      <span className="text-[9px] ms-0.5">
+ <span className="text-xs ms-0.5">
                         {t("analytics.topInstruments.hours")}
                       </span>
                     </span>
                     {user.noShowCount > 0 && (
-                      <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-800 font-bold text-[10px] border border-rose-200">
+ <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-800 font-bold text-[11px] border border-rose-200">
                         {user.noShowCount}
                       </span>
                     )}

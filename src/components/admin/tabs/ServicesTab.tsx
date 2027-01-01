@@ -331,12 +331,12 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                   </div>
 
                   {srv.isArchived ? (
-                    <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-stone-100 text-stone-600 border border-stone-200">
+                    <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-600 border border-stone-200">
                       <Archive className="w-2.5 h-2.5" />
                       {t("admin.services.archivedBadge", { defaultValue: "Archived" })}
                     </span>
                   ) : (
-                    <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-200">
+                    <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-900 border border-emerald-200">
                       <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
                       {t("admin.services.activeBadge", { defaultValue: "Active" })}
                     </span>
@@ -344,7 +344,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                 </div>
 
                 {/* Line 2: Counts */}
-                <div className="flex items-center gap-3 text-[11px] text-stone-600 font-semibold tabular-nums">
+                <div className="flex items-center gap-3 text-xs text-stone-600 font-semibold tabular-nums">
                   <button
                     type="button"
                     onClick={() => setSelectedServiceForUsers(srv)}
@@ -370,7 +370,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedServiceForUsers(srv)}
-                    className="flex-1 h-8 px-2 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-[11px] border border-teal-200 transition inline-flex items-center justify-center gap-1 cursor-pointer touch-manipulation"
+                    className="flex-1 h-8 px-2 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-xs border border-teal-200 transition inline-flex items-center justify-center gap-1 cursor-pointer touch-manipulation"
                   >
                     <Users className="w-3 h-3 shrink-0" />
                     <span>{t("admin.services.manageMembersBtn", { defaultValue: "Members" })}</span>
@@ -382,7 +382,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                         setActionError(null);
                         setConfirmAction({ type: "restore", service: srv });
                       }}
-                      className="h-8 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-[11px] border border-emerald-200 transition inline-flex items-center justify-center gap-1 cursor-pointer touch-manipulation shrink-0"
+                      className="h-8 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs border border-emerald-200 transition inline-flex items-center justify-center gap-1 cursor-pointer touch-manipulation shrink-0"
                     >
                       <RotateCcw className="w-3 h-3 shrink-0" />
                       <span>{t("admin.services.restoreBtn", { defaultValue: "Restore" })}</span>
@@ -394,7 +394,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                         setActionError(null);
                         setConfirmAction({ type: "archive", service: srv });
                       }}
-                      className="h-8 px-2.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-[11px] border border-stone-200 transition inline-flex items-center justify-center gap-1 cursor-pointer touch-manipulation shrink-0"
+                      className="h-8 px-2.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs border border-stone-200 transition inline-flex items-center justify-center gap-1 cursor-pointer touch-manipulation shrink-0"
                     >
                       <Archive className="w-3 h-3 shrink-0" />
                       <span>{t("admin.services.archiveBtn", { defaultValue: "Archive" })}</span>
@@ -421,7 +421,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
           <div className="hidden md:block overflow-x-auto rounded-2xl border border-stone-300/60">
             <table className="w-full text-start text-xs border-collapse min-w-[600px]">
               <thead>
-                <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-[11px] font-bold text-stone-700">
+                <tr className="border-b border-stone-300/70 bg-stone-900/[0.07] text-xs font-bold text-stone-700">
                   <th className="py-2.5 px-3">{t("admin.services.colName", { defaultValue: "Service Name" })}</th>
                   <th className="py-2.5 px-3">{t("admin.services.colStatus", { defaultValue: "Status" })}</th>
                   <th className="py-2.5 px-3">{t("admin.services.colMembers", { defaultValue: "Assigned Members" })}</th>
@@ -464,12 +464,12 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
 
                     <td className="py-3 px-3">
                       {srv.isArchived ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-stone-100 text-stone-600 border border-stone-200">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-600 border border-stone-200">
                           <Archive className="w-3 h-3" />
                           {t("admin.services.archivedBadge", { defaultValue: "Archived" })}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-200">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-900 border border-emerald-200">
                           <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                           {t("admin.services.activeBadge", { defaultValue: "Active" })}
                         </span>
@@ -502,7 +502,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                         <button
                           type="button"
                           onClick={() => setSelectedServiceForUsers(srv)}
-                          className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-semibold text-[11px] border border-teal-200 transition inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-semibold text-xs border border-teal-200 transition inline-flex items-center gap-1 cursor-pointer"
                           title={t("admin.services.manageUsersTooltip", {
                             defaultValue: "Click to choose users to assign to this service",
                           })}
@@ -518,7 +518,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                               setActionError(null);
                               setConfirmAction({ type: "restore", service: srv });
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-[11px] border border-emerald-200 transition inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-xs border border-emerald-200 transition inline-flex items-center gap-1 cursor-pointer"
                           >
                             <RotateCcw className="w-3 h-3" />
                             <span>{t("admin.services.restoreBtn", { defaultValue: "Restore" })}</span>
@@ -530,7 +530,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                               setActionError(null);
                               setConfirmAction({ type: "archive", service: srv });
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-[11px] border border-stone-200 transition inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-xs border border-stone-200 transition inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Archive className="w-3 h-3" />
                             <span>{t("admin.services.archiveBtn", { defaultValue: "Archive" })}</span>
@@ -543,7 +543,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                             setActionError(null);
                             setConfirmAction({ type: "delete", service: srv });
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-semibold text-[11px] border border-red-200 transition inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-semibold text-xs border border-red-200 transition inline-flex items-center gap-1 cursor-pointer"
                           title={t("admin.services.deleteBtn", { defaultValue: "Delete Service" })}
                         >
                           <Trash2 className="w-3 h-3" />

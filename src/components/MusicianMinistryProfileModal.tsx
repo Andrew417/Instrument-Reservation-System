@@ -198,12 +198,12 @@ export const MusicianMinistryProfileModal: React.FC<
                     (isAr ? "سجل خدمة التسبيح" : "Worship Ministry Record")}
                 </h2>
                 {stats?.isTrusted && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-900/60 text-amber-200 border border-amber-700/50 hidden xs:inline-block">
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-900/60 text-amber-200 border border-amber-700/50 hidden xs:inline-block">
                     {isAr ? "خادم موثوق" : "Trusted"}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] sm:text-xs text-stone-400 truncate mt-0.5 flex items-center gap-2">
+              <p className="text-xs text-stone-400 truncate mt-0.5 flex items-center gap-2">
                 <span>{stats?.userPhone || profile?.phoneNumber || ""}</span>
                 {stats?.memberSince && (
                   <>
@@ -260,7 +260,7 @@ export const MusicianMinistryProfileModal: React.FC<
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {/* Total Hours */}
                 <div className="bg-white rounded-2xl border border-stone-200 p-3 sm:p-3.5 shadow-2xs space-y-1">
-                  <div className="flex items-center justify-between text-stone-500 text-[11px] font-semibold">
+                  <div className="flex items-center justify-between text-stone-500 text-xs font-semibold">
                     <span>{isAr ? "ساعات التسبيح" : "Worship Hours"}</span>
                     <Clock className="w-3.5 h-3.5 text-amber-700" />
                   </div>
@@ -274,7 +274,7 @@ export const MusicianMinistryProfileModal: React.FC<
 
                 {/* Total Services */}
                 <div className="bg-white rounded-2xl border border-stone-200 p-3 sm:p-3.5 shadow-2xs space-y-1">
-                  <div className="flex items-center justify-between text-stone-500 text-[11px] font-semibold">
+                  <div className="flex items-center justify-between text-stone-500 text-xs font-semibold">
                     <span>{isAr ? "الصلوات والبروفات" : "Services"}</span>
                     <Calendar className="w-3.5 h-3.5 text-blue-700" />
                   </div>
@@ -288,14 +288,14 @@ export const MusicianMinistryProfileModal: React.FC<
 
                 {/* Reliability Score */}
                 <div className="bg-white rounded-2xl border border-stone-200 p-3 sm:p-3.5 shadow-2xs space-y-1">
-                  <div className="flex items-center justify-between text-stone-500 text-[11px] font-semibold">
+                  <div className="flex items-center justify-between text-stone-500 text-xs font-semibold">
                     <span>{isAr ? "مؤشر الالتزام" : "Reliability"}</span>
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
                   </div>
                   <div className="text-xl sm:text-2xl font-black text-stone-900">
                     {stats.reliabilityScore}%
                   </div>
-                  <span className="text-[10px] font-bold text-emerald-700 block truncate">
+                  <span className="text-xs font-bold text-emerald-700 block truncate">
                     {stats.noShows === 0
                       ? isAr
                         ? "✓ التزام كامل 0 غياب"
@@ -306,7 +306,7 @@ export const MusicianMinistryProfileModal: React.FC<
 
                 {/* Care Checks */}
                 <div className="bg-white rounded-2xl border border-stone-200 p-3 sm:p-3.5 shadow-2xs space-y-1">
-                  <div className="flex items-center justify-between text-stone-500 text-[11px] font-semibold">
+                  <div className="flex items-center justify-between text-stone-500 text-xs font-semibold">
                     <span>{isAr ? "أمانة فحص الآلات" : "Care Checks"}</span>
                     <CheckCircle2 className="w-3.5 h-3.5 text-purple-700" />
                   </div>
@@ -356,16 +356,16 @@ export const MusicianMinistryProfileModal: React.FC<
                               {isAr ? badge.titleAr : badge.titleEn}
                             </span>
                             {badge.unlocked ? (
-                              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300 shrink-0">
+                              <span className="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-900 border border-emerald-300 shrink-0">
                                 {isAr ? "ممنوح ✓" : "Earned ✓"}
                               </span>
                             ) : (
-                              <span className="text-[10px] font-semibold text-stone-400 shrink-0">
+                              <span className="text-xs font-semibold text-stone-400 shrink-0">
                                 {badge.progress}
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-stone-500 mt-0.5 leading-normal">
+                          <p className="text-xs text-stone-500 mt-0.5 leading-normal">
                             {isAr ? badge.descAr : badge.descEn}
                           </p>
                         </div>
@@ -402,11 +402,11 @@ export const MusicianMinistryProfileModal: React.FC<
                           <div className="flex items-center justify-between text-xs font-bold text-stone-900">
                             <div className="flex items-center gap-1.5">
                               <span>{inst.name}</span>
-                              <span className="text-[11px] text-stone-500 font-normal">
+                              <span className="text-xs text-stone-500 font-normal">
                                 ({inst.type})
                               </span>
                             </div>
-                            <span className="text-amber-900 font-bold text-[11px]">
+                            <span className="text-amber-900 font-bold text-xs">
                               {inst.hours} {isAr ? "ساعة" : "hrs"} (
                               {inst.count} {isAr ? "خدمات" : "sessions"})
                             </span>

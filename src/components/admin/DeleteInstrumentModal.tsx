@@ -40,7 +40,7 @@ export const DeleteInstrumentModal: React.FC<DeleteInstrumentModalProps> = ({
       }
       title={t("admin.modals.deleteInstrument.title")}
       subtitle={
-        <span className="text-[10px] uppercase tracking-wider font-extrabold text-red-700 bg-red-50 px-2 py-0.5 rounded-full border border-red-200">
+        <span className="text-[11px] font-semibold text-red-700 bg-red-50 px-2 py-0.5 rounded-full border border-red-200">
           {t("admin.modals.deleteInstrument.badge")}
         </span>
       }
@@ -81,12 +81,12 @@ export const DeleteInstrumentModal: React.FC<DeleteInstrumentModalProps> = ({
 
         <div className="space-y-2 text-xs text-stone-600 leading-relaxed">
           <p>{t("admin.modals.deleteInstrument.description")}</p>
-          <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] leading-normal flex items-start gap-2">
+          <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-normal flex items-start gap-2">
             <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
             <div>{t("admin.modals.deleteInstrument.retireHint")}</div>
           </div>
           {totalBookings > 0 && (
-            <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-900 text-[11px] leading-normal flex items-start gap-2">
+            <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs leading-normal flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
               <div>
                 {t("admin.modals.deleteInstrument.warningBookings", {

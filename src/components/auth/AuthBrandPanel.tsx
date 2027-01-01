@@ -36,7 +36,7 @@ export const AuthBrandPanel: React.FC = () => {
           <h1 className="text-sm font-bold tracking-tight text-white sm:text-base lg:text-lg">
             {t("auth.appName")}
           </h1>
-          <p className="mt-0.5 text-[11px] leading-snug text-stone-200 sm:text-xs">
+          <p className="mt-0.5 text-xs leading-snug text-stone-200 sm:text-xs">
             {t("auth.appSubtitle")}
           </p>
         </div>
@@ -50,7 +50,7 @@ export const AuthBrandPanel: React.FC = () => {
         >
           “{t("auth.bibleVerse")}”
         </blockquote>
-        <figcaption className="mt-2 ps-3.5 text-[11px] font-semibold tracking-wide text-amber-200/95 sm:text-xs">
+        <figcaption className="mt-2 ps-3.5 text-xs font-semibold tracking-wide text-amber-200/95 sm:text-xs">
           — {t("auth.bibleVerseRef")}
         </figcaption>
       </figure>
